@@ -51,13 +51,13 @@ const T = {
     pcs:'টি', lowStock:'কম স্টক', recent:'সাম্প্রতিক কার্যক্রম', quick:'দ্রুত এন্ট্রি',
     stockIn:'স্টকে তুলুন', newModel:'মডেল এন্ট্রি', expense:'খরচ', sale:'বিক্রি করুন',
     guide:'শুরু করার গাইড',
-    g1t:'১. মডেল/ভেরিয়েন্ট এন্ট্রি দিন', g1s:'স্টক ট্যাবে মডেল প্যানেলে iPhone 16 Pro Max-এর মতো মডেল, স্টোরেজ, কালার ও USA variant আলাদা আলাদা এন্ট্রি করুন।',
+    g1t:'১. মডেল/ভেরিয়েন্ট এন্ট্রি দিন', g1s:'স্টক ট্যাবে মডেল প্যানেলে iPhone 16 Pro Max-এর মতো মডেল, স্টোরেজ, কালার ও variant (USA/Global) ড্রপডাউন থেকে সিলেক্ট করে আলাদা আলাদা এন্ট্রি করুন।',
     g2t:'২. ক্যাশ ও ব্যাংক সেট করুন', g2s:'আরও → টাকা-পয়সা থেকে ক্যাশের পরিমাণ লিখুন, ব্যাংকের নাম যোগ করে ব্যালেন্স বসান।',
     g3t:'৩. স্টকে তুলুন ও বিক্রি করুন', g3s:'সাপ্লায়ার সিলেক্ট করে স্টকে তুলুন; বিক্রির সময় মেমো তৈরি হবে আর কাস্টমার সেভ হয়ে যাবে।',
-    models:'মডেল প্যানেল', inStock:'বর্তমান স্টক', options:'স্টোরেজ ও কালার',
-    addModel:'নতুন মডেল/ভেরিয়েন্ট', brand:'ব্র্যান্ড', modelName:'মডেলের নাম', storage:'স্টোরেজ', color:'কালার', region:'ভেরিয়েন্ট/রিজিয়ন',
-    regionPh:'যেমন: USA, Global, Official', save:'সেভ করুন', cancel:'বাতিল',
-    storageOpts:'স্টোরেজ অপশন', colorOpts:'কালার অপশন', addOpt:'যোগ করুন', optPh:'নতুন অপশন লিখুন',
+    models:'মডেল প্যানেল', inStock:'বর্তমান স্টক', options:'স্টোরেজ, কালার ও ভেরিয়েন্ট',
+    addModel:'নতুন মডেল/ভেরিয়েন্ট', editModel:'মডেল এডিট করুন', brand:'ব্র্যান্ড', modelName:'মডেলের নাম', storage:'স্টোরেজ', color:'কালার', region:'ভেরিয়েন্ট',
+    regionPh:'যেমন: USA, Global, Official', save:'সেভ করুন', cancel:'বাতিল', edit:'এডিট',
+    storageOpts:'স্টোরেজ অপশন', colorOpts:'কালার অপশন', variantOpts:'ভেরিয়েন্ট অপশন', addOpt:'যোগ করুন', optPh:'নতুন অপশন লিখুন',
     optHint:'একবার সেভ করলে পরে প্রোডাক্ট এন্ট্রিতে ড্রপডাউন থেকে সিলেক্ট করা যাবে—বারবার লিখতে হবে না।',
     noModels:'এখনো কোনো মডেল এন্ট্রি নেই। প্রথমে মডেল/ভেরিয়েন্ট এন্ট্রি দিন।',
     noStock:'স্টকে এখনো কিছু নেই। মডেল সিলেক্ট করে স্টকে তুলুন।',
@@ -65,10 +65,15 @@ const T = {
     supplier:'সাপ্লায়ার', searchSupplier:'সাপ্লায়ার সার্চ করুন…', payFrom:'টাকা দেওয়া হলো', notPaid:'বাকি (পরে দেব)',
     stockInDone:'স্টকে যোগ হয়েছে', modelSaved:'মডেল সেভ হয়েছে',
     customers:'কাস্টমার', suppliers:'সাপ্লায়ার', all:'সবাই', addPerson:'মানুষ যোগ করুন',
-    name:'নাম', phone:'মোবাইল নম্বর', address:'ঠিকানা', asSupplier:'সাপ্লায়ারও হবেন',
-    asSupplierHint:'পুরনো মোবাইল কিনে নিলে টিক দিন—তিনি কাস্টমার + সাপ্লায়ার দুটোই থাকবেন।',
-    noPeople:'এখনো কেউ নেই।', supplierReport:'সাপ্লায়ার রিপোর্ট', boughtFrom:'তার থেকে কেনা',
+    addCustomer:'কাস্টমার যোগ করুন', addSupplier:'সাপ্লায়ার যোগ করুন',
+    supplierOnlyHint:'তিনি শুধু সাপ্লায়ার হিসেবেই যোগ হবেন।',
+    name:'নাম', phone:'মোবাইল নম্বর', address:'ঠিকানা', asSupplier:'Also a supplier — সাপ্লায়ারও',
+    asSupplierHint:'পুরনো মোবাইল কিনে নিলে অন করুন—তিনি কাস্টমার + সাপ্লায়ার দুটোই থাকবেন।',
+    noPeople:'এখনো কেউ নেই।', supplierReport:'সাপ্লায়ার রিপোর্ট', customerReport:'কাস্টমার রিপোর্ট',
+    boughtFrom:'তার থেকে কেনা', boughtByCustomer:'আমার থেকে কিনেছেন',
     noPurchases:'তার থেকে এখনো কিছু কেনা হয়নি।', totalBought:'মোট কেনা',
+    noSalesTo:'তিনি এখনো কিছু কেনেননি।', totalSoldTo:'মোট বিক্রি',
+    paidVia:'টাকা দিয়েছেন', paymentMethod:'পেমেন্টের মাধ্যম', due:'বাকি',
     newSale:'নতুন বিক্রি / মেমো', selectStock:'স্টক থেকে প্রোডাক্ট সিলেক্ট করুন',
     customerPhone:'কাস্টমারের মোবাইল নম্বর', customerName:'কাস্টমারের নাম', customerAddr:'কাস্টমারের ঠিকানা',
     autofill:'আগের কাস্টমার পাওয়া গেছে—তথ্য অটো-ফিল হয়েছে', payTo:'টাকা জমা হলো',
@@ -89,7 +94,13 @@ const T = {
     saved:'সেভ হয়েছে', deleted:'মুছে ফেলা হয়েছে', required:'সব দরকারি ঘর পূরণ করুন',
     search:'সার্চ করুন…', available:'আছে', each:'প্রতি পিস', delete:'মুছুন',
     dualRole:'কাস্টমার + সাপ্লায়ার', customerOnly:'কাস্টমার', supplierOnly:'সাপ্লায়ার',
-    settings:'সেটিংস', language:'ভাষা', theme:'Day/Night মোড'
+    settings:'সেটিংস', language:'ভাষা', theme:'Day/Night মোড',
+    holdDelete:'মুছতে ৩ সেকেন্ড চেপে ধরে রাখুন', movedToBin:'রিসাইকেল বিনে পাঠানো হয়েছে',
+    recycleBin:'রিসাইকেল বিন', restore:'ফিরিয়ে আনুন', deleteForever:'চিরতরে মুছুন',
+    binEmpty:'রিসাইকেল বিন খালি।',
+    binHint:'মুছে ফেলা জিনিস এখানে থাকে। ফিরিয়ে আনতে পারেন, অথবা ২ দিন পর নিজে থেকেই চিরতরে মুছে যাবে।',
+    deletedOn:'মুছেছেন', autoDeleteIn:'নিজে থেকে মুছে যাবে', restored:'ফিরিয়ে আনা হয়েছে',
+    day:'দিন', hour:'ঘণ্টা', minute:'মিনিট', soon:'শীঘ্রই'
   },
   en:{
     sub:'Mobile/gadget shop accounts', home:'Home', stock:'Stock', sell:'Sell', people:'People', more:'More',
@@ -97,13 +108,13 @@ const T = {
     pcs:'pcs', lowStock:'Low stock', recent:'Recent activity', quick:'Quick entry',
     stockIn:'Stock in', newModel:'Add model', expense:'Expense', sale:'New sale',
     guide:'Getting started',
-    g1t:'1. Enter models/variants', g1s:'In the Stock tab model panel, enter models like iPhone 16 Pro Max with storage, color and USA variant as separate entries.',
+    g1t:'1. Enter models/variants', g1s:'In the Stock tab model panel, enter models like iPhone 16 Pro Max with storage, color and variant (USA/Global) picked from dropdowns, as separate entries.',
     g2t:'2. Set cash & banks', g2s:'From More → Money, type your cash amount, add bank names and set their balances.',
     g3t:'3. Stock in & sell', g3s:'Select a supplier to stock in; selling creates a memo and saves the customer.',
-    models:'Model panel', inStock:'Current stock', options:'Storage & colors',
-    addModel:'New model/variant', brand:'Brand', modelName:'Model name', storage:'Storage', color:'Color', region:'Variant/region',
-    regionPh:'e.g. USA, Global, Official', save:'Save', cancel:'Cancel',
-    storageOpts:'Storage options', colorOpts:'Color options', addOpt:'Add', optPh:'Type a new option',
+    models:'Model panel', inStock:'Current stock', options:'Storage, color & variant',
+    addModel:'New model/variant', editModel:'Edit model', brand:'Brand', modelName:'Model name', storage:'Storage', color:'Color', region:'Variant',
+    regionPh:'e.g. USA, Global, Official', save:'Save', cancel:'Cancel', edit:'Edit',
+    storageOpts:'Storage options', colorOpts:'Color options', variantOpts:'Variant options', addOpt:'Add', optPh:'Type a new option',
     optHint:'Save once, then pick from the dropdown during product entry — no retyping.',
     noModels:'No models yet. Enter your first model/variant.',
     noStock:'Nothing in stock yet. Select a model and stock it in.',
@@ -111,10 +122,15 @@ const T = {
     supplier:'Supplier', searchSupplier:'Search supplier…', payFrom:'Paid from', notPaid:'Due (pay later)',
     stockInDone:'Added to stock', modelSaved:'Model saved',
     customers:'Customers', suppliers:'Suppliers', all:'Everyone', addPerson:'Add person',
+    addCustomer:'Add customer', addSupplier:'Add supplier',
+    supplierOnlyHint:'They will be added as a supplier only.',
     name:'Name', phone:'Mobile number', address:'Address', asSupplier:'Also a supplier',
-    asSupplierHint:'Tick this when buying back an old phone — they stay both customer + supplier.',
-    noPeople:'Nobody here yet.', supplierReport:'Supplier report', boughtFrom:'Bought from them',
+    asSupplierHint:'Turn this on when buying back an old phone — they stay both customer + supplier.',
+    noPeople:'Nobody here yet.', supplierReport:'Supplier report', customerReport:'Customer report',
+    boughtFrom:'Bought from them', boughtByCustomer:'Bought from us',
     noPurchases:'Nothing bought from them yet.', totalBought:'Total bought',
+    noSalesTo:'They have not bought anything yet.', totalSoldTo:'Total sold',
+    paidVia:'Paid via', paymentMethod:'Payment method', due:'Due',
     newSale:'New sale / memo', selectStock:'Select product from stock',
     customerPhone:'Customer mobile number', customerName:'Customer name', customerAddr:'Customer address',
     autofill:'Existing customer found — details auto-filled', payTo:'Money received in',
@@ -135,7 +151,13 @@ const T = {
     saved:'Saved', deleted:'Deleted', required:'Please fill the required fields',
     search:'Search…', available:'available', each:'each', delete:'Delete',
     dualRole:'Customer + Supplier', customerOnly:'Customer', supplierOnly:'Supplier',
-    settings:'Settings', language:'Language', theme:'Day/Night mode'
+    settings:'Settings', language:'Language', theme:'Day/Night mode',
+    holdDelete:'Hold for 3 seconds to delete', movedToBin:'Moved to recycle bin',
+    recycleBin:'Recycle bin', restore:'Restore', deleteForever:'Delete forever',
+    binEmpty:'Recycle bin is empty.',
+    binHint:'Deleted items stay here. Restore them, or they are permanently deleted automatically after 2 days.',
+    deletedOn:'Deleted', autoDeleteIn:'Auto-deletes in', restored:'Restored',
+    day:'day', hour:'hour', minute:'minute', soon:'soon'
   }
 };
 
@@ -153,14 +175,16 @@ function defaultState(){
     banks:[],                       // {id,name,balance}
     storageOptions:["32GB","64GB","128GB","256GB","512GB","1TB"],
     colorOptions:["Black","White","Blue","Silver","Gold"],
+    variantOptions:["USA","Global","China","India","Official"],
     models:[],                      // {id,brand,name,storage,color,region}
     stock:[],                       // batches {id,modelId,qty,buyPrice,sellPrice,supplierId,date}
     people:[],                      // {id,name,phone,address,isCustomer,isSupplier}
     expenseHeads:[],                // {id,name}
     expenses:[],                    // {id,headId,amount,source,date,note} source: "cash" | bankId
     transactions:[],                // {id,type,amount,date,label,personId,modelId,qty,source}
-    memos:[],                       // {id,date,customerId,label,qty,price,total}
-    staff:[]                        // {id,name,staffId,pin}
+    memos:[],                       // {id,date,customerId,label,qty,price,total,source}
+    staff:[],                       // {id,name,staffId,pin}
+    recycleBin:[]                   // {id,kind,label,deletedAt,data} soft-deleted, auto-purged after 2 days
   };
 }
 let S;
@@ -202,6 +226,59 @@ const bankTotal = () => S.banks.reduce((a,b) => a + (b.balance || 0), 0);
 const stockQtyTotal = () => stockAgg().reduce((a,x) => a + x.qty, 0);
 const stockValueTotal = () => stockAgg().reduce((a,x) => a + x.value, 0);
 const isStaff = () => S.role === "staff";
+function sourceLabel(source){
+  if(!source) return "—";
+  if(source === "cash") return t("cash");
+  if(source === "due") return t("due");
+  const b = bankById(source);
+  return b ? b.name : t("bank");
+}
+
+/* ---------------- Recycle bin (soft delete, 2-day auto purge) ---------------- */
+const BIN_TTL_MS = 2 * 24 * 60 * 60 * 1000;
+function purgeRecycleBin(){
+  const cutoff = Date.now() - BIN_TTL_MS;
+  const before = (S.recycleBin || []).length;
+  S.recycleBin = (S.recycleBin || []).filter(x => (x.deletedAt || 0) > cutoff);
+  if(S.recycleBin.length !== before) save();
+}
+function softDelete(kind, label, data){
+  if(!Array.isArray(S.recycleBin)) S.recycleBin = [];
+  S.recycleBin.unshift({ id:uid(), kind, label, deletedAt:Date.now(), data });
+}
+function restoreBinItem(binId){
+  const idx = (S.recycleBin || []).findIndex(x => x.id === binId);
+  if(idx < 0) return;
+  const item = S.recycleBin[idx], d = item.data || {};
+  if(item.kind === "model"){
+    if(d.model && !modelById(d.model.id)) S.models.unshift(d.model);
+    (d.batches || []).forEach(b => { if(!S.stock.some(x => x.id === b.id)) S.stock.unshift(b); });
+  }
+  else if(item.kind === "person"){
+    if(d.person && !personById(d.person.id)) S.people.unshift(d.person);
+  }
+  else if(item.kind === "staff"){
+    if(d.staff && !S.staff.some(x => x.id === d.staff.id)) S.staff.unshift(d.staff);
+  }
+  else if(item.kind === "head"){
+    if(d.head && !S.expenseHeads.some(x => x.id === d.head.id)) S.expenseHeads.unshift(d.head);
+  }
+  else if(item.kind === "option"){
+    const listName = d.optKind === "storage" ? "storageOptions"
+      : d.optKind === "color" ? "colorOptions" : "variantOptions";
+    if(d.value && !S[listName].includes(d.value)) S[listName].push(d.value);
+  }
+  S.recycleBin.splice(idx, 1);
+  save(); render(); toast(t("restored"));
+}
+function binTimeLeft(deletedAt){
+  const ms = (deletedAt || 0) + BIN_TTL_MS - Date.now();
+  if(ms <= 0) return t("soon");
+  const mins = Math.round(ms / 60000);
+  if(mins >= 1440) return Math.floor(mins / 1440) + " " + t("day") + " " + Math.floor((mins % 1440) / 60) + " " + t("hour");
+  if(mins >= 60) return Math.floor(mins / 60) + " " + t("hour") + " " + (mins % 60) + " " + t("minute");
+  return mins + " " + t("minute");
+}
 
 function addTxn(type, amount, label, extra){
   S.transactions.unshift(Object.assign(
@@ -221,6 +298,58 @@ function toast(msg){
   const host = document.getElementById("toast-host");
   host.innerHTML = '<div class="toast">'+icon("check")+"<span>"+esc(msg)+"</span></div>";
   setTimeout(() => { host.innerHTML = ""; }, 2600);
+}
+
+/* Delete = press & hold 3 seconds (a normal tap never deletes).
+   Markup: <button class="hold-delete" data-hold="del-model" data-id="…"> */
+const HOLD_MS = 3000;
+function holdBtn(action, id, opts){
+  opts = opts || {};
+  const label = opts.label || t("delete");
+  return '<button type="button" class="hold-delete '+(opts.cls || "")+'" data-hold="'+action+
+    '" data-id="'+esc(id)+'"'+(opts.kind ? ' data-kind="'+esc(opts.kind)+'"' : "")+
+    ' aria-label="'+esc(label)+" — "+esc(t("holdDelete"))+'" title="'+esc(t("holdDelete"))+'">'+
+    '<span class="hold-fill"></span>'+icon(opts.icon || "trash")+
+    (opts.text ? "<span>"+esc(opts.text)+"</span>" : "")+"</button>";
+}
+function performHoldDelete(el){
+  const a = el.dataset.hold, id = el.dataset.id;
+  if(a === "del-model"){
+    const m = modelById(id); if(!m) return;
+    const batches = S.stock.filter(b => b.modelId === id);
+    S.stock = S.stock.filter(b => b.modelId !== id);
+    S.models = S.models.filter(x => x.id !== id);
+    softDelete("model", modelLabel(m), { model:m, batches });
+  }
+  else if(a === "del-person"){
+    const p = personById(id); if(!p) return;
+    S.people = S.people.filter(x => x.id !== id);
+    softDelete("person", p.name, { person:p });
+  }
+  else if(a === "del-staff"){
+    const x = S.staff.find(y => y.id === id); if(!x) return;
+    S.staff = S.staff.filter(y => y.id !== id);
+    softDelete("staff", x.name + " (" + x.staffId + ")", { staff:x });
+  }
+  else if(a === "del-head"){
+    const x = S.expenseHeads.find(y => y.id === id); if(!x) return;
+    S.expenseHeads = S.expenseHeads.filter(y => y.id !== id);
+    softDelete("head", x.name, { head:x });
+  }
+  else if(a === "del-opt"){
+    const kind = el.dataset.kind;
+    const listName = kind === "storage" ? "storageOptions"
+      : kind === "color" ? "colorOptions" : "variantOptions";
+    if(!S[listName].includes(id)) return;
+    S[listName] = S[listName].filter(o => o !== id);
+    softDelete("option", id, { optKind:kind, value:id });
+  }
+  else if(a === "del-bin"){
+    S.recycleBin = (S.recycleBin || []).filter(x => x.id !== id);
+    save(); render(); toast(t("deleted")); return;
+  }
+  else return;
+  save(); render(); toast(t("movedToBin"));
 }
 
 /* ---------------- Bottom sheet ---------------- */
@@ -364,23 +493,25 @@ function viewStock(){
             esc([m.brand,m.name].filter(Boolean).join(" "))+'</div><div class="s">'+
             [m.storage,m.color,m.region].filter(Boolean).map(x => '<span class="pill teal">'+esc(x)+"</span>").join("")+
             '</div></div><div class="end"><div class="amt">'+(q ? q.qty : 0)+" "+esc(t("pcs"))+'</div>'+
-            '<button data-action="del-model" data-id="'+m.id+'" aria-label="'+esc(t("delete"))+'" style="color:var(--rose);padding:6px">'+icon("trash")+"</button></div></div>";
+            '<div class="row-actions"><button class="icon-act" data-action="edit-model" data-id="'+m.id+'" aria-label="'+esc(t("edit"))+'" title="'+esc(t("edit"))+'">'+icon("edit")+"</button>"+
+            holdBtn("del-model", m.id)+"</div></div></div>";
         }).join("")+"</div>"
       : '<div class="empty">'+icon("phone")+"<br>"+esc(t("noModels"))+"</div>";
     h += '<button class="fab" data-action="open-model" aria-label="'+esc(t("addModel"))+'">'+icon("plus")+"</button>";
   }
   else if(stockTab === "options"){
-    const block = (title, list, kind) =>
-      '<h3 class="section-title">'+icon(kind === "storage" ? "layers" : "palette")+esc(title)+'</h3><div class="card" style="padding:16px">'+
+    const block = (title, list, kind, ic) =>
+      '<h3 class="section-title">'+icon(ic)+esc(title)+'</h3><div class="card" style="padding:16px">'+
       '<div class="chips">'+list.map(o =>
-        '<span class="chip">'+esc(o)+'<button data-action="del-opt" data-kind="'+kind+'" data-v="'+esc(o)+'" aria-label="'+esc(t("delete"))+'">'+icon("x")+"</button></span>"
+        '<span class="chip">'+esc(o)+holdBtn("del-opt", o, { kind, icon:"x", cls:"chip-x" })+"</span>"
       ).join("")+"</div>"+
       '<form data-form="add-opt" data-kind="'+kind+'" style="display:flex;gap:10px;margin-top:14px">'+
       '<input name="value" placeholder="'+esc(t("optPh"))+'" autocomplete="off" style="flex:1;padding:12px 14px;border-radius:13px;border:1.5px solid var(--border);background:var(--surface-2);min-height:50px;outline:none">'+
       '<button type="submit" class="btn small">'+icon("plus")+esc(t("addOpt"))+"</button></form></div>";
-    h += '<p class="muted" style="margin-bottom:6px">'+esc(t("optHint"))+"</p>"+
-         block(t("storageOpts"), S.storageOptions, "storage")+
-         block(t("colorOpts"), S.colorOptions, "color");
+    h += '<p class="muted" style="margin-bottom:6px">'+esc(t("optHint"))+" "+esc(t("holdDelete"))+"</p>"+
+         block(t("storageOpts"), S.storageOptions, "storage", "layers")+
+         block(t("colorOpts"), S.colorOptions, "color", "palette")+
+         block(t("variantOpts"), S.variantOptions, "variant", "globe");
   }
   else {
     const agg = stockAgg();
@@ -472,34 +603,64 @@ function viewPeople(){
         '</div><div class="grow"><div class="t">'+esc(p.name)+'</div><div class="s">'+esc(p.phone || "")+
         (p.address ? " · "+esc(p.address) : "")+'</div><div style="margin-top:5px">'+rolePill(p)+"</div></div>"+
         '<div class="end" style="display:flex;flex-direction:column;align-items:flex-end;gap:7px">'+
-          '<label class="switch" title="'+esc(t("asSupplier"))+'"><input type="checkbox" data-action-change="toggle-supplier" data-id="'+p.id+'" '+(p.isSupplier ? "checked" : "")+'><span class="track"></span></label>'+
-          '<span class="muted" style="font-size:11px">'+esc(t("asSupplier"))+"</span>"+
-          (p.isSupplier ? '<button class="btn small secondary" data-action="supplier-report" data-id="'+p.id+'">'+icon("chart")+esc(t("report"))+"</button>" : "")+
+          (p.isCustomer
+            ? '<label class="switch" title="'+esc(t("asSupplier"))+'"><input type="checkbox" data-action-change="toggle-supplier" data-id="'+p.id+'" '+(p.isSupplier ? "checked" : "")+'><span class="track"></span></label>'+
+              '<span class="muted" style="font-size:11px">'+esc(t("asSupplier"))+"</span>"
+            : "")+
+          '<div class="row-actions"><button class="btn small secondary" data-action="person-report" data-id="'+p.id+'">'+icon("chart")+esc(t("report"))+"</button>"+
+          holdBtn("del-person", p.id)+"</div>"+
         "</div></div>").join("")+"</div>"
     : '<div class="empty">'+icon("users")+"<br>"+esc(t("noPeople"))+"</div>";
-  h += '<button class="fab" data-action="open-person" aria-label="'+esc(t("addPerson"))+'">'+icon("plus")+"</button>";
+  h += '<button class="fab" data-action="open-person" aria-label="'+
+    esc(peopleTab === "suppliers" ? t("addSupplier") : t("addCustomer"))+'">'+icon("plus")+"</button>";
   return h;
 }
-function supplierReportSheet(p){
-  const buys = S.transactions.filter(x => x.type === "purchase" && x.personId === p.id);
-  const total = buys.reduce((a,x) => a + Math.abs(x.amount), 0);
-  openSheet(sheetHead("truck", t("supplierReport"), p.name + (p.phone ? " · " + p.phone : ""))+
-    (buys.length
+function personReportSheet(p){
+  const sub = p.name + (p.phone ? " · " + p.phone : "") + (p.address ? " · " + p.address : "");
+  const title = p.isCustomer && p.isSupplier ? t("report")
+    : p.isSupplier ? t("supplierReport") : t("customerReport");
+  let h = sheetHead(p.isSupplier && !p.isCustomer ? "truck" : "users", title, sub);
+
+  if(p.isCustomer){
+    const sales = S.memos.filter(m => m.customerId === p.id);
+    const total = sales.reduce((a,m) => a + m.total, 0);
+    h += '<h3 class="section-title" style="margin-top:4px">'+icon("cart")+esc(t("boughtByCustomer"))+"</h3>";
+    h += sales.length
+      ? '<div class="card">'+sales.map(m =>
+          '<div class="row-item"><div class="avatar">'+icon("phone")+'</div><div class="grow"><div class="t">'+esc(m.label)+
+          '</div><div class="s">'+esc(m.date)+" · × "+m.qty+" · "+money(m.price)+" / "+esc(t("pcs"))+
+          '</div><div class="s">'+esc(t("paidVia"))+": "+esc(sourceLabel(m.source))+
+          '</div></div><div class="amt pos">'+money(m.total)+"</div></div>").join("")+"</div>"+
+        '<div class="stat" style="margin-top:12px"><div class="k">'+icon("wallet")+esc(t("totalSoldTo"))+
+        " ("+sales.length+")"+'</div><div class="v">'+money(total)+"</div></div>"
+      : '<div class="empty">'+icon("cart")+"<br>"+esc(t("noSalesTo"))+"</div>";
+  }
+  if(p.isSupplier){
+    const buys = S.transactions.filter(x => x.type === "purchase" && x.personId === p.id);
+    const total = buys.reduce((a,x) => a + Math.abs(x.amount), 0);
+    h += '<h3 class="section-title">'+icon("truck")+esc(t("boughtFrom"))+"</h3>";
+    h += buys.length
       ? '<div class="card">'+buys.map(x =>
           '<div class="row-item"><div class="avatar">'+icon("phone")+'</div><div class="grow"><div class="t">'+esc(x.label)+
           '</div><div class="s">'+esc(x.date)+(x.qty ? " · × "+x.qty : "")+
+          (x.qty ? " · "+money(Math.abs(x.amount) / x.qty)+" / "+esc(t("pcs")) : "")+
+          '</div><div class="s">'+esc(t("paymentMethod"))+": "+esc(sourceLabel(x.source))+
           '</div></div><div class="amt neg">'+money(Math.abs(x.amount))+"</div></div>").join("")+"</div>"+
-        '<div class="stat" style="margin-top:14px"><div class="k">'+icon("wallet")+esc(t("totalBought"))+
-        '</div><div class="v">'+money(total)+"</div></div>"
-      : '<div class="empty">'+icon("truck")+"<br>"+esc(t("noPurchases"))+"</div>")+
-    '<div class="sheet-actions"><button class="btn" data-action="close-sheet">'+icon("check")+esc(t("close"))+"</button></div>");
+        '<div class="stat" style="margin-top:12px"><div class="k">'+icon("wallet")+esc(t("totalBought"))+
+        " ("+buys.length+")"+'</div><div class="v">'+money(total)+"</div></div>"
+      : '<div class="empty">'+icon("truck")+"<br>"+esc(t("noPurchases"))+"</div>";
+  }
+  h += '<div class="sheet-actions"><button class="btn" data-action="close-sheet">'+icon("check")+esc(t("close"))+"</button></div>";
+  openSheet(h);
 }
 
 /* ---------------- More: money / expenses / report / staff ---------------- */
 function viewMore(){
+  const binCount = (S.recycleBin || []).length;
   let h = segBtns(moreTab, [
     ["money","wallet",t("money")], ["expenses","receipt",t("expense")],
-    ["report","chart",t("report")], ["staff","id",t("staff")]
+    ["report","chart",t("report")], ["staff","id",t("staff")],
+    ["bin","trash",t("recycleBin") + (binCount ? " ("+binCount+")" : "")]
   ], "more-tab");
 
   if(moreTab === "money"){
@@ -525,7 +686,7 @@ function viewMore(){
     h += '<h3 class="section-title" style="margin-top:2px">'+icon("tag")+esc(t("expenseHeads"))+'</h3><div class="card" style="padding:16px">'+
       (S.expenseHeads.length
         ? '<div class="chips">'+S.expenseHeads.map(x =>
-            '<span class="chip">'+esc(x.name)+'<button data-action="del-head" data-id="'+x.id+'" aria-label="'+esc(t("delete"))+'">'+icon("x")+"</button></span>").join("")+"</div>"
+            '<span class="chip">'+esc(x.name)+holdBtn("del-head", x.id, { icon:"x", cls:"chip-x" })+"</span>").join("")+"</div>"
         : '<p class="muted">'+esc(t("headName"))+"</p>")+
       '<form data-form="add-head" style="display:flex;gap:10px;margin-top:14px">'+
       '<input name="name" placeholder="'+esc(t("headName"))+'" autocomplete="off" style="flex:1;padding:12px 14px;border-radius:13px;border:1.5px solid var(--border);background:var(--surface-2);min-height:50px;outline:none">'+
@@ -584,27 +745,50 @@ function viewMore(){
       ? '<div class="card">'+S.staff.map(x =>
           '<div class="row-item"><div class="avatar">'+icon("id")+'</div><div class="grow"><div class="t">'+esc(x.name)+
           '</div><div class="s">'+esc(t("staffId"))+": "+esc(x.staffId)+'</div></div>'+
-          '<button data-action="del-staff" data-id="'+x.id+'" aria-label="'+esc(t("delete"))+'" style="color:var(--rose);padding:8px">'+icon("trash")+"</button></div>"
+          holdBtn("del-staff", x.id)+"</div>"
         ).join("")+"</div>"
       : '<div class="empty">'+icon("id")+"<br>"+esc(t("noStaff"))+"</div>";
     h += '<button class="btn secondary" style="margin-top:14px" data-action="open-staff">'+icon("plus")+esc(t("addStaff"))+"</button>";
     if(S.staff.length)
       h += '<button class="btn" style="margin-top:12px" data-action="open-staff-login">'+icon("lock")+esc(t("staffMode"))+"</button>";
   }
+
+  else if(moreTab === "bin"){
+    const kindIcon = { model:"phone", person:"users", staff:"id", head:"tag", option:"layers" };
+    h += '<p class="muted" style="margin-bottom:12px;line-height:1.6">'+esc(t("binHint"))+" "+esc(t("holdDelete"))+"</p>";
+    h += (S.recycleBin || []).length
+      ? '<div class="card">'+S.recycleBin.map(x =>
+          '<div class="row-item"><div class="avatar">'+icon(kindIcon[x.kind] || "trash")+
+          '</div><div class="grow"><div class="t">'+esc(x.label)+'</div><div class="s">'+
+          esc(t("deletedOn"))+": "+new Date(x.deletedAt).toISOString().slice(0, 10)+
+          " · "+esc(t("autoDeleteIn"))+" "+esc(binTimeLeft(x.deletedAt))+"</div></div>"+
+          '<div class="end" style="display:flex;flex-direction:column;align-items:flex-end;gap:7px">'+
+            '<button class="btn small secondary" data-action="restore-bin" data-id="'+x.id+'">'+icon("history")+esc(t("restore"))+"</button>"+
+            holdBtn("del-bin", x.id, { text:t("deleteForever"), cls:"wide" })+
+          "</div></div>").join("")+"</div>"
+      : '<div class="empty">'+icon("trash")+"<br>"+esc(t("binEmpty"))+"</div>";
+  }
   return h;
 }
 
 /* ---------------- Sheets (entry forms) ---------------- */
-function openModelSheet(){
-  openSheet(sheetHead("phone", t("addModel"), t("optHint"))+
-  '<form data-form="model">'+
-    '<div class="field-row">'+field(t("brand"), textIn("brand", "Apple / Samsung"))+
-      field(t("modelName"), textIn("name", "iPhone 16 Pro Max"))+"</div>"+
+function optionSelect(name, options, current, allowEmpty){
+  const list = options.slice();
+  if(current && !list.includes(current)) list.unshift(current);   // keep legacy values selectable
+  return '<select name="'+name+'">'+(allowEmpty ? '<option value="">—</option>' : "")+
+    list.map(o => '<option'+(o === current ? " selected" : "")+">"+esc(o)+"</option>").join("")+"</select>";
+}
+function openModelSheet(model){
+  const m = model || {};
+  openSheet(sheetHead("phone", model ? t("editModel") : t("addModel"), t("optHint"))+
+  '<form data-form="model"'+(model ? ' data-id="'+model.id+'"' : "")+">"+
+    '<div class="field-row">'+field(t("brand"), textIn("brand", "Apple / Samsung", m.brand))+
+      field(t("modelName"), textIn("name", "iPhone 16 Pro Max", m.name))+"</div>"+
     '<div class="field-row">'+
-      field(t("storage"), '<select name="storage">'+S.storageOptions.map(o => "<option>"+esc(o)+"</option>").join("")+"</select>")+
-      field(t("color"), '<select name="color">'+S.colorOptions.map(o => "<option>"+esc(o)+"</option>").join("")+"</select>")+
+      field(t("storage"), optionSelect("storage", S.storageOptions, m.storage))+
+      field(t("color"), optionSelect("color", S.colorOptions, m.color))+
     "</div>"+
-    field(t("region"), textIn("region", t("regionPh")))+
+    field(t("region"), optionSelect("region", S.variantOptions, m.region, true))+
     formActions()+
   "</form>");
 }
@@ -626,14 +810,18 @@ function openStockInSheet(){
   "</form>");
 }
 function openPersonSheet(){
-  openSheet(sheetHead("users", t("addPerson"))+
-  '<form data-form="person">'+
+  const supplierOnly = peopleTab === "suppliers";
+  openSheet(sheetHead(supplierOnly ? "truck" : "users",
+      supplierOnly ? t("addSupplier") : t("addCustomer"),
+      supplierOnly ? t("supplierOnlyHint") : "")+
+  '<form data-form="person" data-role="'+(supplierOnly ? "supplier" : "customer")+'">'+
     field(t("name"), textIn("name", t("name")))+
     field(t("phone"), textIn("phone", "01XXXXXXXXX", "", "tel"))+
     field(t("address"), textIn("address", t("address")))+
+    (supplierOnly ? "" :
     '<div class="row-item" style="border:1px solid var(--border);border-radius:14px;margin-bottom:6px">'+
       '<div class="grow"><div class="t">'+esc(t("asSupplier"))+'</div><div class="s">'+esc(t("asSupplierHint"))+"</div></div>"+
-      '<label class="switch"><input type="checkbox" name="asSupplier"><span class="track"></span></label></div>'+
+      '<label class="switch"><input type="checkbox" name="asSupplier"><span class="track"></span></label></div>')+
     formActions()+
   "</form>");
 }
@@ -690,13 +878,21 @@ function handleForm(form){
 
   if(kind === "model"){
     if(!get("name")) return toast(t("required"));
-    S.models.unshift({ id:uid(), brand:get("brand"), name:get("name"),
-      storage:get("storage"), color:get("color"), region:get("region") });
+    const existing = form.dataset.id ? modelById(form.dataset.id) : null;
+    if(existing){
+      existing.brand = get("brand"); existing.name = get("name");
+      existing.storage = get("storage"); existing.color = get("color");
+      existing.region = get("region");
+    } else {
+      S.models.unshift({ id:uid(), brand:get("brand"), name:get("name"),
+        storage:get("storage"), color:get("color"), region:get("region") });
+    }
     save(); closeSheet(); stockTab = "models"; view = "stock"; render(); toast(t("modelSaved"));
   }
   else if(kind === "add-opt"){
     const v = get("value"); if(!v) return;
-    const list = form.dataset.kind === "storage" ? S.storageOptions : S.colorOptions;
+    const list = form.dataset.kind === "storage" ? S.storageOptions
+      : form.dataset.kind === "color" ? S.colorOptions : S.variantOptions;
     if(!list.includes(v)) list.push(v);
     save(); render(); toast(t("saved"));
   }
@@ -718,9 +914,10 @@ function handleForm(form){
     S.stock.unshift({ id:uid(), modelId:model.id, qty, buyPrice, sellPrice,
       supplierId:supplier ? supplier.id : null, date:today() });
     const totalCost = qty * buyPrice;
-    if(!isStaff()) applyMoney(get("source") || "due", -totalCost);
+    const source = get("source") || "due";
+    if(!isStaff()) applyMoney(source, -totalCost);
     addTxn("purchase", -totalCost, modelLabel(model),
-      { personId:supplier ? supplier.id : null, modelId:model.id, qty, source:get("source") });
+      { personId:supplier ? supplier.id : null, modelId:model.id, qty, source });
     save(); closeSheet(); stockTab = "stock"; view = "stock"; render(); toast(t("stockInDone"));
   }
   else if(kind === "sale"){
@@ -751,19 +948,24 @@ function handleForm(form){
       if(get("caddr")) customer.address = get("caddr");
     }
     const total = qty * price;
-    if(!isStaff()) applyMoney(get("source") || "cash", total);
+    const source = get("source") || "cash";
+    if(!isStaff()) applyMoney(source, total);
     const memo = { id:uid(), date:today(), customerId:customer.id,
-      label:modelLabel(model), qty, price, total, cost };
+      label:modelLabel(model), qty, price, total, cost, source };
     S.memos.unshift(memo);
-    addTxn("sale", total, modelLabel(model), { personId:customer.id, modelId, qty, source:get("source") });
+    addTxn("sale", total, modelLabel(model), { personId:customer.id, modelId, qty, source });
     save(); render(); showMemo(memo, customer); toast(t("saleDone"));
   }
   else if(kind === "person"){
     if(!get("name")) return toast(t("required"));
-    const asSupplier = !!fd.get("asSupplier");
-    S.people.unshift({ id:uid(), name:get("name"), phone:get("phone"), address:get("address"),
-      isCustomer:true, isSupplier:asSupplier });
-    save(); closeSheet(); view = "people"; render(); toast(t("saved"));
+    if(form.dataset.role === "supplier"){
+      S.people.unshift({ id:uid(), name:get("name"), phone:get("phone"), address:get("address"),
+        isCustomer:false, isSupplier:true });
+    } else {
+      S.people.unshift({ id:uid(), name:get("name"), phone:get("phone"), address:get("address"),
+        isCustomer:true, isSupplier:!!fd.get("asSupplier") });
+    }
+    save(); closeSheet(); view = "people"; render(); bindPeopleSearch(); toast(t("saved"));
   }
   else if(kind === "bank"){
     if(!get("name")) return toast(t("required"));
@@ -808,7 +1010,40 @@ function handleForm(form){
 }
 
 /* ---------------- Global events ---------------- */
+/* Hold-to-delete: press starts a 3s timer + progress fill; releasing early cancels. */
+let holdTimer = null, holdEl = null, holdFired = false;
+function cancelHold(){
+  if(holdTimer) clearTimeout(holdTimer);
+  holdTimer = null;
+  if(holdEl) holdEl.classList.remove("holding");
+  holdEl = null;
+}
+document.addEventListener("pointerdown", e => {
+  const el = e.target.closest("[data-hold]");
+  if(!el) return;
+  cancelHold();
+  holdEl = el; holdFired = false;
+  el.classList.add("holding");
+  holdTimer = setTimeout(() => {
+    holdFired = true;
+    const target = holdEl;
+    cancelHold();
+    if(target) performHoldDelete(target);
+  }, HOLD_MS);
+});
+["pointerup","pointercancel","pointerleave"].forEach(ev =>
+  document.addEventListener(ev, e => { if(holdEl && e.target.closest && e.target.closest("[data-hold]") === holdEl) cancelHold(); }));
+document.addEventListener("contextmenu", e => {
+  if(e.target.closest && e.target.closest("[data-hold]")) e.preventDefault();
+});
+
 document.addEventListener("click", e => {
+  const hold = e.target.closest("[data-hold]");
+  if(hold){
+    if(!holdFired) toast(t("holdDelete"));
+    holdFired = false;
+    return;
+  }
   const btn = e.target.closest("button");
   if(btn){ btn.classList.remove("clicked"); void btn.offsetWidth; btn.classList.add("clicked"); }
   const el = e.target.closest("[data-action]");
@@ -820,6 +1055,7 @@ document.addEventListener("click", e => {
   else if(a === "more-tab"){ moreTab = el.dataset.v; render(); }
   else if(a === "close-sheet") closeSheet();
   else if(a === "open-model") openModelSheet();
+  else if(a === "edit-model"){ const m = modelById(id); if(m) openModelSheet(m); }
   else if(a === "open-stockin") openStockInSheet();
   else if(a === "open-person") openPersonSheet();
   else if(a === "open-bank") openBankSheet();
@@ -827,15 +1063,9 @@ document.addEventListener("click", e => {
   else if(a === "open-expense") openExpenseSheet();
   else if(a === "open-staff") openStaffSheet();
   else if(a === "open-staff-login") openStaffLoginSheet();
-  else if(a === "supplier-report"){ const p = personById(id); if(p) supplierReportSheet(p); }
+  else if(a === "person-report"){ const p = personById(id); if(p) personReportSheet(p); }
+  else if(a === "restore-bin") restoreBinItem(id);
   else if(a === "exit-staff"){ S.role = "owner"; S.currentStaff = null; save(); view = "home"; render(); }
-  else if(a === "del-model"){ S.models = S.models.filter(m => m.id !== id); save(); render(); toast(t("deleted")); }
-  else if(a === "del-opt"){
-    const list = el.dataset.kind === "storage" ? "storageOptions" : "colorOptions";
-    S[list] = S[list].filter(o => o !== el.dataset.v); save(); render();
-  }
-  else if(a === "del-head"){ S.expenseHeads = S.expenseHeads.filter(x => x.id !== id); save(); render(); toast(t("deleted")); }
-  else if(a === "del-staff"){ S.staff = S.staff.filter(x => x.id !== id); save(); render(); toast(t("deleted")); }
 });
 document.addEventListener("change", e => {
   const el = e.target.closest('[data-action-change="toggle-supplier"]');
@@ -862,5 +1092,6 @@ function bindPeopleSearch(){
 }
 
 /* ---------------- Init ---------------- */
+purgeRecycleBin();   // permanently drop bin items older than 2 days
 render();
 if(view === "sell") bindSellForm();
