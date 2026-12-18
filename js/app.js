@@ -1,0 +1,866 @@
+/* ============================================================
+   MasterKhata — mobile/gadget shop inventory & accounts (demo)
+   Plain JS, no build step. Data persists in localStorage.
+   ============================================================ */
+"use strict";
+
+/* ---------------- Icons (inline SVG, stroke style) ---------------- */
+const ICONS = {
+  home:'<path d="m3 10.5 9-7.5 9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/>',
+  box:'<path d="M21 8 12 3 3 8v8l9 5 9-5V8Z"/><path d="m3 8 9 5 9-5"/><path d="M12 13v8"/>',
+  cart:'<circle cx="9" cy="20" r="1.6"/><circle cx="17" cy="20" r="1.6"/><path d="M3 3h2l2.6 12.4a1.5 1.5 0 0 0 1.5 1.1h7.9a1.5 1.5 0 0 0 1.5-1.2L20.5 7H6"/>',
+  users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.2 3.4-5 6.5-5s5.7 1.8 6.5 5"/><path d="M16 5.2a3.5 3.5 0 0 1 0 5.9M17.8 15.3c2 .7 3.3 2.3 3.7 4.7"/>',
+  grid:'<rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/>',
+  wallet:'<path d="M3 7a2 2 0 0 1 2-2h13a1 1 0 0 1 1 1v2"/><path d="M3 7v11a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1H5a2 2 0 0 1-2-2Z"/><circle cx="16.5" cy="15" r="1.3"/>',
+  bank:'<path d="m3 9 9-6 9 6"/><path d="M4 9v10M9.3 9v10M14.7 9v10M20 9v10"/><path d="M2.5 19.5h19M2.5 22h19" transform="translate(0,-2.5)"/>',
+  cash:'<rect x="2.5" y="6" width="19" height="12" rx="2.5"/><circle cx="12" cy="12" r="2.8"/><path d="M6 9.5h.01M18 14.5h.01"/>',
+  phone:'<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.8h2"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',
+  minus:'<path d="M5 12h14"/>',
+  search:'<circle cx="11" cy="11" r="7"/><path d="m20.5 20.5-4.6-4.6"/>',
+  sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5 5l1.6 1.6M17.4 17.4 19 19M19 5l-1.6 1.6M6.6 17.4 5 19"/>',
+  moon:'<path d="M20.5 14.5A8.5 8.5 0 1 1 9.5 3.5a7 7 0 0 0 11 11Z"/>',
+  globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.7 2.6 4 5.7 4 9s-1.3 6.4-4 9c-2.7-2.6-4-5.7-4-9s1.3-6.4 4-9Z"/>',
+  chart:'<path d="M4 20V10M10 20V4M16 20v-8M21 20H3"/>',
+  receipt:'<path d="M6 2.5h12V21l-2-1.6L14 21l-2-1.6L10 21l-2-1.6L6 21V2.5Z"/><path d="M9 7.5h6M9 11.5h6"/>',
+  alert:'<path d="M12 3 2.5 20h19L12 3Z"/><path d="M12 10v4.5M12 17.4h.01"/>',
+  check:'<path d="m4.5 12.5 5 5 10-11"/>',
+  x:'<path d="m6 6 12 12M18 6 6 18"/>',
+  trash:'<path d="M4 7h16M9.5 7V4h5v3M6.5 7l1 13.5h9l1-13.5M10 11v6M14 11v6"/>',
+  edit:'<path d="M16.5 4.5a2.1 2.1 0 0 1 3 3L8 19l-4 1 1-4L16.5 4.5Z"/>',
+  truck:'<path d="M2.5 6h12v11h-12zM14.5 10h4l3 3.5V17h-7"/><circle cx="6.5" cy="17.8" r="1.9"/><circle cx="17.5" cy="17.8" r="1.9"/>',
+  tag:'<path d="M3.5 3.5H12l8.5 8.5-8.5 8.5L3.5 12V3.5Z"/><circle cx="8" cy="8" r="1.6"/>',
+  layers:'<path d="m12 3 9.5 5L12 13 2.5 8 12 3Z"/><path d="m2.5 13 9.5 5 9.5-5"/>',
+  palette:'<path d="M12 3a9 9 0 1 0 0 18c1.4 0 2-.9 2-1.9 0-1.2 1-1.8 2.2-1.8H18a3.5 3.5 0 0 0 3.5-3.5C21.5 7.6 17.2 3 12 3Z"/><circle cx="7.5" cy="10.5" r="1.1"/><circle cx="12" cy="7.5" r="1.1"/><circle cx="16.5" cy="10.5" r="1.1"/>',
+  id:'<rect x="2.5" y="5" width="19" height="14" rx="2.5"/><circle cx="8.5" cy="11" r="2.2"/><path d="M5.5 16.8c.6-1.6 1.7-2.4 3-2.4s2.4.8 3 2.4M15 9.5h4M15 13h4"/>',
+  lock:'<rect x="5" y="11" width="14" height="9.5" rx="2"/><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3"/><circle cx="12" cy="15.8" r="1.3"/>',
+  logout:'<path d="M14 4h5.5v16H14"/><path d="m10 8-4 4 4 4M6 12h11"/>',
+  history:'<path d="M3.5 12a8.5 8.5 0 1 1 2.5 6"/><path d="M3.5 12H7M3.5 12l2-3.2M12 8v4.5l3 2"/>',
+  swap:'<path d="M7 4 3.5 7.5 7 11M3.5 7.5H20M17 13l3.5 3.5L17 20M20.5 16.5H4"/>',
+  eye:'<path d="M2.5 12S6 5 12 5s9.5 7 9.5 7-3.5 7-9.5 7S2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/>'
+};
+function icon(name, cls){
+  return '<svg class="ic '+(cls||'')+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(ICONS[name]||ICONS.box)+'</svg>';
+}
+
+/* ---------------- i18n ---------------- */
+const T = {
+  bn:{
+    sub:'মোবাইল/গ্যাজেট দোকানের হিসাব', home:'হোম', stock:'স্টক', sell:'বিক্রি', people:'মানুষ', more:'আরও',
+    totalBalance:'মোট ব্যালেন্স (ক্যাশ + ব্যাংক)', cash:'ক্যাশ', bank:'ব্যাংক', stockValue:'স্টকের মূল্য', stockCount:'স্টকে আছে',
+    pcs:'টি', lowStock:'কম স্টক', recent:'সাম্প্রতিক কার্যক্রম', quick:'দ্রুত এন্ট্রি',
+    stockIn:'স্টকে তুলুন', newModel:'মডেল এন্ট্রি', expense:'খরচ', sale:'বিক্রি করুন',
+    guide:'শুরু করার গাইড',
+    g1t:'১. মডেল/ভেরিয়েন্ট এন্ট্রি দিন', g1s:'স্টক ট্যাবে মডেল প্যানেলে iPhone 16 Pro Max-এর মতো মডেল, স্টোরেজ, কালার ও USA variant আলাদা আলাদা এন্ট্রি করুন।',
+    g2t:'২. ক্যাশ ও ব্যাংক সেট করুন', g2s:'আরও → টাকা-পয়সা থেকে ক্যাশের পরিমাণ লিখুন, ব্যাংকের নাম যোগ করে ব্যালেন্স বসান।',
+    g3t:'৩. স্টকে তুলুন ও বিক্রি করুন', g3s:'সাপ্লায়ার সিলেক্ট করে স্টকে তুলুন; বিক্রির সময় মেমো তৈরি হবে আর কাস্টমার সেভ হয়ে যাবে।',
+    models:'মডেল প্যানেল', inStock:'বর্তমান স্টক', options:'স্টোরেজ ও কালার',
+    addModel:'নতুন মডেল/ভেরিয়েন্ট', brand:'ব্র্যান্ড', modelName:'মডেলের নাম', storage:'স্টোরেজ', color:'কালার', region:'ভেরিয়েন্ট/রিজিয়ন',
+    regionPh:'যেমন: USA, Global, Official', save:'সেভ করুন', cancel:'বাতিল',
+    storageOpts:'স্টোরেজ অপশন', colorOpts:'কালার অপশন', addOpt:'যোগ করুন', optPh:'নতুন অপশন লিখুন',
+    optHint:'একবার সেভ করলে পরে প্রোডাক্ট এন্ট্রিতে ড্রপডাউন থেকে সিলেক্ট করা যাবে—বারবার লিখতে হবে না।',
+    noModels:'এখনো কোনো মডেল এন্ট্রি নেই। প্রথমে মডেল/ভেরিয়েন্ট এন্ট্রি দিন।',
+    noStock:'স্টকে এখনো কিছু নেই। মডেল সিলেক্ট করে স্টকে তুলুন।',
+    selectModel:'মডেল/ভেরিয়েন্ট সিলেক্ট করুন', qty:'পরিমাণ', buyPrice:'কেনা দাম (প্রতি পিস)', sellPrice:'বিক্রির দাম (প্রতি পিস)',
+    supplier:'সাপ্লায়ার', searchSupplier:'সাপ্লায়ার সার্চ করুন…', payFrom:'টাকা দেওয়া হলো', notPaid:'বাকি (পরে দেব)',
+    stockInDone:'স্টকে যোগ হয়েছে', modelSaved:'মডেল সেভ হয়েছে',
+    customers:'কাস্টমার', suppliers:'সাপ্লায়ার', all:'সবাই', addPerson:'মানুষ যোগ করুন',
+    name:'নাম', phone:'মোবাইল নম্বর', address:'ঠিকানা', asSupplier:'সাপ্লায়ারও হবেন',
+    asSupplierHint:'পুরনো মোবাইল কিনে নিলে টিক দিন—তিনি কাস্টমার + সাপ্লায়ার দুটোই থাকবেন।',
+    noPeople:'এখনো কেউ নেই।', supplierReport:'সাপ্লায়ার রিপোর্ট', boughtFrom:'তার থেকে কেনা',
+    noPurchases:'তার থেকে এখনো কিছু কেনা হয়নি।', totalBought:'মোট কেনা',
+    newSale:'নতুন বিক্রি / মেমো', selectStock:'স্টক থেকে প্রোডাক্ট সিলেক্ট করুন',
+    customerPhone:'কাস্টমারের মোবাইল নম্বর', customerName:'কাস্টমারের নাম', customerAddr:'কাস্টমারের ঠিকানা',
+    autofill:'আগের কাস্টমার পাওয়া গেছে—তথ্য অটো-ফিল হয়েছে', payTo:'টাকা জমা হলো',
+    createMemo:'মেমো তৈরি করুন', memo:'বিক্রির মেমো', date:'তারিখ', total:'মোট', close:'বন্ধ করুন',
+    saleDone:'বিক্রি সম্পন্ন হয়েছে', notEnough:'স্টকে এতগুলো নেই!',
+    money:'টাকা-পয়সা', setCash:'ক্যাশের পরিমাণ সেট করুন', amount:'পরিমাণ (৳)',
+    banks:'ব্যাংক অ্যাকাউন্ট', addBank:'ব্যাংক যোগ করুন', bankName:'ব্যাংকের নাম', balance:'ব্যালেন্স',
+    setBalance:'ব্যালেন্স বসান', noBanks:'এখনো কোনো ব্যাংক যোগ করা হয়নি। আগে ব্যাংকের নাম যোগ করুন।',
+    expenses:'খরচ (এক্সপেন্স)', expenseHeads:'খরচের খাত', addHead:'খাত যোগ করুন', headName:'খাতের নাম (যেমন: Shop Rent)',
+    newExpense:'নতুন খরচ', selectHead:'খাত সিলেক্ট করুন', source:'কোথা থেকে দেওয়া হলো', note:'নোট (ঐচ্ছিক)',
+    noExpenses:'এখনো কোনো খরচের এন্ট্রি নেই।', expenseDone:'খরচ সেভ হয়েছে',
+    staff:'স্টাফ/ওয়ার্কার', addStaff:'স্টাফ যোগ করুন', staffId:'স্টাফ আইডি', pin:'PIN',
+    staffHint:'স্টাফ শুধু বিক্রি আর স্টকে অ্যাড করতে পারবে—ক্যাশ, ব্যাংক, খরচ ও রিপোর্ট দেখতে পারবে না।',
+    staffMode:'স্টাফ মোডে ঢুকুন', exitStaff:'স্টাফ মোড থেকে বের হোন', wrongPin:'আইডি বা PIN ভুল!',
+    welcomeStaff:'স্বাগতম', noStaff:'এখনো কোনো স্টাফ নেই।',
+    report:'রিপোর্ট', income:'আয় (বিক্রি)', spent:'খরচ', purchases:'কেনাকাটা', estProfit:'আনুমানিক লাভ',
+    expenseByHead:'খাত অনুযায়ী খরচ', topSelling:'বেশি বিক্রি হওয়া প্রোডাক্ট', sold:'বিক্রি হয়েছে',
+    saved:'সেভ হয়েছে', deleted:'মুছে ফেলা হয়েছে', required:'সব দরকারি ঘর পূরণ করুন',
+    search:'সার্চ করুন…', available:'আছে', each:'প্রতি পিস', delete:'মুছুন',
+    dualRole:'কাস্টমার + সাপ্লায়ার', customerOnly:'কাস্টমার', supplierOnly:'সাপ্লায়ার',
+    settings:'সেটিংস', language:'ভাষা', theme:'Day/Night মোড'
+  },
+  en:{
+    sub:'Mobile/gadget shop accounts', home:'Home', stock:'Stock', sell:'Sell', people:'People', more:'More',
+    totalBalance:'Total balance (cash + bank)', cash:'Cash', bank:'Bank', stockValue:'Stock value', stockCount:'In stock',
+    pcs:'pcs', lowStock:'Low stock', recent:'Recent activity', quick:'Quick entry',
+    stockIn:'Stock in', newModel:'Add model', expense:'Expense', sale:'New sale',
+    guide:'Getting started',
+    g1t:'1. Enter models/variants', g1s:'In the Stock tab model panel, enter models like iPhone 16 Pro Max with storage, color and USA variant as separate entries.',
+    g2t:'2. Set cash & banks', g2s:'From More → Money, type your cash amount, add bank names and set their balances.',
+    g3t:'3. Stock in & sell', g3s:'Select a supplier to stock in; selling creates a memo and saves the customer.',
+    models:'Model panel', inStock:'Current stock', options:'Storage & colors',
+    addModel:'New model/variant', brand:'Brand', modelName:'Model name', storage:'Storage', color:'Color', region:'Variant/region',
+    regionPh:'e.g. USA, Global, Official', save:'Save', cancel:'Cancel',
+    storageOpts:'Storage options', colorOpts:'Color options', addOpt:'Add', optPh:'Type a new option',
+    optHint:'Save once, then pick from the dropdown during product entry — no retyping.',
+    noModels:'No models yet. Enter your first model/variant.',
+    noStock:'Nothing in stock yet. Select a model and stock it in.',
+    selectModel:'Select model/variant', qty:'Quantity', buyPrice:'Buy price (each)', sellPrice:'Sell price (each)',
+    supplier:'Supplier', searchSupplier:'Search supplier…', payFrom:'Paid from', notPaid:'Due (pay later)',
+    stockInDone:'Added to stock', modelSaved:'Model saved',
+    customers:'Customers', suppliers:'Suppliers', all:'Everyone', addPerson:'Add person',
+    name:'Name', phone:'Mobile number', address:'Address', asSupplier:'Also a supplier',
+    asSupplierHint:'Tick this when buying back an old phone — they stay both customer + supplier.',
+    noPeople:'Nobody here yet.', supplierReport:'Supplier report', boughtFrom:'Bought from them',
+    noPurchases:'Nothing bought from them yet.', totalBought:'Total bought',
+    newSale:'New sale / memo', selectStock:'Select product from stock',
+    customerPhone:'Customer mobile number', customerName:'Customer name', customerAddr:'Customer address',
+    autofill:'Existing customer found — details auto-filled', payTo:'Money received in',
+    createMemo:'Create memo', memo:'Sales memo', date:'Date', total:'Total', close:'Close',
+    saleDone:'Sale completed', notEnough:'Not enough in stock!',
+    money:'Money', setCash:'Set cash amount', amount:'Amount (৳)',
+    banks:'Bank accounts', addBank:'Add bank', bankName:'Bank name', balance:'Balance',
+    setBalance:'Set balance', noBanks:'No banks added yet. Add a bank name first.',
+    expenses:'Expenses', expenseHeads:'Expense heads', addHead:'Add head', headName:'Head name (e.g. Shop Rent)',
+    newExpense:'New expense', selectHead:'Select head', source:'Paid from', note:'Note (optional)',
+    noExpenses:'No expense entries yet.', expenseDone:'Expense saved',
+    staff:'Staff/Worker', addStaff:'Add staff', staffId:'Staff ID', pin:'PIN',
+    staffHint:'Staff can only sell and add inventory — no cash, bank, expense or report access.',
+    staffMode:'Enter staff mode', exitStaff:'Exit staff mode', wrongPin:'Wrong ID or PIN!',
+    welcomeStaff:'Welcome', noStaff:'No staff yet.',
+    report:'Report', income:'Income (sales)', spent:'Expenses', purchases:'Purchases', estProfit:'Estimated profit',
+    expenseByHead:'Expenses by head', topSelling:'Top selling products', sold:'sold',
+    saved:'Saved', deleted:'Deleted', required:'Please fill the required fields',
+    search:'Search…', available:'available', each:'each', delete:'Delete',
+    dualRole:'Customer + Supplier', customerOnly:'Customer', supplierOnly:'Supplier',
+    settings:'Settings', language:'Language', theme:'Day/Night mode'
+  }
+};
+
+/* ---------------- State ---------------- */
+const LS_KEY = "masterkhata_v1";
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const today = () => new Date().toISOString().slice(0, 10);
+
+function defaultState(){
+  return {
+    lang:"bn",
+    theme:(window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) ? "dark" : "light",
+    role:"owner", currentStaff:null,
+    cash:0,
+    banks:[],                       // {id,name,balance}
+    storageOptions:["32GB","64GB","128GB","256GB","512GB","1TB"],
+    colorOptions:["Black","White","Blue","Silver","Gold"],
+    models:[],                      // {id,brand,name,storage,color,region}
+    stock:[],                       // batches {id,modelId,qty,buyPrice,sellPrice,supplierId,date}
+    people:[],                      // {id,name,phone,address,isCustomer,isSupplier}
+    expenseHeads:[],                // {id,name}
+    expenses:[],                    // {id,headId,amount,source,date,note} source: "cash" | bankId
+    transactions:[],                // {id,type,amount,date,label,personId,modelId,qty,source}
+    memos:[],                       // {id,date,customerId,label,qty,price,total}
+    staff:[]                        // {id,name,staffId,pin}
+  };
+}
+let S;
+try{ S = Object.assign(defaultState(), JSON.parse(localStorage.getItem(LS_KEY) || "{}")); }
+catch(e){ S = defaultState(); }
+function save(){ localStorage.setItem(LS_KEY, JSON.stringify(S)); }
+const t = k => (T[S.lang] && T[S.lang][k]) || T.en[k] || k;
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money = n => "৳" + Number(n || 0).toLocaleString("en-IN");
+const num = v => { const n = parseFloat(v); return isNaN(n) ? 0 : n; };
+
+/* UI-only state */
+let view = "home";            // home | stock | sell | people | more
+let stockTab = "stock";       // stock | models | options
+let peopleTab = "customers";  // customers | suppliers | all
+let moreTab = "money";        // money | expenses | report | staff
+let searchQ = "";
+
+/* ---------------- Derived helpers ---------------- */
+const modelById = id => S.models.find(m => m.id === id);
+const personById = id => S.people.find(p => p.id === id);
+const bankById = id => S.banks.find(b => b.id === id);
+function modelLabel(m){
+  if(!m) return "—";
+  return [m.brand, m.name, m.storage, m.color, m.region].filter(Boolean).join(" · ");
+}
+function stockAgg(){
+  const map = {};
+  S.stock.forEach(b => {
+    if(b.qty <= 0) return;
+    if(!map[b.modelId]) map[b.modelId] = { modelId:b.modelId, qty:0, value:0, sellPrice:b.sellPrice || 0 };
+    map[b.modelId].qty += b.qty;
+    map[b.modelId].value += b.qty * (b.buyPrice || 0);
+    if(b.sellPrice) map[b.modelId].sellPrice = b.sellPrice;
+  });
+  return Object.values(map);
+}
+const bankTotal = () => S.banks.reduce((a,b) => a + (b.balance || 0), 0);
+const stockQtyTotal = () => stockAgg().reduce((a,x) => a + x.qty, 0);
+const stockValueTotal = () => stockAgg().reduce((a,x) => a + x.value, 0);
+const isStaff = () => S.role === "staff";
+
+function addTxn(type, amount, label, extra){
+  S.transactions.unshift(Object.assign(
+    { id:uid(), type, amount, date:today(), label }, extra || {}));
+}
+function applyMoney(source, delta){           // source: "cash" | bankId | "due"
+  if(source === "cash") S.cash += delta;
+  else if(source && source !== "due"){ const b = bankById(source); if(b) b.balance += delta; }
+}
+function sourceOptions(includeDue){
+  let h = '<option value="cash">'+esc(t("cash"))+" — "+money(S.cash)+"</option>";
+  S.banks.forEach(b => { h += '<option value="'+b.id+'">'+esc(b.name)+" — "+money(b.balance)+"</option>"; });
+  if(includeDue) h += '<option value="due">'+esc(t("notPaid"))+"</option>";
+  return h;
+}
+function toast(msg){
+  const host = document.getElementById("toast-host");
+  host.innerHTML = '<div class="toast">'+icon("check")+"<span>"+esc(msg)+"</span></div>";
+  setTimeout(() => { host.innerHTML = ""; }, 2600);
+}
+
+/* ---------------- Bottom sheet ---------------- */
+function openSheet(html){
+  const host = document.getElementById("sheet-host");
+  host.innerHTML = '<div class="sheet-backdrop" id="sheet-backdrop"><div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div>'+html+"</div></div>";
+  document.getElementById("sheet-backdrop").addEventListener("click", e => {
+    if(e.target.id === "sheet-backdrop") closeSheet();
+  });
+}
+function closeSheet(){ document.getElementById("sheet-host").innerHTML = ""; }
+function sheetHead(ic, title, sub){
+  return "<h2>"+icon(ic)+esc(title)+"</h2>"+(sub ? '<p class="sub">'+esc(sub)+"</p>" : "");
+}
+function formActions(submitLabel){
+  return '<div class="sheet-actions"><button type="button" class="btn secondary" data-action="close-sheet">'+esc(t("cancel"))+
+    '</button><button type="submit" class="btn">'+icon("check")+esc(submitLabel || t("save"))+"</button></div>";
+}
+const field = (label, inner) => '<div class="field"><label>'+esc(label)+"</label>"+inner+"</div>";
+const textIn = (name, ph, val, type) =>
+  '<input name="'+name+'" type="'+(type || "text")+'" placeholder="'+esc(ph || "")+'" value="'+esc(val || "")+'" autocomplete="off">';
+const numIn = (name, ph, val) =>
+  '<input name="'+name+'" type="number" inputmode="decimal" min="0" step="any" placeholder="'+esc(ph || "0")+'" value="'+esc(val == null ? "" : val)+'">';
+
+/* ---------------- Render: shell ---------------- */
+function render(){
+  document.documentElement.lang = S.lang;
+  document.documentElement.dataset.theme = S.theme;
+  const tabs = isStaff()
+    ? [["home","home"],["stock","box"],["sell","cart"]]
+    : [["home","home"],["stock","box"],["sell","cart"],["people","users"],["more","grid"]];
+  if(isStaff() && !["home","stock","sell"].includes(view)) view = "home";
+
+  document.getElementById("app").innerHTML =
+    '<header class="header">' +
+      '<div class="logo">M</div>' +
+      '<div class="titles"><div class="app-name">MasterKhata</div><div class="app-sub">'+esc(t("sub"))+"</div></div>" +
+      (isStaff() ? '<span class="staff-chip">'+esc(t("staff"))+"</span>" : "") +
+      '<button class="icon-btn" id="lang-btn" aria-label="'+esc(t("language"))+'">'+icon("globe")+
+        '<span class="badge">'+(S.lang === "bn" ? "অ" : "A")+"</span></button>" +
+      '<button class="icon-btn" id="theme-btn" aria-label="'+esc(t("theme"))+'">'+
+        icon(S.theme === "dark" ? "sun" : "moon")+"</button>" +
+    "</header>" +
+    '<main class="main"><div class="view" id="view">'+renderView()+"</div></main>" +
+    '<nav class="tabbar">' + tabs.map(([v,ic]) =>
+      '<button data-action="tab" data-view="'+v+'" class="'+(view === v ? "active" : "")+'">'+icon(ic)+"<span>"+esc(t(v))+"</span></button>"
+    ).join("") + "</nav>";
+
+  document.getElementById("lang-btn").addEventListener("click", e => {
+    e.currentTarget.classList.add("spinning");
+    setTimeout(() => { S.lang = S.lang === "bn" ? "en" : "bn"; save(); render(); }, 180);
+  });
+  document.getElementById("theme-btn").addEventListener("click", e => {
+    e.currentTarget.classList.add("spinning");
+    setTimeout(() => { S.theme = S.theme === "dark" ? "light" : "dark"; save(); render(); }, 180);
+  });
+}
+function renderView(){
+  if(view === "stock") return viewStock();
+  if(view === "sell") return viewSell();
+  if(view === "people") return viewPeople();
+  if(view === "more") return viewMore();
+  return viewHome();
+}
+
+/* ---------------- Home ---------------- */
+function viewHome(){
+  const agg = stockAgg();
+  const low = agg.filter(x => x.qty <= 2);
+  const recent = S.transactions.slice(0, 6);
+  const isEmpty = !S.models.length && !S.transactions.length && !S.banks.length && !S.cash;
+
+  let h = "";
+  if(isStaff()){
+    const me = S.staff.find(x => x.id === S.currentStaff);
+    h += '<div class="hero"><div class="label">'+icon("id")+esc(t("welcomeStaff"))+", "+esc(me ? me.name : "")+
+      '</div><div class="amount" style="font-size:26px">'+stockQtyTotal()+" "+esc(t("pcs"))+" "+esc(t("stockCount"))+"</div>"+
+      '<div class="row"><div class="mini"><div class="k">'+icon("box")+esc(t("stock"))+'</div><div class="v">'+agg.length+"</div></div>"+
+      '<div class="mini"><div class="k">'+icon("alert")+esc(t("lowStock"))+'</div><div class="v">'+low.length+"</div></div></div></div>";
+  } else {
+    h += '<div class="hero"><div class="label">'+icon("wallet")+esc(t("totalBalance"))+
+      '</div><div class="amount">'+money(S.cash + bankTotal())+"</div>"+
+      '<div class="row"><div class="mini"><div class="k">'+icon("cash")+esc(t("cash"))+'</div><div class="v">'+money(S.cash)+"</div></div>"+
+      '<div class="mini"><div class="k">'+icon("bank")+esc(t("bank"))+'</div><div class="v">'+money(bankTotal())+"</div></div></div></div>"+
+      '<div class="grid2">'+
+        '<div class="stat"><div class="k">'+icon("box")+esc(t("stockValue"))+'</div><div class="v">'+money(stockValueTotal())+"</div></div>"+
+        '<div class="stat'+(low.length ? " warn" : "")+'"><div class="k">'+icon("alert")+esc(t("lowStock"))+'</div><div class="v">'+low.length+" / "+stockQtyTotal()+" "+esc(t("pcs"))+"</div></div>"+
+      "</div>";
+  }
+
+  h += '<h3 class="section-title">'+icon("plus")+esc(t("quick"))+"</h3><div class=\"quick\">"+
+    '<button data-action="open-stockin"><span class="qic q-teal">'+icon("box")+"</span>"+esc(t("stockIn"))+"</button>"+
+    '<button data-action="tab" data-view="sell"><span class="qic q-indigo">'+icon("cart")+"</span>"+esc(t("sale"))+"</button>"+
+    '<button data-action="open-model"><span class="qic q-blue">'+icon("phone")+"</span>"+esc(t("newModel"))+"</button>"+
+    (isStaff()
+      ? '<button data-action="exit-staff"><span class="qic q-amber">'+icon("logout")+"</span>"+esc(t("exitStaff"))+"</button>"
+      : '<button data-action="open-expense"><span class="qic q-rose">'+icon("receipt")+"</span>"+esc(t("expense"))+"</button>")+
+    "</div>";
+
+  if(isEmpty && !isStaff()){
+    h += '<h3 class="section-title">'+icon("layers")+esc(t("guide"))+'</h3><div class="card">'+
+      [["1",t("g1t"),t("g1s")],["2",t("g2t"),t("g2s")],["3",t("g3t"),t("g3s")]]
+        .map(g => '<div class="guide-step"><div class="num">'+g[0]+'</div><div><div class="t">'+esc(g[1])+'</div><div class="s">'+esc(g[2])+"</div></div></div>").join("")+
+      "</div>";
+  }
+
+  if(low.length){
+    h += '<h3 class="section-title">'+icon("alert")+esc(t("lowStock"))+'</h3><div class="card">'+
+      low.map(x => '<div class="row-item"><div class="avatar">'+icon("phone")+'</div><div class="grow"><div class="t">'+
+        esc(modelLabel(modelById(x.modelId)))+'</div><div class="s">'+esc(t("available"))+": "+x.qty+" "+esc(t("pcs"))+
+        '</div></div><span class="pill rose">'+x.qty+" "+esc(t("pcs"))+"</span></div>").join("")+"</div>";
+  }
+
+  if(recent.length && !isStaff()){
+    const ic = { sale:"cart", purchase:"truck", expense:"receipt", income:"cash", adjust:"swap" };
+    h += '<h3 class="section-title">'+icon("history")+esc(t("recent"))+'</h3><div class="card">'+
+      recent.map(x => '<div class="row-item"><div class="avatar">'+icon(ic[x.type] || "history")+
+        '</div><div class="grow"><div class="t">'+esc(x.label)+'</div><div class="s">'+esc(x.date)+
+        '</div></div><div class="end"><div class="amt '+(x.amount >= 0 ? "pos" : "neg")+'">'+
+        (x.amount >= 0 ? "+" : "−")+money(Math.abs(x.amount))+"</div></div></div>").join("")+"</div>";
+  }
+  return h;
+}
+
+/* ---------------- Stock: models / current stock / options ---------------- */
+function segBtns(current, items, action){
+  return '<div class="seg">'+items.map(([v,ic,label]) =>
+    '<button data-action="'+action+'" data-v="'+v+'" class="'+(current === v ? "active" : "")+'">'+icon(ic)+esc(label)+"</button>"
+  ).join("")+"</div>";
+}
+function viewStock(){
+  let h = segBtns(stockTab, [
+    ["stock","box",t("inStock")], ["models","phone",t("models")], ["options","palette",t("options")]
+  ], "stock-tab");
+
+  if(stockTab === "models"){
+    h += S.models.length
+      ? '<div class="card">'+S.models.map(m => {
+          const q = stockAgg().find(x => x.modelId === m.id);
+          return '<div class="row-item"><div class="avatar">'+icon("phone")+'</div><div class="grow"><div class="t">'+
+            esc([m.brand,m.name].filter(Boolean).join(" "))+'</div><div class="s">'+
+            [m.storage,m.color,m.region].filter(Boolean).map(x => '<span class="pill teal">'+esc(x)+"</span>").join("")+
+            '</div></div><div class="end"><div class="amt">'+(q ? q.qty : 0)+" "+esc(t("pcs"))+'</div>'+
+            '<button data-action="del-model" data-id="'+m.id+'" aria-label="'+esc(t("delete"))+'" style="color:var(--rose);padding:6px">'+icon("trash")+"</button></div></div>";
+        }).join("")+"</div>"
+      : '<div class="empty">'+icon("phone")+"<br>"+esc(t("noModels"))+"</div>";
+    h += '<button class="fab" data-action="open-model" aria-label="'+esc(t("addModel"))+'">'+icon("plus")+"</button>";
+  }
+  else if(stockTab === "options"){
+    const block = (title, list, kind) =>
+      '<h3 class="section-title">'+icon(kind === "storage" ? "layers" : "palette")+esc(title)+'</h3><div class="card" style="padding:16px">'+
+      '<div class="chips">'+list.map(o =>
+        '<span class="chip">'+esc(o)+'<button data-action="del-opt" data-kind="'+kind+'" data-v="'+esc(o)+'" aria-label="'+esc(t("delete"))+'">'+icon("x")+"</button></span>"
+      ).join("")+"</div>"+
+      '<form data-form="add-opt" data-kind="'+kind+'" style="display:flex;gap:10px;margin-top:14px">'+
+      '<input name="value" placeholder="'+esc(t("optPh"))+'" autocomplete="off" style="flex:1;padding:12px 14px;border-radius:13px;border:1.5px solid var(--border);background:var(--surface-2);min-height:50px;outline:none">'+
+      '<button type="submit" class="btn small">'+icon("plus")+esc(t("addOpt"))+"</button></form></div>";
+    h += '<p class="muted" style="margin-bottom:6px">'+esc(t("optHint"))+"</p>"+
+         block(t("storageOpts"), S.storageOptions, "storage")+
+         block(t("colorOpts"), S.colorOptions, "color");
+  }
+  else {
+    const agg = stockAgg();
+    h += agg.length
+      ? '<div class="card">'+agg.map(x => {
+          const m = modelById(x.modelId);
+          return '<div class="row-item"><div class="avatar">'+icon("phone")+'</div><div class="grow"><div class="t">'+
+            esc(modelLabel(m))+'</div><div class="s">'+(isStaff() ? "" : esc(t("stockValue"))+": "+money(x.value)+" · ")+
+            esc(t("sellPrice"))+": "+money(x.sellPrice)+'</div></div><span class="pill '+(x.qty <= 2 ? "rose" : "teal")+'">'+
+            x.qty+" "+esc(t("pcs"))+"</span></div>";
+        }).join("")+"</div>"
+      : '<div class="empty">'+icon("box")+"<br>"+esc(t("noStock"))+"</div>";
+    h += '<button class="fab" data-action="open-stockin" aria-label="'+esc(t("stockIn"))+'">'+icon("plus")+"</button>";
+  }
+  return h;
+}
+
+/* ---------------- Sell / memo ---------------- */
+function viewSell(){
+  const agg = stockAgg();
+  if(!agg.length) return '<div class="empty">'+icon("cart")+"<br>"+esc(t("noStock"))+"</div>"+
+    '<button class="btn" style="margin-top:16px" data-action="open-stockin">'+icon("box")+esc(t("stockIn"))+"</button>";
+  return '<h3 class="section-title" style="margin-top:2px">'+icon("receipt")+esc(t("newSale"))+"</h3>"+
+  '<form data-form="sale" class="card" style="padding:18px">'+
+    field(t("selectStock"), '<select name="modelId" id="sale-model" required>'+
+      agg.map(x => '<option value="'+x.modelId+'" data-price="'+(x.sellPrice || 0)+'" data-qty="'+x.qty+'">'+
+        esc(modelLabel(modelById(x.modelId)))+" — "+x.qty+" "+esc(t("pcs"))+"</option>").join("")+"</select>")+
+    '<div class="field-row">'+
+      field(t("qty"), numIn("qty", "1", 1))+
+      field(t("sellPrice"), numIn("price", "0", agg[0].sellPrice || ""))+
+    "</div>"+
+    field(t("customerPhone"), textIn("phone", "01XXXXXXXXX", "", "tel"))+
+    '<p class="hint ok" id="autofill-hint" style="display:none;margin:-6px 0 12px">'+esc(t("autofill"))+"</p>"+
+    field(t("customerName"), textIn("cname", t("name")))+
+    field(t("customerAddr"), textIn("caddr", t("address")))+
+    (isStaff() ? "" : field(t("payTo"), '<select name="source">'+sourceOptions(false)+"</select>"))+
+    '<button type="submit" class="btn">'+icon("receipt")+esc(t("createMemo"))+"</button>"+
+  "</form>";
+}
+function bindSellForm(){
+  const sel = document.getElementById("sale-model");
+  if(sel) sel.addEventListener("change", () => {
+    const opt = sel.options[sel.selectedIndex];
+    const price = document.querySelector('[name="price"]');
+    if(price && opt) price.value = opt.dataset.price || "";
+  });
+  const phone = document.querySelector('[name="phone"]');
+  if(phone) phone.addEventListener("input", () => {
+    const p = S.people.find(x => x.phone && x.phone === phone.value.trim());
+    const hint = document.getElementById("autofill-hint");
+    if(p){
+      document.querySelector('[name="cname"]').value = p.name || "";
+      document.querySelector('[name="caddr"]').value = p.address || "";
+      if(hint) hint.style.display = "block";
+    } else if(hint) hint.style.display = "none";
+  });
+}
+function showMemo(memo, customer){
+  openSheet(sheetHead("receipt", t("memo"))+
+    '<div class="memo"><div class="m-head"><div class="n">MasterKhata</div><div class="muted">'+esc(t("date"))+": "+esc(memo.date)+"</div></div>"+
+    "<table>"+
+      "<tr><td>"+esc(t("name"))+"</td><td>"+esc(customer.name || "—")+"</td></tr>"+
+      "<tr><td>"+esc(t("phone"))+"</td><td>"+esc(customer.phone || "—")+"</td></tr>"+
+      (customer.address ? "<tr><td>"+esc(t("address"))+"</td><td>"+esc(customer.address)+"</td></tr>" : "")+
+      "<tr><td>"+esc(memo.label)+" × "+memo.qty+"</td><td>"+money(memo.price)+" / "+esc(t("pcs"))+"</td></tr>"+
+    "</table>"+
+    '<div class="total"><span>'+esc(t("total"))+"</span><span>"+money(memo.total)+"</span></div></div>"+
+    '<div class="sheet-actions"><button class="btn" data-action="close-sheet">'+icon("check")+esc(t("close"))+"</button></div>");
+}
+
+/* ---------------- People: customers / suppliers ---------------- */
+function rolePill(p){
+  if(p.isCustomer && p.isSupplier) return '<span class="pill amber">'+esc(t("dualRole"))+"</span>";
+  if(p.isSupplier) return '<span class="pill indigo">'+esc(t("supplierOnly"))+"</span>";
+  return '<span class="pill teal">'+esc(t("customerOnly"))+"</span>";
+}
+function viewPeople(){
+  let h = segBtns(peopleTab, [
+    ["customers","users",t("customers")], ["suppliers","truck",t("suppliers")], ["all","grid",t("all")]
+  ], "people-tab");
+  h += '<div class="search-box">'+icon("search")+'<input id="people-search" placeholder="'+esc(t("search"))+'" value="'+esc(searchQ)+'"></div>';
+  let list = S.people.filter(p =>
+    peopleTab === "all" ? true : peopleTab === "customers" ? p.isCustomer : p.isSupplier);
+  if(searchQ) list = list.filter(p =>
+    (p.name + " " + (p.phone || "")).toLowerCase().includes(searchQ.toLowerCase()));
+  h += list.length
+    ? '<div class="card">'+list.map(p =>
+        '<div class="row-item"><div class="avatar">'+esc((p.name || "?").trim().charAt(0).toUpperCase())+
+        '</div><div class="grow"><div class="t">'+esc(p.name)+'</div><div class="s">'+esc(p.phone || "")+
+        (p.address ? " · "+esc(p.address) : "")+'</div><div style="margin-top:5px">'+rolePill(p)+"</div></div>"+
+        '<div class="end" style="display:flex;flex-direction:column;align-items:flex-end;gap:7px">'+
+          '<label class="switch" title="'+esc(t("asSupplier"))+'"><input type="checkbox" data-action-change="toggle-supplier" data-id="'+p.id+'" '+(p.isSupplier ? "checked" : "")+'><span class="track"></span></label>'+
+          '<span class="muted" style="font-size:11px">'+esc(t("asSupplier"))+"</span>"+
+          (p.isSupplier ? '<button class="btn small secondary" data-action="supplier-report" data-id="'+p.id+'">'+icon("chart")+esc(t("report"))+"</button>" : "")+
+        "</div></div>").join("")+"</div>"
+    : '<div class="empty">'+icon("users")+"<br>"+esc(t("noPeople"))+"</div>";
+  h += '<button class="fab" data-action="open-person" aria-label="'+esc(t("addPerson"))+'">'+icon("plus")+"</button>";
+  return h;
+}
+function supplierReportSheet(p){
+  const buys = S.transactions.filter(x => x.type === "purchase" && x.personId === p.id);
+  const total = buys.reduce((a,x) => a + Math.abs(x.amount), 0);
+  openSheet(sheetHead("truck", t("supplierReport"), p.name + (p.phone ? " · " + p.phone : ""))+
+    (buys.length
+      ? '<div class="card">'+buys.map(x =>
+          '<div class="row-item"><div class="avatar">'+icon("phone")+'</div><div class="grow"><div class="t">'+esc(x.label)+
+          '</div><div class="s">'+esc(x.date)+(x.qty ? " · × "+x.qty : "")+
+          '</div></div><div class="amt neg">'+money(Math.abs(x.amount))+"</div></div>").join("")+"</div>"+
+        '<div class="stat" style="margin-top:14px"><div class="k">'+icon("wallet")+esc(t("totalBought"))+
+        '</div><div class="v">'+money(total)+"</div></div>"
+      : '<div class="empty">'+icon("truck")+"<br>"+esc(t("noPurchases"))+"</div>")+
+    '<div class="sheet-actions"><button class="btn" data-action="close-sheet">'+icon("check")+esc(t("close"))+"</button></div>");
+}
+
+/* ---------------- More: money / expenses / report / staff ---------------- */
+function viewMore(){
+  let h = segBtns(moreTab, [
+    ["money","wallet",t("money")], ["expenses","receipt",t("expense")],
+    ["report","chart",t("report")], ["staff","id",t("staff")]
+  ], "more-tab");
+
+  if(moreTab === "money"){
+    h += '<div class="hero"><div class="label">'+icon("wallet")+esc(t("totalBalance"))+
+      '</div><div class="amount">'+money(S.cash + bankTotal())+"</div>"+
+      '<div class="row"><div class="mini"><div class="k">'+icon("cash")+esc(t("cash"))+'</div><div class="v">'+money(S.cash)+"</div></div>"+
+      '<div class="mini"><div class="k">'+icon("bank")+esc(t("bank"))+'</div><div class="v">'+money(bankTotal())+"</div></div></div></div>";
+    h += '<h3 class="section-title">'+icon("cash")+esc(t("setCash"))+'</h3><form data-form="set-cash" class="card" style="padding:16px;display:flex;gap:10px">'+
+      '<input name="amount" type="number" inputmode="decimal" min="0" step="any" value="'+S.cash+'" style="flex:1;padding:12px 14px;border-radius:13px;border:1.5px solid var(--border);background:var(--surface-2);min-height:50px;outline:none">'+
+      '<button type="submit" class="btn small">'+icon("check")+esc(t("save"))+"</button></form>";
+    h += '<h3 class="section-title">'+icon("bank")+esc(t("banks"))+"</h3>";
+    h += S.banks.length
+      ? '<div class="card">'+S.banks.map(b =>
+          '<div class="row-item"><div class="avatar">'+icon("bank")+'</div><div class="grow"><div class="t">'+esc(b.name)+
+          '</div><div class="s">'+esc(t("balance"))+'</div></div><div class="end"><div class="amt">'+money(b.balance)+"</div>"+
+          '<button data-action="open-bank-balance" data-id="'+b.id+'" style="color:var(--teal);font-weight:700;font-size:12.5px;padding:5px">'+esc(t("setBalance"))+"</button></div></div>"
+        ).join("")+"</div>"
+      : '<div class="empty">'+icon("bank")+"<br>"+esc(t("noBanks"))+"</div>";
+    h += '<button class="btn secondary" style="margin-top:14px" data-action="open-bank">'+icon("plus")+esc(t("addBank"))+"</button>";
+  }
+
+  else if(moreTab === "expenses"){
+    h += '<h3 class="section-title" style="margin-top:2px">'+icon("tag")+esc(t("expenseHeads"))+'</h3><div class="card" style="padding:16px">'+
+      (S.expenseHeads.length
+        ? '<div class="chips">'+S.expenseHeads.map(x =>
+            '<span class="chip">'+esc(x.name)+'<button data-action="del-head" data-id="'+x.id+'" aria-label="'+esc(t("delete"))+'">'+icon("x")+"</button></span>").join("")+"</div>"
+        : '<p class="muted">'+esc(t("headName"))+"</p>")+
+      '<form data-form="add-head" style="display:flex;gap:10px;margin-top:14px">'+
+      '<input name="name" placeholder="'+esc(t("headName"))+'" autocomplete="off" style="flex:1;padding:12px 14px;border-radius:13px;border:1.5px solid var(--border);background:var(--surface-2);min-height:50px;outline:none">'+
+      '<button type="submit" class="btn small">'+icon("plus")+esc(t("addHead"))+"</button></form></div>";
+    h += '<button class="btn" style="margin-top:14px" data-action="open-expense">'+icon("receipt")+esc(t("newExpense"))+"</button>";
+    h += '<h3 class="section-title">'+icon("history")+esc(t("expenses"))+"</h3>";
+    h += S.expenses.length
+      ? '<div class="card">'+S.expenses.slice(0, 30).map(x => {
+          const head = S.expenseHeads.find(y => y.id === x.headId);
+          const src = x.source === "cash" ? t("cash") : (bankById(x.source) || {}).name || t("bank");
+          return '<div class="row-item"><div class="avatar">'+icon("receipt")+'</div><div class="grow"><div class="t">'+
+            esc(head ? head.name : "—")+'</div><div class="s">'+esc(x.date)+" · "+esc(src)+(x.note ? " · "+esc(x.note) : "")+
+            '</div></div><div class="amt neg">−'+money(x.amount)+"</div></div>";
+        }).join("")+"</div>"
+      : '<div class="empty">'+icon("receipt")+"<br>"+esc(t("noExpenses"))+"</div>";
+  }
+
+  else if(moreTab === "report"){
+    const income = S.transactions.filter(x => x.type === "sale").reduce((a,x) => a + x.amount, 0);
+    const spent = S.expenses.reduce((a,x) => a + x.amount, 0);
+    const purchases = S.transactions.filter(x => x.type === "purchase").reduce((a,x) => a + Math.abs(x.amount), 0);
+    const cogs = S.memos.reduce((a,m) => a + (m.cost || 0), 0);
+    h += '<div class="grid2" style="margin-top:0">'+
+      '<div class="stat"><div class="k">'+icon("cart")+esc(t("income"))+'</div><div class="v pos">'+money(income)+"</div></div>"+
+      '<div class="stat"><div class="k">'+icon("receipt")+esc(t("spent"))+'</div><div class="v neg">'+money(spent)+"</div></div>"+
+      '<div class="stat"><div class="k">'+icon("truck")+esc(t("purchases"))+'</div><div class="v">'+money(purchases)+"</div></div>"+
+      '<div class="stat"><div class="k">'+icon("chart")+esc(t("estProfit"))+'</div><div class="v">'+money(income - cogs - spent)+"</div></div></div>";
+
+    const byHead = {};
+    S.expenses.forEach(x => { byHead[x.headId] = (byHead[x.headId] || 0) + x.amount; });
+    const headRows = Object.entries(byHead).sort((a,b) => b[1] - a[1]);
+    if(headRows.length){
+      const max = headRows[0][1] || 1;
+      h += '<h3 class="section-title">'+icon("receipt")+esc(t("expenseByHead"))+'</h3><div class="card" style="padding:16px">'+
+        headRows.map(([id,amt]) => {
+          const head = S.expenseHeads.find(y => y.id === id);
+          return '<div class="bar-row"><div class="bl"><span>'+esc(head ? head.name : "—")+"</span><span>"+money(amt)+
+            '</span></div><div class="bar"><i class="rose" style="width:'+Math.round(amt / max * 100)+'%"></i></div></div>';
+        }).join("")+"</div>";
+    }
+    const soldMap = {};
+    S.memos.forEach(m => { soldMap[m.label] = (soldMap[m.label] || 0) + m.qty; });
+    const soldRows = Object.entries(soldMap).sort((a,b) => b[1] - a[1]).slice(0, 5);
+    if(soldRows.length){
+      h += '<h3 class="section-title">'+icon("phone")+esc(t("topSelling"))+'</h3><div class="card">'+
+        soldRows.map(([label,q]) => '<div class="row-item"><div class="avatar">'+icon("phone")+
+          '</div><div class="grow"><div class="t">'+esc(label)+'</div></div><span class="pill teal">'+
+          q+" "+esc(t("pcs"))+" "+esc(t("sold"))+"</span></div>").join("")+"</div>";
+    }
+    if(!S.transactions.length) h += '<div class="empty" style="margin-top:14px">'+icon("chart")+"<br>"+esc(t("guide"))+"</div>";
+  }
+
+  else if(moreTab === "staff"){
+    h += '<p class="muted" style="margin-bottom:12px;line-height:1.6">'+esc(t("staffHint"))+"</p>";
+    h += S.staff.length
+      ? '<div class="card">'+S.staff.map(x =>
+          '<div class="row-item"><div class="avatar">'+icon("id")+'</div><div class="grow"><div class="t">'+esc(x.name)+
+          '</div><div class="s">'+esc(t("staffId"))+": "+esc(x.staffId)+'</div></div>'+
+          '<button data-action="del-staff" data-id="'+x.id+'" aria-label="'+esc(t("delete"))+'" style="color:var(--rose);padding:8px">'+icon("trash")+"</button></div>"
+        ).join("")+"</div>"
+      : '<div class="empty">'+icon("id")+"<br>"+esc(t("noStaff"))+"</div>";
+    h += '<button class="btn secondary" style="margin-top:14px" data-action="open-staff">'+icon("plus")+esc(t("addStaff"))+"</button>";
+    if(S.staff.length)
+      h += '<button class="btn" style="margin-top:12px" data-action="open-staff-login">'+icon("lock")+esc(t("staffMode"))+"</button>";
+  }
+  return h;
+}
+
+/* ---------------- Sheets (entry forms) ---------------- */
+function openModelSheet(){
+  openSheet(sheetHead("phone", t("addModel"), t("optHint"))+
+  '<form data-form="model">'+
+    '<div class="field-row">'+field(t("brand"), textIn("brand", "Apple / Samsung"))+
+      field(t("modelName"), textIn("name", "iPhone 16 Pro Max"))+"</div>"+
+    '<div class="field-row">'+
+      field(t("storage"), '<select name="storage">'+S.storageOptions.map(o => "<option>"+esc(o)+"</option>").join("")+"</select>")+
+      field(t("color"), '<select name="color">'+S.colorOptions.map(o => "<option>"+esc(o)+"</option>").join("")+"</select>")+
+    "</div>"+
+    field(t("region"), textIn("region", t("regionPh")))+
+    formActions()+
+  "</form>");
+}
+function openStockInSheet(){
+  if(!S.models.length){ toast(t("noModels")); stockTab = "models"; view = "stock"; render(); return; }
+  const suppliers = S.people.filter(p => p.isSupplier);
+  openSheet(sheetHead("box", t("stockIn"))+
+  '<form data-form="stockin">'+
+    field(t("selectModel"), '<select name="modelId" required>'+
+      S.models.map(m => '<option value="'+m.id+'">'+esc(modelLabel(m))+"</option>").join("")+"</select>")+
+    '<div class="field-row">'+field(t("qty"), numIn("qty", "1", 1))+
+      field(t("buyPrice"), numIn("buyPrice", "100000"))+"</div>"+
+    field(t("sellPrice"), numIn("sellPrice", "0"))+
+    field(t("supplier"),
+      '<input name="supplierSearch" list="supplier-list" placeholder="'+esc(t("searchSupplier"))+'" autocomplete="off">'+
+      '<datalist id="supplier-list">'+suppliers.map(p => '<option value="'+esc(p.name)+(p.phone ? " · "+esc(p.phone) : "")+'">').join("")+"</datalist>")+
+    (isStaff() ? "" : field(t("payFrom"), '<select name="source">'+sourceOptions(true)+"</select>"))+
+    formActions(t("stockIn"))+
+  "</form>");
+}
+function openPersonSheet(){
+  openSheet(sheetHead("users", t("addPerson"))+
+  '<form data-form="person">'+
+    field(t("name"), textIn("name", t("name")))+
+    field(t("phone"), textIn("phone", "01XXXXXXXXX", "", "tel"))+
+    field(t("address"), textIn("address", t("address")))+
+    '<div class="row-item" style="border:1px solid var(--border);border-radius:14px;margin-bottom:6px">'+
+      '<div class="grow"><div class="t">'+esc(t("asSupplier"))+'</div><div class="s">'+esc(t("asSupplierHint"))+"</div></div>"+
+      '<label class="switch"><input type="checkbox" name="asSupplier"><span class="track"></span></label></div>'+
+    formActions()+
+  "</form>");
+}
+function openBankSheet(){
+  openSheet(sheetHead("bank", t("addBank"))+
+  '<form data-form="bank">'+
+    field(t("bankName"), textIn("name", "BRAC Bank / Dutch-Bangla…"))+
+    field(t("balance"), numIn("balance", "0", 0))+
+    formActions()+
+  "</form>");
+}
+function openBankBalanceSheet(b){
+  openSheet(sheetHead("bank", t("setBalance"), b.name)+
+  '<form data-form="bank-balance" data-id="'+b.id+'">'+
+    field(t("balance"), numIn("balance", "0", b.balance))+
+    formActions()+
+  "</form>");
+}
+function openExpenseSheet(){
+  if(!S.expenseHeads.length){ toast(t("headName")); moreTab = "expenses"; view = "more"; render(); return; }
+  openSheet(sheetHead("receipt", t("newExpense"))+
+  '<form data-form="expense">'+
+    field(t("selectHead"), '<select name="headId" required>'+
+      S.expenseHeads.map(x => '<option value="'+x.id+'">'+esc(x.name)+"</option>").join("")+"</select>")+
+    field(t("amount"), numIn("amount", "0"))+
+    field(t("source"), '<select name="source">'+sourceOptions(false)+"</select>")+
+    field(t("note"), textIn("note", t("note")))+
+    formActions()+
+  "</form>");
+}
+function openStaffSheet(){
+  openSheet(sheetHead("id", t("addStaff"), t("staffHint"))+
+  '<form data-form="staff">'+
+    field(t("name"), textIn("name", t("name")))+
+    '<div class="field-row">'+field(t("staffId"), textIn("staffId", "STF-01"))+
+      field(t("pin"), textIn("pin", "1234", "", "password"))+"</div>"+
+    formActions()+
+  "</form>");
+}
+function openStaffLoginSheet(){
+  openSheet(sheetHead("lock", t("staffMode"), t("staffHint"))+
+  '<form data-form="staff-login">'+
+    field(t("staffId"), textIn("staffId", "STF-01"))+
+    field(t("pin"), textIn("pin", "••••", "", "password"))+
+    formActions(t("staffMode"))+
+  "</form>");
+}
+
+/* ---------------- Form handlers ---------------- */
+function handleForm(form){
+  const fd = new FormData(form);
+  const get = k => (fd.get(k) || "").toString().trim();
+  const kind = form.dataset.form;
+
+  if(kind === "model"){
+    if(!get("name")) return toast(t("required"));
+    S.models.unshift({ id:uid(), brand:get("brand"), name:get("name"),
+      storage:get("storage"), color:get("color"), region:get("region") });
+    save(); closeSheet(); stockTab = "models"; view = "stock"; render(); toast(t("modelSaved"));
+  }
+  else if(kind === "add-opt"){
+    const v = get("value"); if(!v) return;
+    const list = form.dataset.kind === "storage" ? S.storageOptions : S.colorOptions;
+    if(!list.includes(v)) list.push(v);
+    save(); render(); toast(t("saved"));
+  }
+  else if(kind === "stockin"){
+    const model = modelById(get("modelId"));
+    const qty = Math.max(1, Math.round(num(get("qty"))));
+    const buyPrice = num(get("buyPrice")), sellPrice = num(get("sellPrice"));
+    if(!model || buyPrice <= 0) return toast(t("required"));
+    // Resolve supplier from searchable input; create if new name typed.
+    let supplier = null;
+    const sName = get("supplierSearch").split("·")[0].trim();
+    if(sName){
+      supplier = S.people.find(p => p.isSupplier && p.name.toLowerCase() === sName.toLowerCase());
+      if(!supplier){
+        supplier = { id:uid(), name:sName, phone:"", address:"", isCustomer:false, isSupplier:true };
+        S.people.unshift(supplier);
+      }
+    }
+    S.stock.unshift({ id:uid(), modelId:model.id, qty, buyPrice, sellPrice,
+      supplierId:supplier ? supplier.id : null, date:today() });
+    const totalCost = qty * buyPrice;
+    if(!isStaff()) applyMoney(get("source") || "due", -totalCost);
+    addTxn("purchase", -totalCost, modelLabel(model),
+      { personId:supplier ? supplier.id : null, modelId:model.id, qty, source:get("source") });
+    save(); closeSheet(); stockTab = "stock"; view = "stock"; render(); toast(t("stockInDone"));
+  }
+  else if(kind === "sale"){
+    const modelId = get("modelId");
+    const qty = Math.max(1, Math.round(num(get("qty"))));
+    const price = num(get("price"));
+    const model = modelById(modelId);
+    if(!model || price <= 0 || !get("phone")) return toast(t("required"));
+    const available = stockAgg().find(x => x.modelId === modelId);
+    if(!available || available.qty < qty) return toast(t("notEnough"));
+    // Deduct FIFO from batches, tracking cost for profit report.
+    let left = qty, cost = 0;
+    const batches = S.stock.filter(b => b.modelId === modelId && b.qty > 0).reverse();
+    for(const b of batches){
+      if(left <= 0) break;
+      const take = Math.min(b.qty, left);
+      b.qty -= take; left -= take; cost += take * (b.buyPrice || 0);
+    }
+    // Customer: auto-save / auto-fill by mobile number.
+    let customer = S.people.find(p => p.phone && p.phone === get("phone"));
+    if(!customer){
+      customer = { id:uid(), name:get("cname"), phone:get("phone"), address:get("caddr"),
+        isCustomer:true, isSupplier:false };
+      S.people.unshift(customer);
+    } else {
+      customer.isCustomer = true;
+      if(get("cname")) customer.name = get("cname");
+      if(get("caddr")) customer.address = get("caddr");
+    }
+    const total = qty * price;
+    if(!isStaff()) applyMoney(get("source") || "cash", total);
+    const memo = { id:uid(), date:today(), customerId:customer.id,
+      label:modelLabel(model), qty, price, total, cost };
+    S.memos.unshift(memo);
+    addTxn("sale", total, modelLabel(model), { personId:customer.id, modelId, qty, source:get("source") });
+    save(); render(); showMemo(memo, customer); toast(t("saleDone"));
+  }
+  else if(kind === "person"){
+    if(!get("name")) return toast(t("required"));
+    const asSupplier = !!fd.get("asSupplier");
+    S.people.unshift({ id:uid(), name:get("name"), phone:get("phone"), address:get("address"),
+      isCustomer:true, isSupplier:asSupplier });
+    save(); closeSheet(); view = "people"; render(); toast(t("saved"));
+  }
+  else if(kind === "bank"){
+    if(!get("name")) return toast(t("required"));
+    S.banks.unshift({ id:uid(), name:get("name"), balance:num(get("balance")) });
+    save(); closeSheet(); render(); toast(t("saved"));
+  }
+  else if(kind === "bank-balance"){
+    const b = bankById(form.dataset.id);
+    if(b) b.balance = num(get("balance"));
+    save(); closeSheet(); render(); toast(t("saved"));
+  }
+  else if(kind === "set-cash"){
+    S.cash = num(get("amount"));
+    save(); render(); toast(t("saved"));
+  }
+  else if(kind === "add-head"){
+    if(!get("name")) return;
+    S.expenseHeads.unshift({ id:uid(), name:get("name") });
+    save(); render(); toast(t("saved"));
+  }
+  else if(kind === "expense"){
+    const amount = num(get("amount"));
+    if(amount <= 0) return toast(t("required"));
+    const head = S.expenseHeads.find(x => x.id === get("headId"));
+    const source = get("source") || "cash";
+    S.expenses.unshift({ id:uid(), headId:get("headId"), amount, source, date:today(), note:get("note") });
+    applyMoney(source, -amount);
+    addTxn("expense", -amount, head ? head.name : t("expense"), { source });
+    save(); closeSheet(); render(); toast(t("expenseDone"));
+  }
+  else if(kind === "staff"){
+    if(!get("name") || !get("staffId") || !get("pin")) return toast(t("required"));
+    S.staff.unshift({ id:uid(), name:get("name"), staffId:get("staffId"), pin:get("pin") });
+    save(); closeSheet(); render(); toast(t("saved"));
+  }
+  else if(kind === "staff-login"){
+    const person = S.staff.find(x => x.staffId === get("staffId") && x.pin === get("pin"));
+    if(!person) return toast(t("wrongPin"));
+    S.role = "staff"; S.currentStaff = person.id;
+    save(); closeSheet(); view = "home"; render(); toast(t("welcomeStaff") + ", " + person.name);
+  }
+}
+
+/* ---------------- Global events ---------------- */
+document.addEventListener("click", e => {
+  const btn = e.target.closest("button");
+  if(btn){ btn.classList.remove("clicked"); void btn.offsetWidth; btn.classList.add("clicked"); }
+  const el = e.target.closest("[data-action]");
+  if(!el) return;
+  const a = el.dataset.action, id = el.dataset.id;
+  if(a === "tab"){ view = el.dataset.view; searchQ = ""; render(); if(view === "sell") bindSellForm(); }
+  else if(a === "stock-tab"){ stockTab = el.dataset.v; render(); }
+  else if(a === "people-tab"){ peopleTab = el.dataset.v; render(); bindPeopleSearch(); }
+  else if(a === "more-tab"){ moreTab = el.dataset.v; render(); }
+  else if(a === "close-sheet") closeSheet();
+  else if(a === "open-model") openModelSheet();
+  else if(a === "open-stockin") openStockInSheet();
+  else if(a === "open-person") openPersonSheet();
+  else if(a === "open-bank") openBankSheet();
+  else if(a === "open-bank-balance"){ const b = bankById(id); if(b) openBankBalanceSheet(b); }
+  else if(a === "open-expense") openExpenseSheet();
+  else if(a === "open-staff") openStaffSheet();
+  else if(a === "open-staff-login") openStaffLoginSheet();
+  else if(a === "supplier-report"){ const p = personById(id); if(p) supplierReportSheet(p); }
+  else if(a === "exit-staff"){ S.role = "owner"; S.currentStaff = null; save(); view = "home"; render(); }
+  else if(a === "del-model"){ S.models = S.models.filter(m => m.id !== id); save(); render(); toast(t("deleted")); }
+  else if(a === "del-opt"){
+    const list = el.dataset.kind === "storage" ? "storageOptions" : "colorOptions";
+    S[list] = S[list].filter(o => o !== el.dataset.v); save(); render();
+  }
+  else if(a === "del-head"){ S.expenseHeads = S.expenseHeads.filter(x => x.id !== id); save(); render(); toast(t("deleted")); }
+  else if(a === "del-staff"){ S.staff = S.staff.filter(x => x.id !== id); save(); render(); toast(t("deleted")); }
+});
+document.addEventListener("change", e => {
+  const el = e.target.closest('[data-action-change="toggle-supplier"]');
+  if(!el) return;
+  const p = personById(el.dataset.id);
+  if(p){ p.isSupplier = el.checked; save(); render(); bindPeopleSearch(); toast(t("saved")); }
+});
+document.addEventListener("submit", e => {
+  const form = e.target.closest("form[data-form]");
+  if(!form) return;
+  e.preventDefault();
+  handleForm(form);
+});
+function bindPeopleSearch(){
+  const input = document.getElementById("people-search");
+  if(!input) return;
+  input.addEventListener("input", () => {
+    searchQ = input.value;
+    const pos = input.selectionStart;
+    render(); bindPeopleSearch();
+    const again = document.getElementById("people-search");
+    if(again){ again.focus(); again.setSelectionRange(pos, pos); }
+  });
+}
+
+/* ---------------- Init ---------------- */
+render();
+if(view === "sell") bindSellForm();
