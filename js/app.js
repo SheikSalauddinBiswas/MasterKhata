@@ -37,7 +37,9 @@ const ICONS = {
   logout:'<path d="M14 4h5.5v16H14"/><path d="m10 8-4 4 4 4M6 12h11"/>',
   history:'<path d="M3.5 12a8.5 8.5 0 1 1 2.5 6"/><path d="M3.5 12H7M3.5 12l2-3.2M12 8v4.5l3 2"/>',
   swap:'<path d="M7 4 3.5 7.5 7 11M3.5 7.5H20M17 13l3.5 3.5L17 20M20.5 16.5H4"/>',
-  eye:'<path d="M2.5 12S6 5 12 5s9.5 7 9.5 7-3.5 7-9.5 7S2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/>'
+  eye:'<path d="M2.5 12S6 5 12 5s9.5 7 9.5 7-3.5 7-9.5 7S2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/>',
+  camera:'<path d="M4 8h3l2-2.5h6L17 8h3a1.5 1.5 0 0 1 1.5 1.5V19a1.5 1.5 0 0 1-1.5 1.5H4A1.5 1.5 0 0 1 2.5 19V9.5A1.5 1.5 0 0 1 4 8Z"/><circle cx="12" cy="13.5" r="3.6"/>',
+  barcode:'<path d="M4 5v14M7.5 5v14M10.5 5v9M13.5 5v14M16.5 5v9M20 5v14"/>'
 };
 function icon(name, cls){
   return '<svg class="ic '+(cls||'')+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(ICONS[name]||ICONS.box)+'</svg>';
@@ -54,18 +56,18 @@ const T = {
     g1t:'১. মডেল/ভেরিয়েন্ট এন্ট্রি দিন', g1s:'স্টক ট্যাবে মডেল প্যানেলে iPhone 16 Pro Max-এর মতো মডেল, স্টোরেজ, কালার ও variant (USA/Global) ড্রপডাউন থেকে সিলেক্ট করে আলাদা আলাদা এন্ট্রি করুন।',
     g2t:'২. ক্যাশ ও ব্যাংক সেট করুন', g2s:'আরও → টাকা-পয়সা থেকে ক্যাশের পরিমাণ লিখুন, ব্যাংকের নাম যোগ করে ব্যালেন্স বসান।',
     g3t:'৩. স্টকে তুলুন ও বিক্রি করুন', g3s:'সাপ্লায়ার সিলেক্ট করে স্টকে তুলুন; বিক্রির সময় মেমো তৈরি হবে আর কাস্টমার সেভ হয়ে যাবে।',
-    models:'মডেল প্যানেল', inStock:'বর্তমান স্টক', options:'স্টোরেজ, কালার ও ভেরিয়েন্ট',
+    models:'মডেল প্যানেল', inStock:'বর্তমান স্টক', options:'ব্র্যান্ড, স্টোরেজ, কালার ও ভেরিয়েন্ট',
     addModel:'নতুন মডেল/ভেরিয়েন্ট', editModel:'মডেল এডিট করুন', brand:'ব্র্যান্ড', modelName:'মডেলের নাম', storage:'স্টোরেজ', color:'কালার', region:'ভেরিয়েন্ট',
     regionPh:'যেমন: USA, Global, Official', save:'সেভ করুন', cancel:'বাতিল', edit:'এডিট',
-    storageOpts:'স্টোরেজ অপশন', colorOpts:'কালার অপশন', variantOpts:'ভেরিয়েন্ট অপশন', addOpt:'যোগ করুন', optPh:'নতুন অপশন লিখুন',
+    brandOpts:'ব্র্যান্ড অপশন', storageOpts:'স্টোরেজ অপশন', colorOpts:'কালার অপশন', variantOpts:'ভেরিয়েন্ট অপশন', addOpt:'যোগ করুন', optPh:'নতুন অপশন লিখুন',
     optHint:'একবার সেভ করলে পরে প্রোডাক্ট এন্ট্রিতে ড্রপডাউন থেকে সিলেক্ট করা যাবে—বারবার লিখতে হবে না।',
     noModels:'এখনো কোনো মডেল এন্ট্রি নেই। প্রথমে মডেল/ভেরিয়েন্ট এন্ট্রি দিন।',
     noStock:'স্টকে এখনো কিছু নেই। মডেল সিলেক্ট করে স্টকে তুলুন।',
     selectModel:'মডেল/ভেরিয়েন্ট সিলেক্ট করুন', qty:'পরিমাণ', buyPrice:'কেনা দাম (প্রতি পিস)', sellPrice:'বিক্রির দাম (প্রতি পিস)',
     supplier:'সাপ্লায়ার', searchSupplier:'সাপ্লায়ার সার্চ করুন…', payFrom:'টাকা দেওয়া হলো', notPaid:'বাকি (পরে দেব)',
-    stockInDone:'স্টকে যোগ হয়েছে', modelSaved:'মডেল সেভ হয়েছে',
+    stockInDone:'স্টকে যোগ হয়েছে', modelSaved:'মডেল সেভ হয়েছে', imei:'IMEI নম্বর', sku:'SKU কোড', scanImei:'ক্যামেরা দিয়ে IMEI বারকোড স্ক্যান করুন', imeiPh:'IMEI লিখুন বা স্ক্যান করুন', skuPh:'SKU কোড (ঐচ্ছিক)', scanTitle:'IMEI বারকোড স্ক্যান', scanAim:'মোবাইলের বাক্স/স্টিকারের বারকোডটা ক্যামেরার সামনে ধরুন', scanUnsupported:'এই ব্রাউজারে বারকোড স্ক্যান সাপোর্ট করে না—IMEI ম্যানুয়ালি লিখুন।', scanDenied:'ক্যামেরা খোলা যায়নি (permission/HTTPS দরকার)—IMEI ম্যানুয়ালি লিখুন।', imeiScanned:'IMEI স্ক্যান হয়েছে',
     customers:'কাস্টমার', suppliers:'সাপ্লায়ার', all:'সবাই', addPerson:'মানুষ যোগ করুন',
-    addCustomer:'কাস্টমার যোগ করুন', addSupplier:'সাপ্লায়ার যোগ করুন',
+    addCustomer:'কাস্টমার যোগ করুন', addSupplier:'সাপ্লায়ার যোগ করুন', editCustomer:'কাস্টমার এডিট করুন', editSupplier:'সাপ্লায়ার এডিট করুন',
     supplierOnlyHint:'তিনি শুধু সাপ্লায়ার হিসেবেই যোগ হবেন।',
     name:'নাম', phone:'মোবাইল নম্বর', address:'ঠিকানা', asSupplier:'Also a supplier — সাপ্লায়ারও',
     asSupplierHint:'পুরনো মোবাইল কিনে নিলে অন করুন—তিনি কাস্টমার + সাপ্লায়ার দুটোই থাকবেন।',
@@ -95,7 +97,7 @@ const T = {
     search:'সার্চ করুন…', available:'আছে', each:'প্রতি পিস', delete:'মুছুন',
     dualRole:'কাস্টমার + সাপ্লায়ার', customerOnly:'কাস্টমার', supplierOnly:'সাপ্লায়ার',
     settings:'সেটিংস', language:'ভাষা', theme:'Day/Night মোড',
-    holdDelete:'মুছতে ৩ সেকেন্ড চেপে ধরে রাখুন', movedToBin:'রিসাইকেল বিনে পাঠানো হয়েছে',
+    holdDelete:'মুছতে ২ সেকেন্ড চেপে ধরে রাখুন', movedToBin:'রিসাইকেল বিনে পাঠানো হয়েছে',
     recycleBin:'রিসাইকেল বিন', restore:'ফিরিয়ে আনুন', deleteForever:'চিরতরে মুছুন',
     binEmpty:'রিসাইকেল বিন খালি।',
     binHint:'মুছে ফেলা জিনিস এখানে থাকে। ফিরিয়ে আনতে পারেন, অথবা ২ দিন পর নিজে থেকেই চিরতরে মুছে যাবে।',
@@ -111,18 +113,18 @@ const T = {
     g1t:'1. Enter models/variants', g1s:'In the Stock tab model panel, enter models like iPhone 16 Pro Max with storage, color and variant (USA/Global) picked from dropdowns, as separate entries.',
     g2t:'2. Set cash & banks', g2s:'From More → Money, type your cash amount, add bank names and set their balances.',
     g3t:'3. Stock in & sell', g3s:'Select a supplier to stock in; selling creates a memo and saves the customer.',
-    models:'Model panel', inStock:'Current stock', options:'Storage, color & variant',
+    models:'Model panel', inStock:'Current stock', options:'Brand, storage, color & variant',
     addModel:'New model/variant', editModel:'Edit model', brand:'Brand', modelName:'Model name', storage:'Storage', color:'Color', region:'Variant',
     regionPh:'e.g. USA, Global, Official', save:'Save', cancel:'Cancel', edit:'Edit',
-    storageOpts:'Storage options', colorOpts:'Color options', variantOpts:'Variant options', addOpt:'Add', optPh:'Type a new option',
+    brandOpts:'Brand options', storageOpts:'Storage options', colorOpts:'Color options', variantOpts:'Variant options', addOpt:'Add', optPh:'Type a new option',
     optHint:'Save once, then pick from the dropdown during product entry — no retyping.',
     noModels:'No models yet. Enter your first model/variant.',
     noStock:'Nothing in stock yet. Select a model and stock it in.',
     selectModel:'Select model/variant', qty:'Quantity', buyPrice:'Buy price (each)', sellPrice:'Sell price (each)',
     supplier:'Supplier', searchSupplier:'Search supplier…', payFrom:'Paid from', notPaid:'Due (pay later)',
-    stockInDone:'Added to stock', modelSaved:'Model saved',
+    stockInDone:'Added to stock', modelSaved:'Model saved', imei:'IMEI number', sku:'SKU code', scanImei:'Scan IMEI barcode with camera', imeiPh:'Type IMEI or scan it', skuPh:'SKU code (optional)', scanTitle:'Scan IMEI barcode', scanAim:'Hold the barcode on the phone box/sticker in front of the camera', scanUnsupported:'Barcode scanning is not supported in this browser — please type the IMEI manually.', scanDenied:'Could not open the camera (permission/HTTPS needed) — please type the IMEI manually.', imeiScanned:'IMEI scanned',
     customers:'Customers', suppliers:'Suppliers', all:'Everyone', addPerson:'Add person',
-    addCustomer:'Add customer', addSupplier:'Add supplier',
+    addCustomer:'Add customer', addSupplier:'Add supplier', editCustomer:'Edit customer', editSupplier:'Edit supplier',
     supplierOnlyHint:'They will be added as a supplier only.',
     name:'Name', phone:'Mobile number', address:'Address', asSupplier:'Also a supplier',
     asSupplierHint:'Turn this on when buying back an old phone — they stay both customer + supplier.',
@@ -152,7 +154,7 @@ const T = {
     search:'Search…', available:'available', each:'each', delete:'Delete',
     dualRole:'Customer + Supplier', customerOnly:'Customer', supplierOnly:'Supplier',
     settings:'Settings', language:'Language', theme:'Day/Night mode',
-    holdDelete:'Hold for 3 seconds to delete', movedToBin:'Moved to recycle bin',
+    holdDelete:'Hold for 2 seconds to delete', movedToBin:'Moved to recycle bin',
     recycleBin:'Recycle bin', restore:'Restore', deleteForever:'Delete forever',
     binEmpty:'Recycle bin is empty.',
     binHint:'Deleted items stay here. Restore them, or they are permanently deleted automatically after 2 days.',
@@ -173,11 +175,12 @@ function defaultState(){
     role:"owner", currentStaff:null,
     cash:0,
     banks:[],                       // {id,name,balance}
+    brandOptions:["Apple","Samsung","Xiaomi","Vivo","Oppo","Realme","OnePlus","Google","Honor","Infinix"],
     storageOptions:["32GB","64GB","128GB","256GB","512GB","1TB"],
     colorOptions:["Black","White","Blue","Silver","Gold"],
     variantOptions:["USA","Global","China","India","Official"],
     models:[],                      // {id,brand,name,storage,color,region}
-    stock:[],                       // batches {id,modelId,qty,buyPrice,sellPrice,supplierId,date}
+    stock:[],                       // batches {id,modelId,qty,buyPrice,sellPrice,imei,sku,supplierId,date}
     people:[],                      // {id,name,phone,address,isCustomer,isSupplier}
     expenseHeads:[],                // {id,name}
     expenses:[],                    // {id,headId,amount,source,date,note} source: "cash" | bankId
@@ -215,7 +218,9 @@ function stockAgg(){
   const map = {};
   S.stock.forEach(b => {
     if(b.qty <= 0) return;
-    if(!map[b.modelId]) map[b.modelId] = { modelId:b.modelId, qty:0, value:0, sellPrice:b.sellPrice || 0 };
+    if(!map[b.modelId]) map[b.modelId] = { modelId:b.modelId, qty:0, value:0, sellPrice:b.sellPrice || 0, imeis:[], skus:[] };
+    if(b.imei) map[b.modelId].imeis.push(b.imei);
+    if(b.sku) map[b.modelId].skus.push(b.sku);
     map[b.modelId].qty += b.qty;
     map[b.modelId].value += b.qty * (b.buyPrice || 0);
     if(b.sellPrice) map[b.modelId].sellPrice = b.sellPrice;
@@ -242,6 +247,11 @@ function purgeRecycleBin(){
   S.recycleBin = (S.recycleBin || []).filter(x => (x.deletedAt || 0) > cutoff);
   if(S.recycleBin.length !== before) save();
 }
+function optionListName(kind){
+  return kind === "brand" ? "brandOptions"
+    : kind === "storage" ? "storageOptions"
+    : kind === "color" ? "colorOptions" : "variantOptions";
+}
 function softDelete(kind, label, data){
   if(!Array.isArray(S.recycleBin)) S.recycleBin = [];
   S.recycleBin.unshift({ id:uid(), kind, label, deletedAt:Date.now(), data });
@@ -264,8 +274,7 @@ function restoreBinItem(binId){
     if(d.head && !S.expenseHeads.some(x => x.id === d.head.id)) S.expenseHeads.unshift(d.head);
   }
   else if(item.kind === "option"){
-    const listName = d.optKind === "storage" ? "storageOptions"
-      : d.optKind === "color" ? "colorOptions" : "variantOptions";
+    const listName = optionListName(d.optKind);
     if(d.value && !S[listName].includes(d.value)) S[listName].push(d.value);
   }
   S.recycleBin.splice(idx, 1);
@@ -300,9 +309,9 @@ function toast(msg){
   setTimeout(() => { host.innerHTML = ""; }, 2600);
 }
 
-/* Delete = press & hold 3 seconds (a normal tap never deletes).
+/* Delete = press & hold 2 seconds (a normal tap never deletes).
    Markup: <button class="hold-delete" data-hold="del-model" data-id="…"> */
-const HOLD_MS = 3000;
+const HOLD_MS = 2000;
 function holdBtn(action, id, opts){
   opts = opts || {};
   const label = opts.label || t("delete");
@@ -338,8 +347,7 @@ function performHoldDelete(el){
   }
   else if(a === "del-opt"){
     const kind = el.dataset.kind;
-    const listName = kind === "storage" ? "storageOptions"
-      : kind === "color" ? "colorOptions" : "variantOptions";
+    const listName = optionListName(kind);
     if(!S[listName].includes(id)) return;
     S[listName] = S[listName].filter(o => o !== id);
     softDelete("option", id, { optKind:kind, value:id });
@@ -360,7 +368,7 @@ function openSheet(html){
     if(e.target.id === "sheet-backdrop") closeSheet();
   });
 }
-function closeSheet(){ document.getElementById("sheet-host").innerHTML = ""; }
+function closeSheet(){ stopScanner(); document.getElementById("sheet-host").innerHTML = ""; }
 function sheetHead(ic, title, sub){
   return "<h2>"+icon(ic)+esc(title)+"</h2>"+(sub ? '<p class="sub">'+esc(sub)+"</p>" : "");
 }
@@ -398,6 +406,7 @@ function render(){
       '<button data-action="tab" data-view="'+v+'" class="'+(view === v ? "active" : "")+'">'+icon(ic)+"<span>"+esc(t(v))+"</span></button>"
     ).join("") + "</nav>";
 
+  scrollActiveSeg();
   document.getElementById("lang-btn").addEventListener("click", e => {
     e.currentTarget.classList.add("spinning");
     setTimeout(() => { S.lang = S.lang === "bn" ? "en" : "bn"; save(); render(); }, 180);
@@ -476,9 +485,16 @@ function viewHome(){
 
 /* ---------------- Stock: models / current stock / options ---------------- */
 function segBtns(current, items, action){
-  return '<div class="seg">'+items.map(([v,ic,label]) =>
-    '<button data-action="'+action+'" data-v="'+v+'" class="'+(current === v ? "active" : "")+'">'+icon(ic)+esc(label)+"</button>"
+  return '<div class="seg seg-scroll" role="tablist">'+items.map(([v,ic,label], i) =>
+    '<button data-action="'+action+'" data-v="'+v+'" data-seg="'+i+'" class="seg-item'+(current === v ? " active" : "")+'">'+icon(ic)+"<span>"+esc(label)+"</span></button>"
   ).join("")+"</div>";
+}
+function scrollActiveSeg(){
+  document.querySelectorAll(".seg-scroll").forEach(seg => {
+    const act = seg.querySelector(".seg-item.active");
+    if(act && seg.scrollWidth > seg.clientWidth)
+      seg.scrollTo({ left: Math.max(0, act.offsetLeft - (seg.clientWidth - act.offsetWidth) / 2), behavior:"smooth" });
+  });
 }
 function viewStock(){
   let h = segBtns(stockTab, [
@@ -509,6 +525,7 @@ function viewStock(){
       '<input name="value" placeholder="'+esc(t("optPh"))+'" autocomplete="off" style="flex:1;padding:12px 14px;border-radius:13px;border:1.5px solid var(--border);background:var(--surface-2);min-height:50px;outline:none">'+
       '<button type="submit" class="btn small">'+icon("plus")+esc(t("addOpt"))+"</button></form></div>";
     h += '<p class="muted" style="margin-bottom:6px">'+esc(t("optHint"))+" "+esc(t("holdDelete"))+"</p>"+
+         block(t("brandOpts"), S.brandOptions, "brand", "tag")+
          block(t("storageOpts"), S.storageOptions, "storage", "layers")+
          block(t("colorOpts"), S.colorOptions, "color", "palette")+
          block(t("variantOpts"), S.variantOptions, "variant", "globe");
@@ -520,7 +537,10 @@ function viewStock(){
           const m = modelById(x.modelId);
           return '<div class="row-item"><div class="avatar">'+icon("phone")+'</div><div class="grow"><div class="t">'+
             esc(modelLabel(m))+'</div><div class="s">'+(isStaff() ? "" : esc(t("stockValue"))+": "+money(x.value)+" · ")+
-            esc(t("sellPrice"))+": "+money(x.sellPrice)+'</div></div><span class="pill '+(x.qty <= 2 ? "rose" : "teal")+'">'+
+            esc(t("sellPrice"))+": "+money(x.sellPrice)+"</div>"+
+            (x.imeis.length ? '<div class="s">'+icon("barcode")+" IMEI: "+esc(x.imeis.slice(0,3).join(", "))+(x.imeis.length > 3 ? " +" + (x.imeis.length - 3) : "")+"</div>" : "")+
+            (x.skus.length ? '<div class="s">SKU: '+esc(x.skus.slice(0,3).join(", "))+"</div>" : "")+
+            '</div><span class="pill '+(x.qty <= 2 ? "rose" : "teal")+'">'+
             x.qty+" "+esc(t("pcs"))+"</span></div>";
         }).join("")+"</div>"
       : '<div class="empty">'+icon("box")+"<br>"+esc(t("noStock"))+"</div>";
@@ -607,7 +627,8 @@ function viewPeople(){
             ? '<label class="switch" title="'+esc(t("asSupplier"))+'"><input type="checkbox" data-action-change="toggle-supplier" data-id="'+p.id+'" '+(p.isSupplier ? "checked" : "")+'><span class="track"></span></label>'+
               '<span class="muted" style="font-size:11px">'+esc(t("asSupplier"))+"</span>"
             : "")+
-          '<div class="row-actions"><button class="btn small secondary" data-action="person-report" data-id="'+p.id+'">'+icon("chart")+esc(t("report"))+"</button>"+
+          '<div class="row-actions"><button class="icon-act" data-action="edit-person" data-id="'+p.id+'" aria-label="'+esc(t("edit"))+'" title="'+esc(t("edit"))+'">'+icon("edit")+"</button>"+
+          '<button class="btn small secondary" data-action="person-report" data-id="'+p.id+'">'+icon("chart")+esc(t("report"))+"</button>"+
           holdBtn("del-person", p.id)+"</div>"+
         "</div></div>").join("")+"</div>"
     : '<div class="empty">'+icon("users")+"<br>"+esc(t("noPeople"))+"</div>";
@@ -782,7 +803,7 @@ function openModelSheet(model){
   const m = model || {};
   openSheet(sheetHead("phone", model ? t("editModel") : t("addModel"), t("optHint"))+
   '<form data-form="model"'+(model ? ' data-id="'+model.id+'"' : "")+">"+
-    '<div class="field-row">'+field(t("brand"), textIn("brand", "Apple / Samsung", m.brand))+
+    '<div class="field-row">'+field(t("brand"), optionSelect("brand", S.brandOptions, m.brand, true))+
       field(t("modelName"), textIn("name", "iPhone 16 Pro Max", m.name))+"</div>"+
     '<div class="field-row">'+
       field(t("storage"), optionSelect("storage", S.storageOptions, m.storage))+
@@ -801,7 +822,12 @@ function openStockInSheet(){
       S.models.map(m => '<option value="'+m.id+'">'+esc(modelLabel(m))+"</option>").join("")+"</select>")+
     '<div class="field-row">'+field(t("qty"), numIn("qty", "1", 1))+
       field(t("buyPrice"), numIn("buyPrice", "100000"))+"</div>"+
-    field(t("sellPrice"), numIn("sellPrice", "0"))+
+    '<div class="field"><label>'+esc(t("imei"))+'</label><div class="imei-row">'+
+      '<input name="imei" id="imei-input" inputmode="numeric" placeholder="'+esc(t("imeiPh"))+'" autocomplete="off">'+
+      '<button type="button" class="scan-btn" data-action="scan-imei" aria-label="'+esc(t("scanImei"))+'" title="'+esc(t("scanImei"))+'">'+icon("camera")+"</button></div>"+
+      '<p class="hint">'+esc(t("scanImei"))+"</p></div>"+
+    '<div class="field-row">'+field(t("sku"), textIn("sku", t("skuPh")))+
+      field(t("sellPrice"), numIn("sellPrice", "0"))+"</div>"+
     field(t("supplier"),
       '<input name="supplierSearch" list="supplier-list" placeholder="'+esc(t("searchSupplier"))+'" autocomplete="off">'+
       '<datalist id="supplier-list">'+suppliers.map(p => '<option value="'+esc(p.name)+(p.phone ? " · "+esc(p.phone) : "")+'">').join("")+"</datalist>")+
@@ -809,19 +835,73 @@ function openStockInSheet(){
     formActions(t("stockIn"))+
   "</form>");
 }
-function openPersonSheet(){
-  const supplierOnly = peopleTab === "suppliers";
+/* IMEI barcode scanner: native BarcodeDetector + camera, manual entry fallback. */
+let scanStream = null, scanTimer = null;
+function stopScanner(){
+  if(scanTimer){ clearInterval(scanTimer); scanTimer = null; }
+  if(scanStream){ scanStream.getTracks().forEach(tr => tr.stop()); scanStream = null; }
+  const ov = document.getElementById("scanner-overlay");
+  if(ov) ov.remove();
+}
+async function openImeiScanner(){
+  const input = document.getElementById("imei-input");
+  if(!("BarcodeDetector" in window) || !(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)){
+    toast(t("scanUnsupported")); if(input) input.focus(); return;
+  }
+  stopScanner();
+  const ov = document.createElement("div");
+  ov.id = "scanner-overlay"; ov.className = "scanner-overlay";
+  ov.innerHTML = '<div class="scanner-box"><h2>'+icon("barcode")+esc(t("scanTitle"))+"</h2>"+
+    '<p class="sub">'+esc(t("scanAim"))+'</p><div class="scanner-frame"><video id="scanner-video" playsinline muted></video><div class="scan-line"></div></div>'+
+    '<p class="hint" id="scanner-status"></p>'+
+    '<div class="sheet-actions"><button type="button" class="btn secondary" data-action="close-scanner">'+esc(t("cancel"))+"</button></div></div>";
+  document.body.appendChild(ov);
+  const status = document.getElementById("scanner-status");
+  try{
+    scanStream = await navigator.mediaDevices.getUserMedia({ video:{ facingMode:"environment" }, audio:false });
+    const video = document.getElementById("scanner-video");
+    if(!video){ stopScanner(); return; }
+    video.srcObject = scanStream;
+    await video.play();
+    let formats = ["code_128","code_39","ean_13","ean_8","upc_a","upc_e","itf","qr_code"];
+    try{
+      const supported = await window.BarcodeDetector.getSupportedFormats();
+      formats = formats.filter(f => supported.includes(f));
+    }catch(e){}
+    const detector = new window.BarcodeDetector(formats.length ? { formats } : undefined);
+    scanTimer = setInterval(async () => {
+      if(!document.getElementById("scanner-video")){ stopScanner(); return; }
+      try{
+        const codes = await detector.detect(video);
+        if(codes && codes.length && codes[0].rawValue){
+          const value = String(codes[0].rawValue).trim();
+          stopScanner();
+          const inp = document.getElementById("imei-input");
+          if(inp){ inp.value = value; inp.dispatchEvent(new Event("input", { bubbles:true })); }
+          toast(t("imeiScanned") + ": " + value);
+        }
+      }catch(e){ /* keep scanning */ }
+    }, 250);
+  }catch(e){
+    if(status) status.textContent = t("scanDenied");
+    toast(t("scanDenied"));
+  }
+}
+function openPersonSheet(person){
+  const p = person || {};
+  const supplierOnly = person ? (person.isSupplier && !person.isCustomer) : peopleTab === "suppliers";
   openSheet(sheetHead(supplierOnly ? "truck" : "users",
-      supplierOnly ? t("addSupplier") : t("addCustomer"),
+      person ? (supplierOnly ? t("editSupplier") : t("editCustomer"))
+             : (supplierOnly ? t("addSupplier") : t("addCustomer")),
       supplierOnly ? t("supplierOnlyHint") : "")+
-  '<form data-form="person" data-role="'+(supplierOnly ? "supplier" : "customer")+'">'+
-    field(t("name"), textIn("name", t("name")))+
-    field(t("phone"), textIn("phone", "01XXXXXXXXX", "", "tel"))+
-    field(t("address"), textIn("address", t("address")))+
+  '<form data-form="person" data-role="'+(supplierOnly ? "supplier" : "customer")+'"'+(person ? ' data-id="'+person.id+'"' : "")+">"+
+    field(t("name"), textIn("name", t("name"), p.name))+
+    field(t("phone"), textIn("phone", "01XXXXXXXXX", p.phone, "tel"))+
+    field(t("address"), textIn("address", t("address"), p.address))+
     (supplierOnly ? "" :
     '<div class="row-item" style="border:1px solid var(--border);border-radius:14px;margin-bottom:6px">'+
       '<div class="grow"><div class="t">'+esc(t("asSupplier"))+'</div><div class="s">'+esc(t("asSupplierHint"))+"</div></div>"+
-      '<label class="switch"><input type="checkbox" name="asSupplier"><span class="track"></span></label></div>')+
+      '<label class="switch"><input type="checkbox" name="asSupplier"'+(p.isSupplier ? " checked" : "")+'><span class="track"></span></label></div>')+
     formActions()+
   "</form>");
 }
@@ -891,8 +971,7 @@ function handleForm(form){
   }
   else if(kind === "add-opt"){
     const v = get("value"); if(!v) return;
-    const list = form.dataset.kind === "storage" ? S.storageOptions
-      : form.dataset.kind === "color" ? S.colorOptions : S.variantOptions;
+    const list = S[optionListName(form.dataset.kind)];
     if(!list.includes(v)) list.push(v);
     save(); render(); toast(t("saved"));
   }
@@ -912,6 +991,7 @@ function handleForm(form){
       }
     }
     S.stock.unshift({ id:uid(), modelId:model.id, qty, buyPrice, sellPrice,
+      imei:get("imei"), sku:get("sku"),
       supplierId:supplier ? supplier.id : null, date:today() });
     const totalCost = qty * buyPrice;
     const source = get("source") || "due";
@@ -958,7 +1038,19 @@ function handleForm(form){
   }
   else if(kind === "person"){
     if(!get("name")) return toast(t("required"));
-    if(form.dataset.role === "supplier"){
+    const existingPerson = form.dataset.id ? personById(form.dataset.id) : null;
+    if(existingPerson){
+      existingPerson.name = get("name");
+      existingPerson.phone = get("phone");
+      existingPerson.address = get("address");
+      if(existingPerson.isSupplier && !existingPerson.isCustomer){
+        existingPerson.isCustomer = false; existingPerson.isSupplier = true;   // supplier-only stays supplier-only
+      } else {
+        existingPerson.isCustomer = true;
+        existingPerson.isSupplier = !!fd.get("asSupplier");
+      }
+    }
+    else if(form.dataset.role === "supplier"){
       S.people.unshift({ id:uid(), name:get("name"), phone:get("phone"), address:get("address"),
         isCustomer:false, isSupplier:true });
     } else {
@@ -1010,7 +1102,7 @@ function handleForm(form){
 }
 
 /* ---------------- Global events ---------------- */
-/* Hold-to-delete: press starts a 3s timer + progress fill; releasing early cancels. */
+/* Hold-to-delete: press starts a 2s timer + progress fill; releasing early cancels. */
 let holdTimer = null, holdEl = null, holdFired = false;
 function cancelHold(){
   if(holdTimer) clearTimeout(holdTimer);
@@ -1058,6 +1150,9 @@ document.addEventListener("click", e => {
   else if(a === "edit-model"){ const m = modelById(id); if(m) openModelSheet(m); }
   else if(a === "open-stockin") openStockInSheet();
   else if(a === "open-person") openPersonSheet();
+  else if(a === "edit-person"){ const p = personById(id); if(p) openPersonSheet(p); }
+  else if(a === "scan-imei") openImeiScanner();
+  else if(a === "close-scanner") stopScanner();
   else if(a === "open-bank") openBankSheet();
   else if(a === "open-bank-balance"){ const b = bankById(id); if(b) openBankBalanceSheet(b); }
   else if(a === "open-expense") openExpenseSheet();
@@ -1092,6 +1187,8 @@ function bindPeopleSearch(){
 }
 
 /* ---------------- Init ---------------- */
+if(!Array.isArray(S.brandOptions)) S.brandOptions = defaultState().brandOptions;
+S.models.forEach(m => { if(m.brand && !S.brandOptions.includes(m.brand)) S.brandOptions.push(m.brand); });
 purgeRecycleBin();   // permanently drop bin items older than 2 days
 render();
 if(view === "sell") bindSellForm();
