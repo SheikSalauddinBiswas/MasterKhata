@@ -277,6 +277,9 @@ function stockAgg(){
   return Object.values(map);
 }
 const bankTotal = () => S.banks.reduce((a,b) => a + (b.balance || 0), 0);
+/* Overall/total is always derived (cash + all bank balances) — it is never
+   stored or deducted separately, so an expense can never double-deduct. */
+const totalBalance = () => S.cash + bankTotal();
 const stockQtyTotal = () => stockAgg().reduce((a,x) => a + x.qty, 0);
 const stockValueTotal = () => stockAgg().reduce((a,x) => a + x.value, 0);
 const isStaff = () => S.role === "staff";
@@ -345,6 +348,8 @@ function addTxn(type, amount, label, extra){
   return txn;
 }
 function applyMoney(source, delta){           // source: "cash" | bankId | "due"
+  /* Only the chosen source moves: cash expense → cash only, bank expense →
+     that bank only. The overall total is derived, never touched here. */
   if(source === "cash") S.cash += delta;
   else if(source && source !== "due"){ const b = bankById(source); if(b) b.balance += delta; }
 }
@@ -512,7 +517,7 @@ function viewHome(){
       '<div class="mini"><div class="k">'+icon("alert")+esc(t("lowStock"))+'</div><div class="v">'+low.length+"</div></div></div></div>";
   } else {
     h += '<div class="hero"><div class="label">'+icon("wallet")+esc(t("totalBalance"))+
-      '</div><div class="amount">'+money(S.cash + bankTotal())+"</div>"+
+      '</div><div class="amount">'+money(totalBalance())+"</div>"+
       '<div class="row"><div class="mini"><div class="k">'+icon("cash")+esc(t("cash"))+'</div><div class="v">'+money(S.cash)+"</div></div>"+
       '<div class="mini"><div class="k">'+icon("bank")+esc(t("bank"))+'</div><div class="v">'+money(bankTotal())+"</div></div></div></div>"+
       '<div class="grid2">'+
@@ -805,7 +810,7 @@ function viewMore(){
 
   if(moreTab === "money"){
     h += '<div class="hero"><div class="label">'+icon("wallet")+esc(t("totalBalance"))+
-      '</div><div class="amount">'+money(S.cash + bankTotal())+"</div>"+
+      '</div><div class="amount">'+money(totalBalance())+"</div>"+
       '<div class="row"><div class="mini"><div class="k">'+icon("cash")+esc(t("cash"))+'</div><div class="v">'+money(S.cash)+"</div></div>"+
       '<div class="mini"><div class="k">'+icon("bank")+esc(t("bank"))+'</div><div class="v">'+money(bankTotal())+"</div></div></div></div>";
     h += '<h3 class="section-title">'+icon("cash")+esc(t("setCash"))+'</h3><form data-form="set-cash" class="card inline-form" style="padding:16px">'+
@@ -1432,6 +1437,7 @@ function handleForm(form){
     if(amount <= 0) return toast(t("required"));
     const head = S.expenseHeads.find(x => x.id === get("headId"));
     const source = get("source") || "cash";
+    if(source !== "cash" && !bankById(source)) return toast(t("required"));
     S.expenses.unshift({ id:uid(), headId:get("headId"), amount, source, date:today(), note:get("note") });
     applyMoney(source, -amount);
     addTxn("expense", -amount, head ? head.name : t("expense"), { source });
