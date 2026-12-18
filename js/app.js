@@ -102,7 +102,31 @@ const T = {
     binEmpty:'রিসাইকেল বিন খালি।',
     binHint:'মুছে ফেলা জিনিস এখানে থাকে। ফিরিয়ে আনতে পারেন, অথবা ২ দিন পর নিজে থেকেই চিরতরে মুছে যাবে।',
     deletedOn:'মুছেছেন', autoDeleteIn:'নিজে থেকে মুছে যাবে', restored:'ফিরিয়ে আনা হয়েছে',
-    day:'দিন', hour:'ঘণ্টা', minute:'মিনিট', soon:'শীঘ্রই'
+    day:'দিন', hour:'ঘণ্টা', minute:'মিনিট', soon:'শীঘ্রই',
+    headAdded:'খাত যোগ হয়েছে', headExists:'এই খাত আগেই আছে',
+    tapForReport:'বিস্তারিত report দেখতে কার্ডে click করুন',
+    incomeReport:'আয়ের বিস্তারিত report', expenseReport:'খরচের বিস্তারিত report',
+    purchaseReport:'কেনাকাটার বিস্তারিত report', profitReport:'লাভের বিস্তারিত report',
+    byProduct:'প্রোডাক্ট অনুযায়ী', bySource:'টাকার উৎস/মাধ্যম অনুযায়ী', bySupplier:'সাপ্লায়ার অনুযায়ী',
+    byCustomer:'কাস্টমার অনুযায়ী', noData:'এখনো কোনো তথ্য নেই।',
+    salesIncome:'বিক্রি থেকে আয়', productCost:'বিক্রি হওয়া প্রোডাক্টের কেনা খরচ', grossProfit:'মোট লাভ (আয় − কেনা খরচ)',
+    netProfit:'আনুমানিক লাভ (মোট লাভ − খরচ)', profitByProduct:'প্রোডাক্ট অনুযায়ী লাভ',
+    editStock:'স্টক এডিট করুন', deleteStock:'স্টক মুছুন', stockUpdated:'স্টক update হয়েছে',
+    stockDeleted:'স্টক মুছে Deleted Stock archive-এ রাখা হয়েছে',
+    deleteReason:'কেন মুছছেন? কারণের note (বাধ্যতামূলক)',
+    deleteReasonPh:'যেমন: ভুল এন্ট্রি / মোবাইল নষ্ট / হারিয়ে গেছে',
+    deleteReasonRequired:'স্টক মুছতে কারণের note দিতেই হবে',
+    deletedStock:'Deleted Stock', noDeletedStock:'এখনো কোনো স্টক মোছা হয়নি।',
+    deletedStockHint:'মোছা স্টক মাস-wise archive আকারে এখানে থেকে যায়, কারণের note-সহ।',
+    reason:'কারণ', stockDate:'স্টকে তোলা', monthTotal:'এই মাসে মোছা',
+    selectPayment:'Payment মাধ্যম সিলেক্ট করুন (cash / ব্যাংক)',
+    imeiRequired:'IMEI দিতেই হবে—ম্যানুয়ালি লিখুন বা ক্যামেরা দিয়ে স্ক্যান করুন',
+    supplierRequired:'Supplier-এর নাম দিতেই হবে',
+    buyPriceRequired:'Buying price দিতেই হবে',
+    paymentRequired:'Payment মাধ্যম সিলেক্ট করুন—cash নাকি কোন ব্যাংক থেকে টাকা দিচ্ছেন',
+    splitPayment:'ভাগে ভাগে payment (split payment)', addPaymentRow:'আরেকটা payment যোগ করুন',
+    payAmount:'পরিমাণ', payTotal:'Payment মোট', mustEqual:'কেনা দামের সমান হতে হবে',
+    splitMismatch:'Payment-এর যোগফল কেনা দামের সমান হতে হবে', split:'ভাগে ভাগে (split)'
   },
   en:{
     sub:'Mobile/gadget shop accounts', home:'Home', stock:'Stock', sell:'Sell', people:'People', more:'More',
@@ -159,7 +183,31 @@ const T = {
     binEmpty:'Recycle bin is empty.',
     binHint:'Deleted items stay here. Restore them, or they are permanently deleted automatically after 2 days.',
     deletedOn:'Deleted', autoDeleteIn:'Auto-deletes in', restored:'Restored',
-    day:'day', hour:'hour', minute:'minute', soon:'soon'
+    day:'day', hour:'hour', minute:'minute', soon:'soon',
+    headAdded:'Expense head added', headExists:'This head already exists',
+    tapForReport:'Tap a card to see the detailed report',
+    incomeReport:'Income — detailed report', expenseReport:'Expenses — detailed report',
+    purchaseReport:'Purchases — detailed report', profitReport:'Profit — detailed report',
+    byProduct:'By product', bySource:'By money source / method', bySupplier:'By supplier',
+    byCustomer:'By customer', noData:'No data yet.',
+    salesIncome:'Income from sales', productCost:'Cost of products sold', grossProfit:'Gross profit (income − product cost)',
+    netProfit:'Estimated profit (gross profit − expenses)', profitByProduct:'Profit by product',
+    editStock:'Edit stock', deleteStock:'Delete stock', stockUpdated:'Stock updated',
+    stockDeleted:'Stock deleted and kept in the Deleted Stock archive',
+    deleteReason:'Why are you deleting? Reason note (required)',
+    deleteReasonPh:'e.g. wrong entry / phone damaged / lost',
+    deleteReasonRequired:'A reason note is required to delete stock',
+    deletedStock:'Deleted Stock', noDeletedStock:'No stock has been deleted yet.',
+    deletedStockHint:'Deleted stock stays here as a month-wise archive, with the reason note.',
+    reason:'Reason', stockDate:'Stocked on', monthTotal:'Deleted this month',
+    selectPayment:'Select payment method (cash / bank)',
+    imeiRequired:'IMEI is required — type it or scan with the camera',
+    supplierRequired:'Supplier name is required',
+    buyPriceRequired:'Buying price is required',
+    paymentRequired:'Select the payment method — cash or which bank you are paying from',
+    splitPayment:'Split payment', addPaymentRow:'Add another payment',
+    payAmount:'Amount', payTotal:'Payment total', mustEqual:'must equal the buying price',
+    splitMismatch:'Payment parts must add up to the buying price', split:'Split payment'
   }
 };
 
@@ -187,7 +235,8 @@ function defaultState(){
     transactions:[],                // {id,type,amount,date,label,personId,modelId,qty,source}
     memos:[],                       // {id,date,customerId,label,qty,price,total,source}
     staff:[],                       // {id,name,staffId,pin}
-    recycleBin:[]                   // {id,kind,label,deletedAt,data} soft-deleted, auto-purged after 2 days
+    recycleBin:[],                  // {id,kind,label,deletedAt,data} soft-deleted, auto-purged after 2 days
+    deletedStock:[]                 // month-wise archive {id,label,qty,buyPrice,sellPrice,imei,sku,supplierName,stockDate,deletedAt,note}
   };
 }
 let S;
@@ -235,6 +284,7 @@ function sourceLabel(source){
   if(!source) return "—";
   if(source === "cash") return t("cash");
   if(source === "due") return t("due");
+  if(source === "split") return t("split");
   const b = bankById(source);
   return b ? b.name : t("bank");
 }
@@ -290,17 +340,21 @@ function binTimeLeft(deletedAt){
 }
 
 function addTxn(type, amount, label, extra){
-  S.transactions.unshift(Object.assign(
-    { id:uid(), type, amount, date:today(), label }, extra || {}));
+  const txn = Object.assign({ id:uid(), type, amount, date:today(), label }, extra || {});
+  S.transactions.unshift(txn);
+  return txn;
 }
 function applyMoney(source, delta){           // source: "cash" | bankId | "due"
   if(source === "cash") S.cash += delta;
   else if(source && source !== "due"){ const b = bankById(source); if(b) b.balance += delta; }
 }
-function sourceOptions(includeDue){
-  let h = '<option value="cash">'+esc(t("cash"))+" — "+money(S.cash)+"</option>";
-  S.banks.forEach(b => { h += '<option value="'+b.id+'">'+esc(b.name)+" — "+money(b.balance)+"</option>"; });
-  if(includeDue) h += '<option value="due">'+esc(t("notPaid"))+"</option>";
+function sourceOptions(includeDue, opts){
+  opts = opts || {};
+  let h = opts.placeholder ? '<option value="">'+esc(opts.placeholder)+"</option>" : "";
+  const bal = amt => opts.hideBalances ? "" : " — "+money(amt);
+  h += '<option value="cash"'+(opts.selected === "cash" ? " selected" : "")+">"+esc(t("cash"))+bal(S.cash)+"</option>";
+  S.banks.forEach(b => { h += '<option value="'+b.id+'"'+(opts.selected === b.id ? " selected" : "")+">"+esc(b.name)+bal(b.balance)+"</option>"; });
+  if(includeDue) h += '<option value="due"'+(opts.selected === "due" ? " selected" : "")+">"+esc(t("notPaid"))+"</option>";
   return h;
 }
 function toast(msg){
@@ -351,6 +405,24 @@ function performHoldDelete(el){
     if(!S[listName].includes(id)) return;
     S[listName] = S[listName].filter(o => o !== id);
     softDelete("option", id, { optKind:kind, value:id });
+  }
+  else if(a === "del-stock"){
+    const b = S.stock.find(x => x.id === id); if(!b) return;
+    const noteEl = document.getElementById("delete-stock-note");
+    const note = noteEl ? noteEl.value.trim() : "";
+    if(!note){ toast(t("deleteReasonRequired")); if(noteEl) noteEl.focus(); return; }
+    const supplier = b.supplierId ? personById(b.supplierId) : null;
+    if(!Array.isArray(S.deletedStock)) S.deletedStock = [];
+    S.deletedStock.unshift({
+      id:uid(), batchId:b.id, label:modelLabel(modelById(b.modelId)),
+      qty:b.qty, buyPrice:b.buyPrice, sellPrice:b.sellPrice,
+      imei:b.imei || "", sku:b.sku || "",
+      supplierName:supplier ? supplier.name : "", source:b.source || "", payments:b.payments || [],
+      stockDate:b.date || "", deletedAt:new Date().toISOString(), note
+    });
+    S.stock = S.stock.filter(x => x.id !== id);
+    save(); closeSheet(); stockTab = "deleted"; view = "stock"; render(); toast(t("stockDeleted"));
+    return;
   }
   else if(a === "del-bin"){
     S.recycleBin = (S.recycleBin || []).filter(x => x.id !== id);
@@ -496,10 +568,19 @@ function scrollActiveSeg(){
       seg.scrollTo({ left: Math.max(0, act.offsetLeft - (seg.clientWidth - act.offsetWidth) / 2), behavior:"smooth" });
   });
 }
+function monthLabel(ym){
+  const [y,m] = ym.split("-").map(Number);
+  const names = S.lang === "bn"
+    ? ["জানুয়ারি","ফেব্রুয়ারি","মার্চ","এপ্রিল","মে","জুন","জুলাই","আগস্ট","সেপ্টেম্বর","অক্টোবর","নভেম্বর","ডিসেম্বর"]
+    : ["January","February","March","April","May","June","July","August","September","October","November","December"];
+  return (names[m-1] || ym) + " " + y;
+}
 function viewStock(){
-  let h = segBtns(stockTab, [
-    ["stock","box",t("inStock")], ["models","phone",t("models")], ["options","palette",t("options")]
-  ], "stock-tab");
+  const delCount = (S.deletedStock || []).length;
+  const tabs = [["stock","box",t("inStock")], ["models","phone",t("models")], ["options","palette",t("options")]];
+  if(!isStaff()) tabs.push(["deleted","trash",t("deletedStock") + (delCount ? " ("+delCount+")" : "")]);
+  if(isStaff() && stockTab === "deleted") stockTab = "stock";
+  let h = segBtns(stockTab, tabs, "stock-tab");
 
   if(stockTab === "models"){
     h += S.models.length
@@ -521,8 +602,8 @@ function viewStock(){
       '<div class="chips">'+list.map(o =>
         '<span class="chip">'+esc(o)+holdBtn("del-opt", o, { kind, icon:"x", cls:"chip-x" })+"</span>"
       ).join("")+"</div>"+
-      '<form data-form="add-opt" data-kind="'+kind+'" style="display:flex;gap:10px;margin-top:14px">'+
-      '<input name="value" placeholder="'+esc(t("optPh"))+'" autocomplete="off" style="flex:1;padding:12px 14px;border-radius:13px;border:1.5px solid var(--border);background:var(--surface-2);min-height:50px;outline:none">'+
+      '<form data-form="add-opt" data-kind="'+kind+'" class="inline-form">'+
+      '<input name="value" placeholder="'+esc(t("optPh"))+'" autocomplete="off" class="inline-input">'+
       '<button type="submit" class="btn small">'+icon("plus")+esc(t("addOpt"))+"</button></form></div>";
     h += '<p class="muted" style="margin-bottom:6px">'+esc(t("optHint"))+" "+esc(t("holdDelete"))+"</p>"+
          block(t("brandOpts"), S.brandOptions, "brand", "tag")+
@@ -530,18 +611,56 @@ function viewStock(){
          block(t("colorOpts"), S.colorOptions, "color", "palette")+
          block(t("variantOpts"), S.variantOptions, "variant", "globe");
   }
+  else if(stockTab === "deleted"){
+    h += '<p class="muted" style="margin-bottom:12px;line-height:1.6">'+esc(t("deletedStockHint"))+"</p>";
+    const arch = (S.deletedStock || []).slice().sort((a,b) => String(b.deletedAt).localeCompare(String(a.deletedAt)));
+    if(!arch.length){
+      h += '<div class="empty">'+icon("trash")+"<br>"+esc(t("noDeletedStock"))+"</div>";
+    } else {
+      const months = {};
+      arch.forEach(x => { const ym = String(x.deletedAt || "").slice(0,7); (months[ym] = months[ym] || []).push(x); });
+      Object.keys(months).sort().reverse().forEach(ym => {
+        const rows = months[ym];
+        const mQty = rows.reduce((a,x) => a + (x.qty || 0), 0);
+        const mVal = rows.reduce((a,x) => a + (x.qty || 0) * (x.buyPrice || 0), 0);
+        h += '<h3 class="section-title">'+icon("history")+esc(monthLabel(ym))+
+          ' <span class="pill rose">'+esc(t("monthTotal"))+": "+mQty+" "+esc(t("pcs"))+" · "+money(mVal)+"</span></h3>";
+        h += '<div class="card">'+rows.map(x =>
+          '<div class="row-item"><div class="avatar">'+icon("trash")+'</div><div class="grow"><div class="t">'+esc(x.label)+
+          '</div><div class="s">'+x.qty+" "+esc(t("pcs"))+" · "+esc(t("buyPrice"))+": "+money(x.buyPrice)+
+          " · "+esc(t("sellPrice"))+": "+money(x.sellPrice)+"</div>"+
+          (x.imei ? '<div class="s">'+icon("barcode")+" IMEI: "+esc(x.imei)+"</div>" : "")+
+          (x.sku ? '<div class="s">SKU: '+esc(x.sku)+"</div>" : "")+
+          '<div class="s">'+(x.supplierName ? esc(t("supplier"))+": "+esc(x.supplierName)+" · " : "")+
+          (x.stockDate ? esc(t("stockDate"))+": "+esc(x.stockDate)+" · " : "")+
+          esc(t("deletedOn"))+": "+esc(String(x.deletedAt || "").slice(0,10))+"</div>"+
+          '<div class="note-box">'+icon("receipt")+"<span><b>"+esc(t("reason"))+":</b> "+esc(x.note || "—")+"</span></div>"+
+          '</div><span class="pill rose">'+x.qty+" "+esc(t("pcs"))+"</span></div>").join("")+"</div>";
+      });
+    }
+  }
   else {
-    const agg = stockAgg();
-    h += agg.length
-      ? '<div class="card">'+agg.map(x => {
-          const m = modelById(x.modelId);
+    const batches = S.stock.filter(b => b.qty > 0);
+    h += batches.length
+      ? '<div class="card">'+batches.map(b => {
+          const m = modelById(b.modelId);
+          const supplier = b.supplierId ? personById(b.supplierId) : null;
           return '<div class="row-item"><div class="avatar">'+icon("phone")+'</div><div class="grow"><div class="t">'+
-            esc(modelLabel(m))+'</div><div class="s">'+(isStaff() ? "" : esc(t("stockValue"))+": "+money(x.value)+" · ")+
-            esc(t("sellPrice"))+": "+money(x.sellPrice)+"</div>"+
-            (x.imeis.length ? '<div class="s">'+icon("barcode")+" IMEI: "+esc(x.imeis.slice(0,3).join(", "))+(x.imeis.length > 3 ? " +" + (x.imeis.length - 3) : "")+"</div>" : "")+
-            (x.skus.length ? '<div class="s">SKU: '+esc(x.skus.slice(0,3).join(", "))+"</div>" : "")+
-            '</div><span class="pill '+(x.qty <= 2 ? "rose" : "teal")+'">'+
-            x.qty+" "+esc(t("pcs"))+"</span></div>";
+            esc(modelLabel(m))+'</div><div class="s">'+
+            (isStaff() ? "" : esc(t("buyPrice"))+": "+money(b.buyPrice)+" · ")+
+            esc(t("sellPrice"))+": "+money(b.sellPrice)+"</div>"+
+            (b.imei ? '<div class="s">'+icon("barcode")+" IMEI: "+esc(b.imei)+"</div>" : "")+
+            (b.sku ? '<div class="s">SKU: '+esc(b.sku)+"</div>" : "")+
+            (supplier || b.date ? '<div class="s">'+(supplier ? esc(t("supplier"))+": "+esc(supplier.name) : "")+
+              (supplier && b.date ? " · " : "")+(b.date ? esc(b.date) : "")+"</div>" : "")+
+            '</div><div class="end"><span class="pill '+(b.qty <= 2 ? "rose" : "teal")+'">'+
+            b.qty+" "+esc(t("pcs"))+"</span>"+
+            (isStaff() ? "" :
+            '<div class="row-actions" style="justify-content:flex-end;margin-top:4px">'+
+              '<button class="icon-act" data-action="edit-stock" data-id="'+b.id+'" aria-label="'+esc(t("editStock"))+'" title="'+esc(t("editStock"))+'">'+icon("edit")+"</button>"+
+              '<button class="icon-act danger" data-action="delete-stock" data-id="'+b.id+'" aria-label="'+esc(t("deleteStock"))+'" title="'+esc(t("deleteStock"))+'">'+icon("trash")+"</button>"+
+            "</div>")+
+            "</div></div>";
         }).join("")+"</div>"
       : '<div class="empty">'+icon("box")+"<br>"+esc(t("noStock"))+"</div>";
     h += '<button class="fab" data-action="open-stockin" aria-label="'+esc(t("stockIn"))+'">'+icon("plus")+"</button>";
@@ -665,7 +784,7 @@ function personReportSheet(p){
           '<div class="row-item"><div class="avatar">'+icon("phone")+'</div><div class="grow"><div class="t">'+esc(x.label)+
           '</div><div class="s">'+esc(x.date)+(x.qty ? " · × "+x.qty : "")+
           (x.qty ? " · "+money(Math.abs(x.amount) / x.qty)+" / "+esc(t("pcs")) : "")+
-          '</div><div class="s">'+esc(t("paymentMethod"))+": "+esc(sourceLabel(x.source))+
+          '</div><div class="s">'+esc(t("paymentMethod"))+": "+esc(paymentsLabel(x.payments, x.source))+
           '</div></div><div class="amt neg">'+money(Math.abs(x.amount))+"</div></div>").join("")+"</div>"+
         '<div class="stat" style="margin-top:12px"><div class="k">'+icon("wallet")+esc(t("totalBought"))+
         " ("+buys.length+")"+'</div><div class="v">'+money(total)+"</div></div>"
@@ -689,8 +808,8 @@ function viewMore(){
       '</div><div class="amount">'+money(S.cash + bankTotal())+"</div>"+
       '<div class="row"><div class="mini"><div class="k">'+icon("cash")+esc(t("cash"))+'</div><div class="v">'+money(S.cash)+"</div></div>"+
       '<div class="mini"><div class="k">'+icon("bank")+esc(t("bank"))+'</div><div class="v">'+money(bankTotal())+"</div></div></div></div>";
-    h += '<h3 class="section-title">'+icon("cash")+esc(t("setCash"))+'</h3><form data-form="set-cash" class="card" style="padding:16px;display:flex;gap:10px">'+
-      '<input name="amount" type="number" inputmode="decimal" min="0" step="any" value="'+S.cash+'" style="flex:1;padding:12px 14px;border-radius:13px;border:1.5px solid var(--border);background:var(--surface-2);min-height:50px;outline:none">'+
+    h += '<h3 class="section-title">'+icon("cash")+esc(t("setCash"))+'</h3><form data-form="set-cash" class="card inline-form" style="padding:16px">'+
+      '<input name="amount" type="number" inputmode="decimal" min="0" step="any" value="'+S.cash+'" class="inline-input">'+
       '<button type="submit" class="btn small">'+icon("check")+esc(t("save"))+"</button></form>";
     h += '<h3 class="section-title">'+icon("bank")+esc(t("banks"))+"</h3>";
     h += S.banks.length
@@ -709,8 +828,8 @@ function viewMore(){
         ? '<div class="chips">'+S.expenseHeads.map(x =>
             '<span class="chip">'+esc(x.name)+holdBtn("del-head", x.id, { icon:"x", cls:"chip-x" })+"</span>").join("")+"</div>"
         : '<p class="muted">'+esc(t("headName"))+"</p>")+
-      '<form data-form="add-head" style="display:flex;gap:10px;margin-top:14px">'+
-      '<input name="name" placeholder="'+esc(t("headName"))+'" autocomplete="off" style="flex:1;padding:12px 14px;border-radius:13px;border:1.5px solid var(--border);background:var(--surface-2);min-height:50px;outline:none">'+
+      '<form data-form="add-head" class="inline-form">'+
+      '<input name="name" placeholder="'+esc(t("headName"))+'" autocomplete="off" class="inline-input">'+
       '<button type="submit" class="btn small">'+icon("plus")+esc(t("addHead"))+"</button></form></div>";
     h += '<button class="btn" style="margin-top:14px" data-action="open-expense">'+icon("receipt")+esc(t("newExpense"))+"</button>";
     h += '<h3 class="section-title">'+icon("history")+esc(t("expenses"))+"</h3>";
@@ -730,11 +849,17 @@ function viewMore(){
     const spent = S.expenses.reduce((a,x) => a + x.amount, 0);
     const purchases = S.transactions.filter(x => x.type === "purchase").reduce((a,x) => a + Math.abs(x.amount), 0);
     const cogs = S.memos.reduce((a,m) => a + (m.cost || 0), 0);
-    h += '<div class="grid2" style="margin-top:0">'+
-      '<div class="stat"><div class="k">'+icon("cart")+esc(t("income"))+'</div><div class="v pos">'+money(income)+"</div></div>"+
-      '<div class="stat"><div class="k">'+icon("receipt")+esc(t("spent"))+'</div><div class="v neg">'+money(spent)+"</div></div>"+
-      '<div class="stat"><div class="k">'+icon("truck")+esc(t("purchases"))+'</div><div class="v">'+money(purchases)+"</div></div>"+
-      '<div class="stat"><div class="k">'+icon("chart")+esc(t("estProfit"))+'</div><div class="v">'+money(income - cogs - spent)+"</div></div></div>";
+    const card = (kind, ic, label, val, cls) =>
+      '<button type="button" class="stat report-card" data-action="report-detail" data-kind="'+kind+'">'+
+      '<span class="k">'+icon(ic)+esc(label)+'</span><span class="v '+(cls || "")+'">'+money(val)+"</span>"+
+      '<span class="tap-hint">'+esc(t("report"))+" ›</span></button>";
+    h += '<p class="muted" style="margin-bottom:10px">'+esc(t("tapForReport"))+"</p>"+
+      '<div class="grid2" style="margin-top:0">'+
+      card("income","cart",t("income"),income,"pos")+
+      card("expense","receipt",t("spent"),spent,"neg")+
+      card("purchase","truck",t("purchases"),purchases,"")+
+      card("profit","chart",t("estProfit"),income - cogs - spent,"")+
+      "</div>";
 
     const byHead = {};
     S.expenses.forEach(x => { byHead[x.headId] = (byHead[x.headId] || 0) + x.amount; });
@@ -792,6 +917,167 @@ function viewMore(){
   return h;
 }
 
+/* ---------------- Report detail breakdowns ---------------- */
+function groupSum(items, keyFn, amtFn){
+  const map = {};
+  items.forEach(x => { const k = keyFn(x) || "—"; map[k] = (map[k] || 0) + amtFn(x); });
+  return Object.entries(map).sort((a,b) => Math.abs(b[1]) - Math.abs(a[1]));
+}
+function breakdownSection(title, ic, rows, barCls, valCls){
+  let h = '<h3 class="section-title" style="margin-top:14px">'+icon(ic)+esc(title)+"</h3>";
+  if(!rows.length) return h + '<div class="empty">'+esc(t("noData"))+"</div>";
+  const max = Math.max.apply(null, rows.map(r => Math.abs(r[1])).concat([1]));
+  return h + '<div class="card" style="padding:16px">'+rows.map(([label,amt]) =>
+    '<div class="bar-row"><div class="bl"><span>'+esc(label)+'</span><span class="'+(valCls || "")+'">'+money(amt)+
+    '</span></div><div class="bar"><i class="'+(barCls || "")+'" style="width:'+
+    Math.max(2, Math.round(Math.abs(amt) / max * 100))+'%"></i></div></div>').join("")+"</div>";
+}
+function reportDetailSheet(kind){
+  const income = S.transactions.filter(x => x.type === "sale").reduce((a,x) => a + x.amount, 0);
+  const spent = S.expenses.reduce((a,x) => a + x.amount, 0);
+  const purchases = S.transactions.filter(x => x.type === "purchase").reduce((a,x) => a + Math.abs(x.amount), 0);
+  const cogs = S.memos.reduce((a,m) => a + (m.cost || 0), 0);
+  const headName = id => { const hd = S.expenseHeads.find(y => y.id === id); return hd ? hd.name : "—"; };
+  const personName = id => { const pp = personById(id); return pp ? pp.name : "—"; };
+  let title, ic, total, body = "";
+
+  if(kind === "income"){
+    title = t("incomeReport"); ic = "cart"; total = income;
+    body += breakdownSection(t("byProduct"), "phone",
+      groupSum(S.memos, m => m.label, m => m.total), "", "pos");
+    body += breakdownSection(t("byCustomer"), "users",
+      groupSum(S.memos, m => personName(m.customerId), m => m.total), "", "pos");
+    body += breakdownSection(t("bySource"), "wallet",
+      groupSum(S.memos, m => sourceLabel(m.source), m => m.total), "", "pos");
+  }
+  else if(kind === "expense"){
+    title = t("expenseReport"); ic = "receipt"; total = spent;
+    body += breakdownSection(t("expenseByHead"), "tag",
+      groupSum(S.expenses, x => headName(x.headId), x => x.amount), "rose", "neg");
+    body += breakdownSection(t("bySource"), "wallet",
+      groupSum(S.expenses, x => sourceLabel(x.source), x => x.amount), "rose", "neg");
+  }
+  else if(kind === "purchase"){
+    title = t("purchaseReport"); ic = "truck"; total = purchases;
+    const buys = S.transactions.filter(x => x.type === "purchase");
+    body += breakdownSection(t("bySupplier"), "truck",
+      groupSum(buys, x => personName(x.personId), x => Math.abs(x.amount)), "", "");
+    body += breakdownSection(t("byProduct"), "phone",
+      groupSum(buys, x => x.label, x => Math.abs(x.amount)), "", "");
+    const payParts = [];
+    buys.forEach(x => {
+      if(x.payments && x.payments.length) x.payments.forEach(pp => payParts.push(pp));
+      else payParts.push({ source:x.source, amount:Math.abs(x.amount) });
+    });
+    body += breakdownSection(t("bySource"), "wallet",
+      groupSum(payParts, pp => sourceLabel(pp.source), pp => pp.amount), "", "");
+  }
+  else {
+    title = t("profitReport"); ic = "chart"; total = income - cogs - spent;
+    const line = (label, val, cls) =>
+      '<div class="row-item"><div class="grow"><div class="t">'+esc(label)+
+      '</div></div><div class="amt '+(cls || "")+'">'+money(val)+"</div></div>";
+    body += '<div class="card" style="margin-top:6px">'+
+      line(t("salesIncome"), income, "pos")+
+      line(t("productCost"), -cogs, "neg")+
+      line(t("grossProfit"), income - cogs, "")+
+      line(t("spent"), -spent, "neg")+
+      line(t("netProfit"), income - cogs - spent, (income - cogs - spent) >= 0 ? "pos" : "neg")+
+      "</div>";
+    body += breakdownSection(t("profitByProduct"), "phone",
+      groupSum(S.memos, m => m.label, m => m.total - (m.cost || 0)), "", "");
+    body += breakdownSection(t("expenseByHead"), "tag",
+      groupSum(S.expenses, x => headName(x.headId), x => x.amount), "rose", "neg");
+  }
+
+  openSheet(sheetHead(ic, title)+
+    '<div class="stat"><div class="k">'+icon(ic)+esc(t("total"))+'</div><div class="v">'+money(total)+"</div></div>"+
+    body+
+    '<div class="sheet-actions"><button class="btn" data-action="close-sheet">'+icon("check")+esc(t("close"))+"</button></div>");
+}
+
+/* Supplier picker: real <select> dropdown (datalist does not open as a
+   dropdown on mobile) + a text box for a brand-new supplier name. */
+function supplierPicker(selectedId){
+  const suppliers = S.people.filter(p => p.isSupplier);
+  return '<select name="supplierId">'+
+      '<option value="">'+esc(t("searchSupplier"))+"</option>"+
+      suppliers.map(p => '<option value="'+p.id+'"'+(p.id === selectedId ? " selected" : "")+">"+
+        esc(p.name)+(p.phone ? " · "+esc(p.phone) : "")+"</option>").join("")+
+    "</select>"+
+    '<input name="supplierSearch" placeholder="'+esc(t("addSupplier"))+" — "+esc(t("name"))+
+    '" autocomplete="off" style="margin-top:9px">';
+}
+function resolveSupplier(get){
+  const typed = get("supplierSearch").split("·")[0].trim();
+  if(typed){
+    let supplier = S.people.find(p => p.isSupplier && p.name.toLowerCase() === typed.toLowerCase());
+    if(!supplier){
+      supplier = { id:uid(), name:typed, phone:"", address:"", isCustomer:false, isSupplier:true };
+      S.people.unshift(supplier);
+    }
+    return supplier;
+  }
+  const id = get("supplierId");
+  return id ? personById(id) : null;
+}
+
+/* Split payment: multiple rows, each cash or a named bank, parts must
+   add up to the total buying price. */
+function paymentRow(source, amount){
+  return '<div class="pay-row">'+
+    '<select class="pay-source">'+
+      sourceOptions(false, { placeholder:t("selectPayment"), selected:source || "", hideBalances:isStaff() })+
+    "</select>"+
+    '<input class="pay-amount" type="number" inputmode="decimal" min="0" step="any" placeholder="'+
+      esc(t("payAmount"))+'" value="'+esc(amount == null ? "" : amount)+'">'+
+    '<button type="button" class="icon-act danger pay-remove" data-action="remove-payment-row" aria-label="×">'+icon("x")+"</button>"+
+  "</div>";
+}
+function paymentSection(payments){
+  const rows = (payments && payments.length) ? payments : [{ source:"", amount:"" }];
+  return '<div class="field"><label>'+esc(t("payFrom"))+" * — "+esc(t("splitPayment"))+"</label>"+
+    '<div id="pay-rows">'+rows.map(p => paymentRow(p.source, p.amount)).join("")+"</div>"+
+    '<button type="button" class="btn small secondary" data-action="add-payment-row" style="margin-top:9px">'+
+      icon("plus")+esc(t("addPaymentRow"))+"</button>"+
+    '<p class="hint" id="pay-total"></p></div>';
+}
+function readPayments(form, get){
+  const rows = form.querySelectorAll ? form.querySelectorAll(".pay-row") : [];
+  if(rows && rows.length){
+    return Array.from(rows).map(r => ({
+      source:(r.querySelector(".pay-source") || {}).value || "",
+      amount:num((r.querySelector(".pay-amount") || {}).value)
+    }));
+  }
+  const source = get("source");
+  return source ? [{ source, amount:0 }] : [];
+}
+function validatePayments(payments, totalCost){
+  if(!payments.length || payments.some(p => !p.source || p.source === "due"))
+    return t("paymentRequired");
+  const sum = payments.reduce((a,p) => a + p.amount, 0);
+  if(payments.some(p => !(p.amount > 0)) || Math.abs(sum - totalCost) > 0.01)
+    return t("splitMismatch")+" — "+t("payTotal")+": "+money(sum)+" / "+money(totalCost);
+  return "";
+}
+function paymentsLabel(payments, fallbackSource){
+  if(payments && payments.length)
+    return payments.map(p => sourceLabel(p.source)+" "+money(p.amount)).join(" + ");
+  return sourceLabel(fallbackSource);
+}
+function updatePayTotal(){
+  const host = document.getElementById("pay-total");
+  if(!host) return;
+  const qtyEl = document.querySelector('[name="qty"]');
+  const buyEl = document.querySelector('[name="buyPrice"]');
+  const need = Math.max(1, Math.round(num(qtyEl && qtyEl.value))) * num(buyEl && buyEl.value);
+  let sum = 0;
+  document.querySelectorAll(".pay-amount").forEach(el => { sum += num(el.value); });
+  host.textContent = t("payTotal")+": "+money(sum)+" / "+money(need)+" ("+t("mustEqual")+")";
+  host.className = "hint" + (need > 0 && Math.abs(sum - need) <= 0.01 ? " ok" : "");
+}
+
 /* ---------------- Sheets (entry forms) ---------------- */
 function optionSelect(name, options, current, allowEmpty){
   const list = options.slice();
@@ -813,27 +1099,56 @@ function openModelSheet(model){
     formActions()+
   "</form>");
 }
+function imeiField(value){
+  return '<div class="field"><label>'+esc(t("imei"))+' *</label><div class="imei-row">'+
+    '<input name="imei" id="imei-input" inputmode="numeric" placeholder="'+esc(t("imeiPh"))+
+    '" value="'+esc(value || "")+'" autocomplete="off">'+
+    '<button type="button" class="scan-btn" data-action="scan-imei" aria-label="'+esc(t("scanImei"))+'" title="'+esc(t("scanImei"))+'">'+icon("camera")+"</button></div>"+
+    '<p class="hint">'+esc(t("scanImei"))+"</p></div>";
+}
 function openStockInSheet(){
   if(!S.models.length){ toast(t("noModels")); stockTab = "models"; view = "stock"; render(); return; }
-  const suppliers = S.people.filter(p => p.isSupplier);
   openSheet(sheetHead("box", t("stockIn"))+
-  '<form data-form="stockin">'+
+  '<form data-form="stockin" novalidate>'+
     field(t("selectModel"), '<select name="modelId" required>'+
       S.models.map(m => '<option value="'+m.id+'">'+esc(modelLabel(m))+"</option>").join("")+"</select>")+
     '<div class="field-row">'+field(t("qty"), numIn("qty", "1", 1))+
-      field(t("buyPrice"), numIn("buyPrice", "100000"))+"</div>"+
-    '<div class="field"><label>'+esc(t("imei"))+'</label><div class="imei-row">'+
-      '<input name="imei" id="imei-input" inputmode="numeric" placeholder="'+esc(t("imeiPh"))+'" autocomplete="off">'+
-      '<button type="button" class="scan-btn" data-action="scan-imei" aria-label="'+esc(t("scanImei"))+'" title="'+esc(t("scanImei"))+'">'+icon("camera")+"</button></div>"+
-      '<p class="hint">'+esc(t("scanImei"))+"</p></div>"+
+      field(t("buyPrice")+" *", numIn("buyPrice", "100000"))+"</div>"+
+    imeiField("")+
     '<div class="field-row">'+field(t("sku"), textIn("sku", t("skuPh")))+
       field(t("sellPrice"), numIn("sellPrice", "0"))+"</div>"+
-    field(t("supplier"),
-      '<input name="supplierSearch" list="supplier-list" placeholder="'+esc(t("searchSupplier"))+'" autocomplete="off">'+
-      '<datalist id="supplier-list">'+suppliers.map(p => '<option value="'+esc(p.name)+(p.phone ? " · "+esc(p.phone) : "")+'">').join("")+"</datalist>")+
-    (isStaff() ? "" : field(t("payFrom"), '<select name="source">'+sourceOptions(true)+"</select>"))+
+    field(t("supplier")+" *", supplierPicker(null))+
+    paymentSection(null)+
     formActions(t("stockIn"))+
   "</form>");
+}
+function openEditStockSheet(b){
+  openSheet(sheetHead("edit", t("editStock"), modelLabel(modelById(b.modelId)))+
+  '<form data-form="edit-stock" data-id="'+b.id+'" novalidate>'+
+    field(t("selectModel"), '<select name="modelId" required>'+
+      S.models.map(m => '<option value="'+m.id+'"'+(m.id === b.modelId ? " selected" : "")+">"+
+        esc(modelLabel(m))+"</option>").join("")+"</select>")+
+    '<div class="field-row">'+field(t("qty"), numIn("qty", "1", b.qty))+
+      field(t("buyPrice")+" *", numIn("buyPrice", "100000", b.buyPrice))+"</div>"+
+    imeiField(b.imei)+
+    '<div class="field-row">'+field(t("sku"), textIn("sku", t("skuPh"), b.sku))+
+      field(t("sellPrice"), numIn("sellPrice", "0", b.sellPrice))+"</div>"+
+    field(t("supplier")+" *", supplierPicker(b.supplierId))+
+    paymentSection(b.payments && b.payments.length ? b.payments
+      : (b.source && b.source !== "due" ? [{ source:b.source, amount:(b.originalQty || b.qty) * (b.buyPrice || 0) }] : null))+
+    formActions()+
+  "</form>");
+}
+function openDeleteStockSheet(b){
+  openSheet(sheetHead("trash", t("deleteStock"), modelLabel(modelById(b.modelId))+
+      " · "+b.qty+" "+t("pcs")+" · IMEI: "+(b.imei || "—"))+
+    '<div class="field"><label>'+esc(t("deleteReason"))+'</label>'+
+    '<textarea name="note" id="delete-stock-note" rows="3" placeholder="'+esc(t("deleteReasonPh"))+'"></textarea>'+
+    '<p class="hint">'+esc(t("deletedStockHint"))+" "+esc(t("holdDelete"))+"</p></div>"+
+    '<div class="sheet-actions"><button type="button" class="btn secondary" data-action="close-sheet">'+
+      esc(t("cancel"))+"</button>"+
+      holdBtn("del-stock", b.id, { text:t("deleteStock"), cls:"wide btn-danger-hold" })+
+    "</div>");
 }
 /* IMEI barcode scanner: native BarcodeDetector + camera, manual entry fallback. */
 let scanStream = null, scanTimer = null;
@@ -979,26 +1294,57 @@ function handleForm(form){
     const model = modelById(get("modelId"));
     const qty = Math.max(1, Math.round(num(get("qty"))));
     const buyPrice = num(get("buyPrice")), sellPrice = num(get("sellPrice"));
-    if(!model || buyPrice <= 0) return toast(t("required"));
-    // Resolve supplier from searchable input; create if new name typed.
-    let supplier = null;
-    const sName = get("supplierSearch").split("·")[0].trim();
-    if(sName){
-      supplier = S.people.find(p => p.isSupplier && p.name.toLowerCase() === sName.toLowerCase());
-      if(!supplier){
-        supplier = { id:uid(), name:sName, phone:"", address:"", isCustomer:false, isSupplier:true };
-        S.people.unshift(supplier);
-      }
-    }
-    S.stock.unshift({ id:uid(), modelId:model.id, qty, buyPrice, sellPrice,
-      imei:get("imei"), sku:get("sku"),
-      supplierId:supplier ? supplier.id : null, date:today() });
+    // Required: IMEI, supplier name, buying price, payment method (cash / which bank).
+    if(!model) return toast(t("required"));
+    if(!get("imei")){ toast(t("imeiRequired")); const el = document.getElementById("imei-input"); if(el) el.focus(); return; }
+    if(buyPrice <= 0) return toast(t("buyPriceRequired"));
+    const supplier = resolveSupplier(get);
+    if(!supplier) return toast(t("supplierRequired"));
     const totalCost = qty * buyPrice;
-    const source = get("source") || "due";
-    if(!isStaff()) applyMoney(source, -totalCost);
-    addTxn("purchase", -totalCost, modelLabel(model),
-      { personId:supplier ? supplier.id : null, modelId:model.id, qty, source });
+    const payments = readPayments(form, get);
+    const payErr = validatePayments(payments, totalCost);
+    if(payErr) return toast(payErr);
+    payments.forEach(pp => applyMoney(pp.source, -pp.amount));
+    const source = payments.length === 1 ? payments[0].source : "split";
+    const txn = addTxn("purchase", -totalCost, modelLabel(model),
+      { personId:supplier.id, modelId:model.id, qty, source, payments });
+    S.stock.unshift({ id:uid(), modelId:model.id, qty, originalQty:qty, buyPrice, sellPrice,
+      imei:get("imei"), sku:get("sku"),
+      supplierId:supplier.id, source, payments, txnId:txn.id, date:today() });
     save(); closeSheet(); stockTab = "stock"; view = "stock"; render(); toast(t("stockInDone"));
+  }
+  else if(kind === "edit-stock"){
+    const b = S.stock.find(x => x.id === form.dataset.id);
+    const model = modelById(get("modelId"));
+    if(!b || !model) return toast(t("required"));
+    const qty = Math.max(1, Math.round(num(get("qty"))));
+    const buyPrice = num(get("buyPrice"));
+    if(!get("imei")){ toast(t("imeiRequired")); const el = document.getElementById("imei-input"); if(el) el.focus(); return; }
+    if(buyPrice <= 0) return toast(t("buyPriceRequired"));
+    const supplier = resolveSupplier(get);
+    if(!supplier) return toast(t("supplierRequired"));
+    // Split payment parts must add up to the (corrected) total buying price,
+    // counting units already sold from this batch.
+    const soldQty = Math.max(0, (b.originalQty || b.qty || 0) - (b.qty || 0));
+    const newOriginalQty = soldQty + qty;
+    const newCost = newOriginalQty * buyPrice;
+    const payments = readPayments(form, get);
+    const payErr = validatePayments(payments, newCost);
+    if(payErr) return toast(payErr);
+    // Refund the old payment parts, then deduct the new parts.
+    const oldPayments = (b.payments && b.payments.length) ? b.payments
+      : (b.source && b.source !== "due"
+          ? [{ source:b.source, amount:(b.originalQty || b.qty || 0) * (b.buyPrice || 0) }] : []);
+    oldPayments.forEach(pp => applyMoney(pp.source, pp.amount));
+    payments.forEach(pp => applyMoney(pp.source, -pp.amount));
+    const source = payments.length === 1 ? payments[0].source : "split";
+    const txn = b.txnId ? S.transactions.find(x => x.id === b.txnId) : null;
+    if(txn){ txn.amount = -newCost; txn.qty = newOriginalQty; txn.label = modelLabel(model);
+      txn.modelId = model.id; txn.personId = supplier.id; txn.source = source; txn.payments = payments; }
+    b.modelId = model.id; b.qty = qty; b.originalQty = newOriginalQty; b.buyPrice = buyPrice;
+    b.sellPrice = num(get("sellPrice")); b.imei = get("imei"); b.sku = get("sku");
+    b.supplierId = supplier.id; b.source = source; b.payments = payments;
+    save(); closeSheet(); stockTab = "stock"; view = "stock"; render(); toast(t("stockUpdated"));
   }
   else if(kind === "sale"){
     const modelId = get("modelId");
@@ -1074,9 +1420,12 @@ function handleForm(form){
     save(); render(); toast(t("saved"));
   }
   else if(kind === "add-head"){
-    if(!get("name")) return;
-    S.expenseHeads.unshift({ id:uid(), name:get("name") });
-    save(); render(); toast(t("saved"));
+    const name = get("name");
+    if(!name){ toast(t("required")); const el = form.querySelector('[name="name"]'); if(el) el.focus(); return; }
+    if(S.expenseHeads.some(x => x.name.toLowerCase() === name.toLowerCase()))
+      return toast(t("headExists"));
+    S.expenseHeads.unshift({ id:uid(), name });
+    save(); moreTab = "expenses"; view = "more"; render(); toast(t("headAdded"));
   }
   else if(kind === "expense"){
     const amount = num(get("amount"));
@@ -1149,6 +1498,19 @@ document.addEventListener("click", e => {
   else if(a === "open-model") openModelSheet();
   else if(a === "edit-model"){ const m = modelById(id); if(m) openModelSheet(m); }
   else if(a === "open-stockin") openStockInSheet();
+  else if(a === "edit-stock"){ const b = S.stock.find(x => x.id === id); if(b) openEditStockSheet(b); }
+  else if(a === "delete-stock"){ const b = S.stock.find(x => x.id === id); if(b) openDeleteStockSheet(b); }
+  else if(a === "report-detail") reportDetailSheet(el.dataset.kind);
+  else if(a === "add-payment-row"){
+    const host = document.getElementById("pay-rows");
+    if(host){ host.insertAdjacentHTML("beforeend", paymentRow("", "")); updatePayTotal(); }
+  }
+  else if(a === "remove-payment-row"){
+    const row = el.closest(".pay-row");
+    const host = document.getElementById("pay-rows");
+    if(row && host && host.querySelectorAll(".pay-row").length > 1) row.remove();
+    updatePayTotal();
+  }
   else if(a === "open-person") openPersonSheet();
   else if(a === "edit-person"){ const p = personById(id); if(p) openPersonSheet(p); }
   else if(a === "scan-imei") openImeiScanner();
@@ -1161,6 +1523,10 @@ document.addEventListener("click", e => {
   else if(a === "person-report"){ const p = personById(id); if(p) personReportSheet(p); }
   else if(a === "restore-bin") restoreBinItem(id);
   else if(a === "exit-staff"){ S.role = "owner"; S.currentStaff = null; save(); view = "home"; render(); }
+});
+document.addEventListener("input", e => {
+  if(e.target.closest && (e.target.closest(".pay-row") ||
+     e.target.name === "qty" || e.target.name === "buyPrice")) updatePayTotal();
 });
 document.addEventListener("change", e => {
   const el = e.target.closest('[data-action-change="toggle-supplier"]');
@@ -1188,6 +1554,7 @@ function bindPeopleSearch(){
 
 /* ---------------- Init ---------------- */
 if(!Array.isArray(S.brandOptions)) S.brandOptions = defaultState().brandOptions;
+if(!Array.isArray(S.deletedStock)) S.deletedStock = [];
 S.models.forEach(m => { if(m.brand && !S.brandOptions.includes(m.brand)) S.brandOptions.push(m.brand); });
 purgeRecycleBin();   // permanently drop bin items older than 2 days
 render();

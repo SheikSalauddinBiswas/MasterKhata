@@ -391,3 +391,64 @@ html[data-theme="dark"] .scanner-box h2{color:#a5b4fc}
   box-shadow:0 0 14px rgba(244,63,94,.9);animation:scanMove 1.6s ease-in-out infinite alternate;
 }
 @keyframes scanMove{from{top:16%}to{top:84%}}
+
+/* ---------- Inline add forms (expense head / options / cash) ----------
+   Input must shrink (min-width:0) or it crushes the button at phone width. */
+.inline-form{display:flex;gap:10px;margin-top:14px;align-items:stretch}
+.inline-form .inline-input{
+  flex:1 1 auto;min-width:0;padding:12px 14px;border-radius:13px;
+  border:1.5px solid var(--border);background:var(--surface-2);
+  min-height:50px;outline:none;font-size:15px;
+}
+.inline-form .inline-input:focus{border-color:var(--teal-2);box-shadow:0 0 0 3px rgba(20,184,166,.22)}
+.inline-form .btn{flex:none;white-space:nowrap;min-height:50px}
+.card.inline-form{margin-top:0}
+@media(max-width:360px){.inline-form .btn.small{padding:10px 11px;font-size:12.5px}}
+
+/* ---------- Clickable report cards + breakdown ---------- */
+button.stat{width:100%;text-align:left;display:block}
+.report-card{cursor:pointer;position:relative;transition:transform .12s ease,box-shadow .3s ease}
+.report-card .k,.report-card .v{display:flex}
+.report-card .v{display:block}
+.report-card .tap-hint{
+  display:inline-block;margin-top:7px;font-size:11px;font-weight:800;
+  color:var(--teal);background:rgba(20,184,166,.14);padding:2.5px 9px;border-radius:99px;
+}
+html[data-theme="dark"] .report-card .tap-hint{color:var(--teal-2)}
+.report-card:active{transform:scale(.97)}
+
+/* ---------- Stock rows / deleted-stock archive ---------- */
+.row-actions .icon-act.danger{color:var(--rose)}
+.note-box{
+  display:flex;gap:7px;align-items:flex-start;margin-top:7px;padding:8px 10px;
+  border-radius:11px;background:rgba(244,63,94,.10);border:1px solid rgba(244,63,94,.25);
+  font-size:12.5px;line-height:1.5;white-space:normal;word-break:break-word;
+}
+.note-box svg{width:15px;height:15px;flex:none;color:var(--rose);margin-top:1px}
+.hold-delete.btn-danger-hold{
+  flex:1;min-height:52px;border-radius:15px;color:#fff;font-size:15px;
+  background:linear-gradient(135deg,#be123c,#f43f5e);border:none;
+  box-shadow:0 10px 22px rgba(225,29,72,.28);
+}
+.hold-delete.btn-danger-hold .hold-fill{background:rgba(255,255,255,.35)}
+
+/* ---------- Split payment rows ---------- */
+.pay-row{display:flex;gap:9px;margin-bottom:9px;align-items:stretch}
+.pay-row .pay-source{
+  flex:1.2 1 0;min-width:0;padding:12px 36px 12px 13px;border-radius:13px;
+  border:1.5px solid var(--border);background:var(--surface-2);font-size:14.5px;
+  outline:none;min-height:50px;appearance:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2.4'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 12px center;
+}
+.pay-row .pay-amount{
+  flex:1 1 0;min-width:0;padding:12px 13px;border-radius:13px;
+  border:1.5px solid var(--border);background:var(--surface-2);font-size:15px;
+  outline:none;min-height:50px;
+}
+.pay-row .pay-source:focus,.pay-row .pay-amount:focus{border-color:var(--teal-2);box-shadow:0 0 0 3px rgba(20,184,166,.22)}
+.pay-row .pay-remove{
+  flex:none;width:44px;border-radius:13px;color:var(--rose);
+  border:1.5px solid var(--border);background:var(--surface);
+  display:grid;place-items:center;
+}
