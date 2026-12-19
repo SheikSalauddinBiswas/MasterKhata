@@ -151,8 +151,11 @@ const T = {
     imeiSold:'এই IMEI আগেই sell হয়ে গেছে', imeiSoldHint:'এই মোবাইলটা আবার কিনতে চাইলে Re-buy-তে tick দিয়ে তারপর স্টকে যোগ করুন।',
     rebuyRequired:'এই IMEI আগেই sell হয়ে গেছে—আবার স্টকে তুলতে Re-buy-তে tick দিন',
     salesHistory:'বিক্রির হিস্ট্রি (Sold)', noSales:'এখনো কোনো বিক্রি হয়নি।', soldOn:'Sell হয়েছে',
-    saleImei:'কোন IMEI-র মোবাইলটা sell হচ্ছে', saleImeiPh:'IMEI লিখুন / শেষ ৪-৫ digit দিয়ে সার্চ করুন…',
-    saleImeiHint:'IMEI সার্চ করে select করুন অথবা ক্যামেরা দিয়ে স্ক্যান করুন—ঠিক ওই মোবাইলটাই stock থেকে sell হবে।',
+    saleImei:'Sell-এর মোবাইল যোগ করুন (IMEI)', saleImeiPh:'IMEI লিখুন / শেষ ৪-৫ digit দিয়ে সার্চ করুন…',
+    saleImeiHint:'IMEI সার্চ/scan করে একটা একটা মোবাইল যোগ করুন—১০টা মোবাইলও একসাথে এক মেমোতে sell করা যাবে।',
+    addSaleItem:'মোবাইল যোগ করুন', saleItems:'Sell-এর মোবাইল', noSaleItems:'এখনো কোনো মোবাইল যোগ হয়নি—IMEI সার্চ বা scan করুন',
+    saleTotal:'মোট বিক্রির দাম', mobilesSelected:'টা মোবাইল select হয়েছে', itemAlreadyAdded:'এই মোবাইলটা আগেই list-এ যোগ করা হয়েছে',
+    removeItem:'বাদ দিন', moreItems:'আরও',
     saleImeiRequired:'কোন IMEI-র মোবাইল sell হচ্ছে select করুন (সার্চ বা স্ক্যান)',
     imeiNotInStock:'এই IMEI stock-এ নেই', imeiManyMatch:'একাধিক IMEI মিলেছে—list থেকে ঠিকটা select করুন',
     customerSearchPh:'মোবাইল নম্বর লিখুন—পুরনো customer হলে নাম/ঠিকানা auto আসবে',
@@ -175,7 +178,14 @@ const T = {
     signatureShop:'দোকানের মালিকের স্বাক্ষর', thankYou:'ধন্যবাদ! আবার আসবেন।', cutHere:'এখানে কাটুন',
     memos:'মেমো', authentic:'আসল মেমো ✓', memoVerified:'আসল মেমো — Unique ID মিলেছে',
     scanMemo:'মেমোর barcode scan করুন', memoNotFound:'এই ID-র কোনো মেমো পাওয়া যায়নি',
-    verifyMemo:'মেমো যাচাই করুন (আসল/ভুয়া)', memoIdPh:'মেমোর Unique ID লিখুন (MK-0001-XXXXXX)',
+    verifyMemo:'মেমো যাচাই করুন (আসল/ভুয়া)', memoIdPh:'Unique ID (MK-0001-XXXXXX)',
+    checkAuthenticity:'আসল/ভুয়া যাচাই', searchSale:'Sale সার্চ',
+    saleSearchPh:'IMEI / মেমো নং / customer নাম-মোবাইল…',
+    saleSearchPhStaff:'IMEI / মেমো নং…',
+    saleSearchHint:'IMEI scan করুন বা লিখুন—অনেক sale থাকলেও খুঁজে পাবেন',
+    saleSearchNoResult:'কোনো sale পাওয়া যায়নি—IMEI/মেমো নং ঠিক করে আবার দেখুন',
+    salesFound:'টা sale পাওয়া গেছে', showingFirst50:'প্রথম ৫০টা দেখাচ্ছে',
+    scanSaleSearch:'IMEI scan করে sale খুঁজুন',
     fakeMemoTitle:'ভুয়া মেমো! (FAKE)', fakeMemoBody:'এই ID-র কোনো মেমো আমাদের record-এ নেই — এই মেমোটা আসল নয়।'
   },
   en:{
@@ -277,8 +287,11 @@ const T = {
     imeiSold:'This IMEI was already sold', imeiSoldHint:'To buy this phone back, tick Re-buy and then add it to stock.',
     rebuyRequired:'This IMEI was already sold — tick Re-buy to add it back to stock',
     salesHistory:'Sales history (Sold)', noSales:'No sales yet.', soldOn:'Sold on',
-    saleImei:'Which IMEI is being sold', saleImeiPh:'Type IMEI / search by last 4-5 digits…',
-    saleImeiHint:'Search and select the IMEI or scan it with the camera — exactly that phone will be sold from stock.',
+    saleImei:'Add mobiles to sell (IMEI)', saleImeiPh:'Type IMEI / search by last 4-5 digits…',
+    saleImeiHint:'Search/scan IMEI to add mobiles one by one — even 10 mobiles can sell together in one memo.',
+    addSaleItem:'Add mobile', saleItems:'Mobiles to sell', noSaleItems:'No mobile added yet — search or scan an IMEI',
+    saleTotal:'Total selling price', mobilesSelected:'mobile(s) selected', itemAlreadyAdded:'This mobile is already in the list',
+    removeItem:'Remove', moreItems:'more',
     saleImeiRequired:'Select which IMEI is being sold (search or scan)',
     imeiNotInStock:'This IMEI is not in stock', imeiManyMatch:'Several IMEIs match — pick the exact one from the list',
     customerSearchPh:'Type mobile number — existing customer name/address auto-fills',
@@ -301,7 +314,14 @@ const T = {
     signatureShop:'Shop owner signature', thankYou:'Thank you! Please come again.', cutHere:'Cut here',
     memos:'Memos', authentic:'Authentic ✓', memoVerified:'Authentic memo — Unique ID verified',
     scanMemo:'Scan memo barcode', memoNotFound:'No memo found for this ID',
-    verifyMemo:'Verify memo (authentic / fake)', memoIdPh:'Type memo Unique ID (MK-0001-XXXXXX)',
+    verifyMemo:'Verify memo (authentic / fake)', memoIdPh:'Unique ID (MK-0001-XXXXXX)',
+    checkAuthenticity:'Check authenticity', searchSale:'Search sale',
+    saleSearchPh:'IMEI / memo no / customer name-mobile…',
+    saleSearchPhStaff:'IMEI / memo no…',
+    saleSearchHint:'Scan or type an IMEI — find a sale even among thousands',
+    saleSearchNoResult:'No sale found — check the IMEI / memo no and try again',
+    salesFound:'sale(s) found', showingFirst50:'showing first 50',
+    scanSaleSearch:'Scan IMEI to find the sale',
     fakeMemoTitle:'FAKE memo!', fakeMemoBody:'No memo with this ID exists in our records — this memo is not authentic.'
   }
 };
@@ -351,6 +371,8 @@ let stockTab = "stock";       // stock | models | options
 let peopleTab = "customers";  // customers | suppliers | all
 let moreTab = "money";        // money | expenses | report | staff
 let searchQ = "";
+let saleSearchQ = "";       // Sell → Search sale query (kept across re-renders)
+let saleItems = [];         // Sell form mobiles [{batchId,price}] — multi-mobile sale
 
 /* ---------------- Derived helpers ---------------- */
 const modelById = id => S.models.find(m => m.id === id);
@@ -830,11 +852,17 @@ const digitsOf = v => String(v || "").replace(/\D/g, "");
 function saleUnits(modelId){
   return S.stock.filter(b => b.qty > 0 && b.imei && (!modelId || b.modelId === modelId));
 }
+/* Units that can still be added to the sale: IMEI units not already in
+   the list, plus any legacy non-IMEI batch with qty left over. */
+function saleSelectableUnits(modelId){
+  return S.stock.filter(b => b.qty > 0 && (!modelId || b.modelId === modelId) &&
+    saleItems.filter(x => x.batchId === b.id).length < b.qty);
+}
 function saleImeiOptions(modelId){
-  return saleUnits(modelId).map(b => ({
-    value:b.id, label:b.imei,
+  return saleSelectableUnits(modelId).map(b => ({
+    value:b.id, label:b.imei || modelLabel(modelById(b.modelId)),
     sub:modelLabel(modelById(b.modelId)) + (b.sellPrice ? " · " + money(b.sellPrice) : ""),
-    search:modelLabel(modelById(b.modelId)) + " " + (b.sku || ""),
+    search:modelLabel(modelById(b.modelId)) + " " + (b.imei || "") + " " + (b.sku || ""),
     batchId:b.id, modelId:b.modelId, price:b.sellPrice || 0
   }));
 }
@@ -887,10 +915,62 @@ function salePaymentRow(source, amount){
       icon("x") + "</button></div>";
 }
 let lastSaleAutoTotal = null;
+function saleItemsTotal(items){
+  return Math.round((items || saleItems).reduce((a,x) => a + num(x.price), 0) * 100) / 100;
+}
 function saleFormTotal(){
-  const priceEl = document.querySelector('form[data-form="sale"] [name="price"]');
-  const qtyEl = document.querySelector('form[data-form="sale"] [name="qty"]');
-  return num(priceEl && priceEl.value) * Math.max(1, Math.round(num(qtyEl && qtyEl.value) || 1));
+  return saleItemsTotal();
+}
+function saleItemsHtml(){
+  const valid = saleItems.filter(x => {
+    const b = S.stock.find(s => s.id === x.batchId);
+    return b && b.qty > 0;
+  });
+  if(valid.length !== saleItems.length) saleItems = valid;
+  if(!saleItems.length)
+    return '<p class="hint sale-items-empty">'+esc(t("noSaleItems"))+"</p>";
+  return saleItems.map((x, i) => {
+    const b = S.stock.find(s => s.id === x.batchId);
+    return '<div class="sale-item-row"><span class="sale-item-no">'+(i + 1)+"</span>"+
+      '<span class="grow"><span class="t">'+esc(modelLabel(modelById(b.modelId)))+"</span>"+
+      (b.imei ? '<span class="s">'+icon("barcode")+" IMEI: "+esc(b.imei)+"</span>" : "")+
+      "</span>"+
+      '<input class="sale-item-price" type="number" inputmode="decimal" min="0" step="any" '+
+        'data-index="'+i+'" value="'+esc(x.price)+'" aria-label="'+esc(t("sellPrice"))+'">'+
+      '<button type="button" class="icon-act danger" data-action="remove-sale-item" data-id="'+i+
+        '" aria-label="'+esc(t("removeItem"))+'" title="'+esc(t("removeItem"))+'">'+
+        icon("x")+"</button></div>";
+  }).join("") +
+  '<div class="sale-items-total"><span>'+saleItems.length+" "+esc(t("mobilesSelected"))+
+    '</span><b>'+esc(t("saleTotal"))+": "+money(saleItemsTotal())+"</b></div>";
+}
+function renderSaleItems(){
+  const host = document.getElementById("sale-items");
+  if(host) host.innerHTML = saleItemsHtml();
+  const wrap = document.getElementById("sale-imei-wrap");
+  if(wrap) wrap.innerHTML = saleImeiCombo(null, "");
+}
+/* Add ONE mobile to the sale list (search pick / typed + / camera scan).
+   Adding more keeps going — 10 mobiles sell together in one memo;
+   a single mobile stays exactly as simple as before. */
+function addSaleItem(batch){
+  if(!batch) return false;
+  const already = saleItems.filter(x => x.batchId === batch.id).length;
+  if(already >= batch.qty){
+    buzz([40,60,40]);
+    toast(t("itemAlreadyAdded") + (batch.imei ? ": " + batch.imei : ""));
+    return false;
+  }
+  saleItems.push({ batchId:batch.id, price:batch.sellPrice || 0 });
+  renderSaleItems();
+  updateSalePayUI(true);   // payment auto-suggests the new total
+  return true;
+}
+function removeSaleItem(index){
+  if(index < 0 || index >= saleItems.length) return;
+  saleItems.splice(index, 1);
+  renderSaleItems();
+  updateSalePayUI(true);
 }
 function readSalePayments(form){
   const rows = form && form.querySelectorAll ? form.querySelectorAll(".sale-pay-row") : [];
@@ -926,23 +1006,8 @@ function updateSalePayUI(syncAuto){
   }
 }
 function selectSaleUnit(batch){
-  if(!batch) return;
-  const form = document.querySelector('form[data-form="sale"]');
-  if(!form) return;
-  const imeiWrap = document.getElementById("sale-imei-wrap");
-  if(imeiWrap) imeiWrap.innerHTML = saleImeiCombo(batch.modelId, batch.id);
-  const modelHidden = form.querySelector('[name="modelId"]');
-  const modelComboEl = modelHidden && modelHidden.closest(".combo");
-  if(modelHidden) modelHidden.value = batch.modelId;
-  if(modelComboEl){
-    const inp = modelComboEl.querySelector(".combo-input");
-    if(inp) inp.value = modelLabel(modelById(batch.modelId));
-  }
-  const price = form.querySelector('[name="price"]');
-  if(price) price.value = batch.sellPrice || "";
-  const qty = form.querySelector('[name="qty"]');
-  if(qty) qty.value = 1;
-  updateSalePayUI(true);
+  /* Search pick / camera scan adds the exact unit to the sale list. */
+  return addSaleItem(batch);
 }
 function saleImeiCombo(modelId, selectedBatchId){
   return comboBox({ name:"saleBatchId", options:saleImeiOptions(modelId),
@@ -983,7 +1048,9 @@ function salesHistoryHtml(){
   return h + '<div class="card">'+list.map(m => {
     const c = personById(m.customerId);
     return '<div class="row-item"><div class="avatar">'+icon("cart")+'</div><div class="grow"><div class="t">'+
-      esc(m.label)+'</div><div class="s">'+esc(m.date)+" · × "+m.qty+" · "+money(m.price)+" / "+esc(t("pcs"))+
+      esc(m.label)+'</div><div class="s">'+esc(m.date)+" · × "+m.qty+
+      (m.items && m.items.length > 1 ? " · "+money(m.total)
+                                     : " · "+money(m.price)+" / "+esc(t("pcs")))+
       (!isStaff() && c ? " · "+esc(c.name)+(c.phone ? " · "+esc(c.phone) : "") : "")+"</div>"+
       ((m.imeis && m.imeis.length)
         ? '<div class="s">'+icon("barcode")+" IMEI: "+esc(m.imeis.join(", "))+"</div>" : "")+
@@ -996,41 +1063,149 @@ function salesHistoryHtml(){
       "</div></div>";
   }).join("")+"</div>";
 }
-/* Sell-section memo verification: scan the memo barcode (separate from
-   IMEI scan) or type the Unique ID — authentic opens the memo, fake
-   gets a red FAKE popup. */
-function memoVerifyHtml(){
-  return '<h3 class="section-title" style="margin-top:2px">'+icon("barcode")+esc(t("verifyMemo"))+"</h3>"+
-  '<form data-form="memo-verify" class="card" style="padding:16px" novalidate>'+
-    '<button type="button" class="btn" data-action="scan-memo-barcode">'+icon("camera")+esc(t("scanMemo"))+"</button>"+
-    '<div class="imei-row" style="margin-top:12px">'+
-      '<input name="memoCode" id="memo-verify-input" placeholder="'+esc(t("memoIdPh"))+
-        '" autocomplete="off" style="text-transform:uppercase">'+
-      '<button type="submit" class="btn small secondary" style="flex:none;min-height:50px">'+
-        icon("check")+esc(t("verifyMemo"))+"</button></div>"+
-  "</form>";
+/* ---- Sell tools: two compact ONE-LINE rows at the top of Sell ----
+   Row 1: Check authenticity — small label + Unique ID input with the
+   scan icon inside its right end + a small verify (✓) button; totally
+   one line. Scan/type: authentic opens the memo, fake = red popup.
+   Row 2: Search sale — small label + input (IMEI / memo no / customer
+   name-mobile) with scan icon inside; results list right below, so a
+   sale is findable even among 1000s of sales. */
+const SALE_SEARCH_LIMIT = 50;
+function saleSearchMatches(q){
+  const query = String(q || "").trim().toLowerCase();
+  if(!query) return { total:0, items:[] };
+  const digits = query.replace(/\D/g, "");
+  const normQ = normCode(query);
+  const staff = isStaff();
+  const scored = [];
+  (S.memos || []).forEach((m, idx) => {
+    let score = -1;
+    const imeis = (m.imeis || []).map(x => String(x).replace(/\D/g, ""));
+    if(digits.length >= 3 && imeis.length){
+      if(imeis.some(x => x === digits)) score = Math.max(score, 100);
+      else if(imeis.some(x => x.endsWith(digits))) score = Math.max(score, 90);
+      else if(imeis.some(x => x.includes(digits))) score = Math.max(score, 70);
+    }
+    if(normQ.length >= 3){
+      if(normCode(memoNumber(m)) === normQ) score = Math.max(score, 95);
+      else if(normCode(memoNumber(m)).includes(normQ)) score = Math.max(score, 65);
+      /* Unique ID search is owner-only (staff verify exact ID in row 1). */
+      if(!staff && normCode(memoUniqueId(m)).includes(normQ))
+        score = Math.max(score, 60);
+    }
+    if(String(m.label || "").toLowerCase().includes(query) ||
+       (m.items || []).some(x => String(x.label || "").toLowerCase().includes(query)))
+      score = Math.max(score, 40);
+    if(m.date && String(m.date).includes(query)) score = Math.max(score, 20);
+    if(!staff){
+      const c = memoCustomer(m);
+      if(String(c.name || "").toLowerCase().includes(query))
+        score = Math.max(score, 50);
+      if(digits.length >= 3 &&
+         String(c.phone || "").replace(/\D/g, "").includes(digits))
+        score = Math.max(score, 55);
+      if(c.address && String(c.address).toLowerCase().includes(query))
+        score = Math.max(score, 30);
+    }
+    if(score >= 0) scored.push({ m, score, idx });
+  });
+  /* Best match first, then newest first (memos are stored newest-first). */
+  scored.sort((a, b) => b.score - a.score || a.idx - b.idx);
+  return { total:scored.length,
+           items:scored.slice(0, SALE_SEARCH_LIMIT).map(x => x.m) };
+}
+function saleSearchResultsHtml(q){
+  if(!String(q || "").trim())
+    return '<p class="sale-search-hint">'+esc(t("saleSearchHint"))+"</p>";
+  const r = saleSearchMatches(q);
+  if(!r.total)
+    return '<p class="sale-search-empty">'+icon("search")+esc(t("saleSearchNoResult"))+"</p>";
+  const staff = isStaff();
+  const count = '<p class="sale-search-count">'+r.total+" "+esc(t("salesFound"))+
+    (r.total > r.items.length ? " · "+esc(t("showingFirst50")) : "")+"</p>";
+  return count + r.items.map(m => {
+    const c = memoCustomer(m);
+    const inner = '<span class="avatar">'+icon("cart")+'</span><span class="grow">'+
+      '<span class="t">'+esc(m.label)+'</span>'+
+      '<span class="s">'+esc(m.date || "")+" · "+esc(memoNumber(m))+
+        (!staff && c.name && c.name !== "—"
+          ? " · "+esc(c.name)+(c.phone && c.phone !== "—" ? " · "+esc(c.phone) : "")
+          : "")+"</span>"+
+      ((m.imeis && m.imeis.length)
+        ? '<span class="s">'+icon("barcode")+" IMEI: "+esc(m.imeis.join(", "))+"</span>" : "")+
+      '</span><span class="end"><span class="amt pos">'+money(m.total)+"</span>"+
+      (memoDue(m) > 0
+        ? '<span class="pill due-pill">'+esc(t("due"))+" "+money(memoDue(m))+"</span>" : "")+
+      "</span>";
+    /* Owner taps a result to open the memo; staff see the same limited
+       summary as Sales History (no customer, no memo details). */
+    return staff
+      ? '<div class="row-item sale-search-row">'+inner+"</div>"
+      : '<button type="button" class="row-item search-row sale-search-row" '+
+          'data-action="open-memo" data-id="'+m.id+'">'+inner+"</button>";
+  }).join("");
+}
+function applySaleSearch(value, openSingle){
+  saleSearchQ = String(value || "").trim();
+  const input = document.getElementById("sale-search-input");
+  if(input) input.value = saleSearchQ;
+  const host = document.getElementById("sale-search-results");
+  if(host) host.innerHTML = saleSearchResultsHtml(saleSearchQ);
+  const r = saleSearchMatches(saleSearchQ);
+  if(openSingle && !isStaff() && r.total === 1){
+    showMemo(r.items[0], personById(r.items[0].customerId));
+    return r;
+  }
+  return r;
+}
+function sellToolsHtml(){
+  const scanBtn = (action, label) =>
+    '<button type="button" class="sell-tool-scan" data-action="'+action+
+      '" aria-label="'+esc(label)+'" title="'+esc(label)+'">'+icon("barcode")+"</button>";
+  return '<div class="card sell-tools">'+
+    '<form data-form="memo-verify" class="sell-tool-row" novalidate>'+
+      '<span class="sell-tool-label">'+icon("barcode")+
+        "<span>"+esc(t("checkAuthenticity"))+"</span></span>"+
+      '<span class="sell-tool-field">'+
+        '<input name="memoCode" id="memo-verify-input" placeholder="'+
+          esc(t("memoIdPh"))+'" autocomplete="off" style="text-transform:uppercase">'+
+        scanBtn("scan-memo-barcode", t("scanMemo"))+
+      "</span>"+
+      '<button type="submit" class="sell-tool-go" aria-label="'+esc(t("verifyMemo"))+
+        '" title="'+esc(t("verifyMemo"))+'">'+icon("check")+"</button>"+
+    "</form>"+
+    '<form data-form="sale-search" class="sell-tool-row" novalidate>'+
+      '<span class="sell-tool-label">'+icon("search")+
+        "<span>"+esc(t("searchSale"))+"</span></span>"+
+      '<span class="sell-tool-field">'+
+        '<input name="saleSearch" id="sale-search-input" placeholder="'+
+          esc(t(isStaff() ? "saleSearchPhStaff" : "saleSearchPh"))+
+          '" autocomplete="off" value="'+esc(saleSearchQ)+'">'+
+        scanBtn("scan-sale-search", t("scanSaleSearch"))+
+      "</span>"+
+    "</form>"+
+    '<div id="sale-search-results">'+saleSearchResultsHtml(saleSearchQ)+"</div>"+
+  "</div>";
 }
 function viewSell(){
   const agg = stockAgg();
-  if(!agg.length) return memoVerifyHtml()+
+  if(!agg.length) return sellToolsHtml()+
     '<div class="empty">'+icon("cart")+"<br>"+esc(t("noStock"))+"</div>"+
     '<button class="btn" style="margin-top:16px" data-action="open-stockin">'+icon("box")+esc(t("stockIn"))+"</button>"+
     salesHistoryHtml();
-  const firstPrice = agg[0].sellPrice || "";
-  lastSaleAutoTotal = num(firstPrice);
-  return memoVerifyHtml()+
+  lastSaleAutoTotal = saleFormTotal();
+  return sellToolsHtml()+
   '<h3 class="section-title">'+icon("receipt")+esc(t("newSale"))+"</h3>"+
   '<form data-form="sale" class="card" style="padding:18px" novalidate>'+
     '<div class="field"><label>'+esc(t("saleImei"))+' *</label><div class="imei-row sale-imei-row">'+
       '<div id="sale-imei-wrap">'+saleImeiCombo(null, "")+"</div>"+
+      '<button type="button" class="add-imei-btn" data-action="add-sale-item" aria-label="'+
+        esc(t("addSaleItem"))+'" title="'+esc(t("addSaleItem"))+'">'+icon("plus")+"</button>"+
       '<button type="button" class="scan-btn" data-action="scan-sale-imei" aria-label="'+
         esc(t("scanImei"))+'" title="'+esc(t("scanImei"))+'">'+icon("camera")+"</button></div>"+
       '<p class="hint">'+esc(t("saleImeiHint"))+"</p></div>"+
-    field(t("selectStock"), modelCombo("modelId", agg[0].modelId, { withQty:true, onlyInStock:true, onPick:"sale-model" }))+
-    '<div class="field-row">'+
-      field(t("qty"), numIn("qty", "1", 1))+
-      field(t("sellPrice"), numIn("price", "0", firstPrice))+
-    "</div>"+
+    '<div class="field"><label>'+esc(t("saleItems"))+'</label>'+
+      '<div id="sale-items">'+saleItemsHtml()+"</div></div>"+
     '<div class="field"><label>'+esc(t("customerPhone"))+' *</label><div class="supplier-combo customer-combo">'+
       '<input name="phone" class="supplier-input customer-input" type="tel" placeholder="'+
         esc(t("customerSearchPh"))+'" autocomplete="off">'+
@@ -1043,7 +1218,7 @@ function viewSell(){
     field(t("customerAddr"), textIn("caddr", t("address")))+
     '<p class="hint" style="margin:-6px 0 12px">'+esc(t("customerNewHint"))+"</p>"+
     '<div class="field"><label>'+esc(t("salePayment"))+"</label>"+
-      '<div id="sale-pay-rows">'+salePaymentRow("cash", firstPrice)+"</div>"+
+      '<div id="sale-pay-rows">'+salePaymentRow("cash", saleFormTotal() || "")+"</div>"+
       '<button type="button" class="btn small secondary" data-action="add-sale-payment-row" style="margin-top:9px">'+
         icon("plus")+esc(t("addSalePayment"))+"</button>"+
       '<p class="hint" id="sale-pay-remaining"></p></div>'+
@@ -1218,31 +1393,63 @@ function memoPayments(memo){
     return [{ source:memo.source, amount:memoPaid(memo) }];
   return [];
 }
+/* Memo line items: multi-mobile memos store items[]; older memos derive
+   one row per IMEI (or a single qty row) from their legacy fields. */
+function memoItems(memo){
+  if(memo && Array.isArray(memo.items) && memo.items.length)
+    return memo.items.map(x => ({ label:x.label || memo.label || "—",
+      imei:x.imei || "", price:num(x.price), qty:1 }));
+  if(memo && memo.imeis && memo.imeis.length)
+    return memo.imeis.map(imei => ({ label:memo.label || "—", imei,
+      price:num(memo.price), qty:1 }));
+  return [{ label:(memo && memo.label) || "—", imei:"",
+            price:num(memo && memo.price), qty:(memo && memo.qty) || 1 }];
+}
 function a4MemoHtml(memo, customer){
   const c = memoCustomer(memo, customer);
   const no = memoNumber(memo);
   const due = memoDue(memo), paid = memoPaid(memo);
   const pays = memoPayments(memo);
-  const imeis = (memo.imeis && memo.imeis.length) ? memo.imeis.join(", ") : "—";
+  const items = memoItems(memo);
   const brand = '<div class="a4-brand"><img class="a4-logo" src="'+LOGO+'" alt="MasterKhata logo" />' +
     '<div><div class="a4-name">MASTER<span>KHATA</span></div>' +
     '<div class="a4-tagline">INVENTORY • ACCOUNTS</div></div></div>';
+  /* Light diagonal watermark (logo + name) behind BOTH sections —
+     print-visible but very subtle; content/barcode stay readable. */
+  const watermark = '<div class="a4-watermark" aria-hidden="true">'+
+    '<img src="'+LOGO+'" alt="" /><span>MASTERKHATA</span></div>';
   const payRows = pays.length
     ? pays.map(pp => '<div class="a4-row"><span>'+esc(t("paidVia"))+" · "+esc(sourceLabel(pp.source))+
         '</span><b>'+money(pp.amount)+"</b></div>").join("")
     : '<div class="a4-row"><span>'+esc(t("paidVia"))+'</span><b>—</b></div>';
   const dueRow = due > 0
     ? '<div class="a4-row a4-due"><span>'+esc(t("due"))+'</span><b>'+money(due)+"</b></div>" : "";
-  /* Meta row shared by both sections: memo no | Unique-ID barcode | date.
-     Barcode sits inside the existing meta row height (compact), so the
-     one-page A4 fit is preserved. */
+  const payBox = cls => '<div class="a4-pay '+cls+'"><div class="a4-box-title">'+
+      esc(t("paymentDetails"))+'</div><div class="a4-pay-rows">' + payRows +
+      '<div class="a4-row"><span>'+esc(t("paidAmount"))+'</span><b>'+money(paid)+"</b></div>" +
+      dueRow + "</div>" +
+      '<div class="a4-row a4-grand"><span>'+esc(t("total"))+'</span><b>'+money(memo.total)+"</b></div></div>";
+  /* Meta row shared by both sections: memo no | Unique-ID barcode | date. */
   const meta = '<div class="a4-meta"><span><b>'+esc(t("memoNo"))+":</b> "+esc(no)+"</span>" +
     memoBarcodeHtml(memo) +
     "<span><b>"+esc(t("date"))+":</b> "+esc(memo.date || "—")+
     (memo.time ? " &nbsp;<b>"+esc(t("time"))+":</b> "+esc(memo.time) : "")+"</span></div>";
+  /* Customer: compact product rows — 10 mobiles fit the 2/3 section. */
+  const itemRows = items.map((x, i) =>
+    '<tr><td><b>'+(items.length > 1 ? (i + 1)+". " : "")+esc(x.label)+"</b>"+
+      (x.imei ? '<span class="a4-imei">IMEI: '+esc(x.imei)+"</span>" : "")+"</td>"+
+    "<td>"+esc(x.qty)+"</td><td>"+money(x.price)+"</td>"+
+    "<td><b>"+money(x.price * x.qty)+"</b></td></tr>").join("");
+  /* Shop: compact one-line items — 10 mobiles fit the 1/3 section. */
+  const shopItems = items.map((x, i) =>
+    '<div class="a4-shop-item"><span>'+(items.length > 1 ? (i + 1)+". " : "")+
+      "<b>"+esc(x.label)+"</b>"+
+      (x.imei ? ' <i>IMEI: '+esc(x.imei)+"</i>" : "")+
+      (x.qty > 1 ? " × "+esc(x.qty) : "")+"</span>"+
+    "<b>"+money(x.price * x.qty)+"</b></div>").join("");
   return '<div class="a4-wrap"><div class="a4-page" id="a4-memo">' +
     /* ---------- Customer section: top 2/3 ---------- */
-    '<section class="a4-section a4-customer">' +
+    '<section class="a4-section a4-customer">' + watermark +
       '<div class="a4-head">'+brand+
         '<div class="a4-copy-badge">'+esc(t("customerCopy"))+"</div></div>" +
       meta +
@@ -1254,39 +1461,27 @@ function a4MemoHtml(memo, customer){
         "</div></div>" +
       '<table class="a4-table"><thead><tr><th>'+esc(t("product"))+"</th><th>"+esc(t("qty"))+
         "</th><th>"+esc(t("unitPrice"))+"</th><th>"+esc(t("total"))+"</th></tr></thead>" +
-        "<tbody><tr><td><b>"+esc(memo.label)+'</b><div class="a4-imei">IMEI: '+esc(imeis)+"</div></td>" +
-        "<td>"+esc(memo.qty)+"</td><td>"+money(memo.price)+"</td><td><b>"+money(memo.total)+"</b></td></tr></tbody></table>" +
-      '<div class="a4-pay"><div class="a4-box-title">'+esc(t("paymentDetails"))+"</div>" +
-        payRows +
-        '<div class="a4-row"><span>'+esc(t("paidAmount"))+'</span><b>'+money(paid)+"</b></div>" +
-        dueRow +
-        '<div class="a4-row a4-grand"><span>'+esc(t("total"))+'</span><b>'+money(memo.total)+"</b></div>" +
-      "</div>" +
+        "<tbody>"+itemRows+"</tbody></table>" +
+      payBox("") +
       '<div class="a4-foot"><div class="a4-thanks">'+esc(t("thankYou"))+"</div>" +
         '<div class="a4-signs"><div><i></i><span>'+esc(t("signatureCustomer"))+"</span></div>" +
         "<div><i></i><span>"+esc(t("signatureShop"))+"</span></div></div></div>" +
       '<div class="a4-cut">'+icon("scissors")+"<span>"+esc(t("cutHere"))+"</span></div>" +
     "</section>" +
     /* ---------- Shop section: bottom 1/3, full details, NO signatures ---------- */
-    '<section class="a4-section a4-shop">' +
+    '<section class="a4-section a4-shop">' + watermark +
       '<div class="a4-head a4-head-sm">'+brand+
         '<div class="a4-copy-badge shop">'+esc(t("shopCopy"))+"</div></div>" +
       meta +
-      /* Details left + payment right so the full A-to-Z fits the 1/3 height */
-      '<div class="a4-shop-body"><div class="a4-grid a4-grid-shop">' +
+      /* Compact A-to-Z in 1/3: customer strip, 2-column item lines
+         (10 mobiles = 5 rows), payment strip below. */
+      '<div class="a4-grid a4-grid-shop">' +
         "<div><span>"+esc(t("name"))+"</span><b>"+esc(c.name)+"</b></div>" +
         "<div><span>"+esc(t("phone"))+"</span><b>"+esc(c.phone)+"</b></div>" +
         (c.address ? "<div><span>"+esc(t("address"))+"</span><b>"+esc(c.address)+"</b></div>" : "") +
-        "<div><span>"+esc(t("product"))+"</span><b>"+esc(memo.label)+"</b></div>" +
-        "<div><span>IMEI</span><b>"+esc(imeis)+"</b></div>" +
-        "<div><span>"+esc(t("qty"))+"</span><b>"+esc(memo.qty)+"</b> &nbsp;<span>"+esc(t("unitPrice"))+"</span><b>"+money(memo.price)+"</b></div>" +
       "</div>" +
-      '<div class="a4-pay a4-pay-shop"><div class="a4-box-title">'+esc(t("paymentDetails"))+"</div>" +
-        payRows +
-        '<div class="a4-row"><span>'+esc(t("paidAmount"))+'</span><b>'+money(paid)+"</b></div>" +
-        dueRow +
-        '<div class="a4-row a4-grand"><span>'+esc(t("total"))+'</span><b>'+money(memo.total)+"</b></div>" +
-      "</div></div>" +
+      '<div class="a4-shop-items">'+shopItems+"</div>" +
+      payBox("a4-pay-shop") +
     "</section>" +
   "</div></div>";
 }
@@ -1355,7 +1550,10 @@ function personReportSheet(p){
       ? '<div class="card">'+sales.map(m =>
           '<div class="row-item"><div class="avatar">'+icon("phone")+'</div><div class="grow"><div class="t">'+esc(m.label)+
           '</div><div class="s">'+esc(m.date)+" · × "+m.qty+" · "+money(m.price)+" / "+esc(t("pcs"))+
-          ((m.imeis && m.imeis.length) ? '<div class="s">'+icon("barcode")+" IMEI: "+esc(m.imeis.join(", "))+"</div>" : "")+
+          ((m.items && m.items.length > 1)
+            ? m.items.map((x,i) => '<div class="s">'+(i+1)+". "+esc(x.label)+
+                (x.imei ? " · IMEI: "+esc(x.imei) : "")+" · "+money(x.price)+"</div>").join("")
+            : ((m.imeis && m.imeis.length) ? '<div class="s">'+icon("barcode")+" IMEI: "+esc(m.imeis.join(", "))+"</div>" : ""))+
           '</div><div class="s">'+esc(t("paidVia"))+": "+esc(paymentsLabel(m.payments, m.source))+
           (memoDue(m) > 0 ? ' · <span class="due-text">'+esc(t("due"))+": "+money(memoDue(m))+"</span>" : "")+
           '</div></div><div class="amt pos">'+money(m.total)+"</div></div>").join("")+"</div>"+
@@ -2197,7 +2395,7 @@ function openDeleteStockSheet(b){
    scanned (chip in the stock-in list / selected unit in Sell), then taps
    the camera again to scan the next IMEI. No continuous scanning. */
 let scanStream = null, scanTimer = null, scanHandled = true;
-let scanPurpose = "imei";   // "imei" | "memo" (verify) | "quick" (Quick Access search)
+let scanPurpose = "imei";   // "imei" | "memo" (verify) | "quick" | "sale-search"
 let scanTrack = null, scanZoomValue = 1, scanFocusTimer = null;
 let scanLoopToken = 0, scanFocusSweep = 0;
 function stopScanner(){
@@ -2395,6 +2593,16 @@ function handleScannedValue(rawValue){
      open that memo as authentic — never treat it as an IMEI. Owner only
      (memos carry customer/payment details). */
   const purpose = scanPurpose; scanPurpose = "imei";
+  if(purpose === "sale-search"){
+    /* Search sale scan: fill the Search sale box with the scanned IMEI
+       (or memo code) and show matching sales; a single owner match
+       opens its memo right away. */
+    stopScanner();
+    const r = applySaleSearch(value, true);
+    if(r.total){ buzz(90); toast(r.total + " " + t("salesFound")); }
+    else { buzz([40,60,40]); toast(t("saleSearchNoResult")); }
+    return true;
+  }
   const memoHit = memoByCode(value);
   if(memoHit){
     stopScanner();
@@ -2439,13 +2647,15 @@ function handleScannedValue(rawValue){
     return true;
   }
   if(document.querySelector('form[data-form="sale"]')){
-    // Sell: scanned IMEI selects exactly that stock unit, then exit.
+    // Sell: scanned IMEI adds exactly that unit to the sale list, then
+    // exit — scan again to add the next mobile (multi-mobile sale).
     const batch = saleUnits(null).find(b => b.imei === value);
     stopScanner();
     if(batch){
-      buzz(90);
-      selectSaleUnit(batch);
-      toast(t("imeiScanned") + ": " + value);
+      if(selectSaleUnit(batch)){
+        buzz(90);
+        toast(t("imeiScanned") + ": " + value + " (" + saleItems.length + ")");
+      }
     } else {
       buzz([40,60,40]);
       toast(t("imeiNotInStock") + ": " + value);
@@ -2478,13 +2688,16 @@ function handleScannedValue(rawValue){
   return true;
 }
 async function openImeiScanner(purpose){
-  scanPurpose = purpose === "memo" || purpose === "quick" ? purpose : "imei";
+  scanPurpose = purpose === "memo" || purpose === "quick" ||
+                purpose === "sale-search" ? purpose : "imei";
   const input = scanPurpose === "memo"
     ? document.getElementById("memo-verify-input")
     : scanPurpose === "quick"
       ? document.getElementById("global-search")
-      : document.getElementById("imei-input") ||
-        document.querySelector(".sale-imei-input");
+      : scanPurpose === "sale-search"
+        ? document.getElementById("sale-search-input")
+        : document.getElementById("imei-input") ||
+          document.querySelector(".sale-imei-input");
   if(!("BarcodeDetector" in window) || !(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)){
     toast(t("scanUnsupported")); if(input) input.focus(); return;
   }
@@ -2494,7 +2707,8 @@ async function openImeiScanner(purpose){
   ov.id = "scanner-overlay"; ov.className = "scanner-overlay";
   const multi = !!document.querySelector('form[data-form="stockin"]');
   ov.innerHTML = '<div class="scanner-box"><h2>'+icon("barcode")+
-    esc(t(scanPurpose === "memo" ? "scanMemo" : "scanTitle"))+"</h2>"+
+    esc(t(scanPurpose === "memo" ? "scanMemo"
+          : scanPurpose === "sale-search" ? "searchSale" : "scanTitle"))+"</h2>"+
     '<p class="sub">'+esc(t("scanAim"))+(scanPurpose === "memo" ? "" : " "+esc(t("scanOneHint")))+'</p><div class="scanner-frame" id="scanner-frame"><video id="scanner-video" playsinline muted></video>'+
     '<div class="scan-window" id="scan-window"><span class="sw-corner tl"></span><span class="sw-corner tr"></span><span class="sw-corner bl"></span><span class="sw-corner br"></span><div class="scan-line"></div></div>'+
     '<span class="scanner-zoom-badge" id="scanner-zoom-badge">'+SCAN_ZOOM+'×</span></div>'+
@@ -2737,6 +2951,9 @@ function handleForm(form){
   if(kind === "memo-verify"){
     verifyMemoCode(get("memoCode"));   // manual Unique ID fallback
   }
+  else if(kind === "sale-search"){
+    applySaleSearch(get("saleSearch"), true);   // Enter: single match opens
+  }
   else if(kind === "model"){
     if(!get("name")) return toast(t("required"));
     const fields = { brand:get("brand"), name:get("name"), ram:get("ram"),
@@ -2846,50 +3063,56 @@ function handleForm(form){
     completeEditStock(payload);
   }
   else if(kind === "sale"){
-    const price = num(get("price"));
     const phone = get("phone");
-    if(price <= 0 || !phone) return toast(t("required"));
-    // Exact IMEI unit: picked from search list, scanned, or typed
-    // (full IMEI or a unique last-4/5-digit match).
-    let batch = get("saleBatchId")
-      ? S.stock.find(b => b.id === get("saleBatchId") && b.qty > 0) : null;
-    if(!batch){
-      const typedEl = form.querySelector ? form.querySelector(".sale-imei-input") : null;
-      const typed = typedEl ? typedEl.value.trim() : "";
-      if(typed){
-        const found = findSaleUnitByImei(typed, get("modelId") || null) ||
-                      findSaleUnitByImei(typed, null);
-        if(found === "many") return toast(t("imeiManyMatch"));
-        if(found) batch = found;
-        else return toast(t("imeiNotInStock")+": "+typed);
+    if(!phone) return toast(t("required"));
+    /* Mobiles in this sale: the added list (1..10+). If the list is
+       empty but an IMEI was typed/picked without adding, that single
+       unit is used — single sale stays simple. */
+    let items = saleItems.slice();
+    if(!items.length){
+      let batch = get("saleBatchId")
+        ? S.stock.find(b => b.id === get("saleBatchId") && b.qty > 0) : null;
+      if(!batch){
+        const typedEl = form.querySelector ? form.querySelector(".sale-imei-input") : null;
+        const typed = typedEl ? typedEl.value.trim() : "";
+        if(typed){
+          const found = findSaleUnitByImei(typed, null);
+          if(found === "many") return toast(t("imeiManyMatch"));
+          if(found) batch = found;
+          else return toast(t("imeiNotInStock")+": "+typed);
+        }
       }
+      if(batch) items = [{ batchId:batch.id, price:batch.sellPrice || 0 }];
     }
-    const modelId = batch ? batch.modelId : get("modelId");
-    const model = modelById(modelId);
-    if(!model) return toast(t("required"));
-    const qty = batch ? 1 : Math.max(1, Math.round(num(get("qty"))));
-    if(!batch && saleUnits(modelId).length){
-      // IMEI-tracked stock: the exact unit must be selected first.
+    if(!items.length){
       toast(t("saleImeiRequired"));
       const inp = form.querySelector ? form.querySelector(".sale-imei-input") : null;
       if(inp) inp.focus();
       return;
     }
-    const available = stockAgg().find(x => x.modelId === modelId);
-    if(!available || available.qty < qty) return toast(t("notEnough"));
+    /* Validate every unit is still in stock (count per batch) + priced. */
+    const perBatch = {};
+    for(const x of items){
+      const b = S.stock.find(s2 => s2.id === x.batchId);
+      if(!b || b.qty <= 0) return toast(t("notEnough"));
+      perBatch[x.batchId] = (perBatch[x.batchId] || 0) + 1;
+      if(perBatch[x.batchId] > b.qty) return toast(t("notEnough"));
+      if(num(x.price) <= 0) return toast(t("required"));
+    }
     // Customer: existing by picked id / exact mobile, else new on completion.
     const existingCustomer = (get("customerId") && personById(get("customerId"))) ||
       customerByPhone(phone);
     if(!existingCustomer && !get("cname")) return toast(t("customerNameRequired"));
-    // Multi-way payment: cash/bank rows, remaining may become due (asked).
+    // Multi-way payment on the TOTAL of all mobiles; remainder may be due.
     const payments = readSalePayments(form);
     const badRow = payments.find(x => (x.amount > 0 && !x.source) ||
       (x.source && x.source !== "cash" && !bankById(x.source)));
     if(badRow) return toast(t("selectPaySource"));
-    const total = qty * price;
+    const total = saleItemsTotal(items);
     const calc = computeSalePayment(total, payments);
     if(calc.over > 0.009) return toast(t("overpaid")+": "+money(calc.over));
-    const payload = { modelId, batchId:batch ? batch.id : "", qty, price, total,
+    const payload = { items:items.map(x => ({ batchId:x.batchId, price:num(x.price) })),
+      qty:items.length, total,
       phone, cname:get("cname"), caddr:get("caddr"),
       customerId:existingCustomer ? existingCustomer.id : "",
       payments:calc.payments, paid:calc.paid, due:calc.due };
@@ -2986,20 +3209,43 @@ function handleForm(form){
    the memo/customer, never counted as received income. */
 let pendingSale = null;
 function completeSale(pl){
-  const model = modelById(pl.modelId);
-  if(!model) return;
-  let left = pl.qty, cost = 0;
-  const soldUnits = [];
-  const batches = pl.batchId
-    ? S.stock.filter(b => b.id === pl.batchId && b.qty > 0)
-    : S.stock.filter(b => b.modelId === pl.modelId && b.qty > 0).reverse();
-  for(const b of batches){
-    if(left <= 0) break;
-    const take = Math.min(b.qty, left);
-    b.qty -= take; left -= take; cost += take * (b.buyPrice || 0);
-    if(b.imei) for(let i = 0; i < take; i++) soldUnits.push(b.imei);
+  /* Items: multi-mobile payload, or legacy single {modelId,batchId,qty,price}. */
+  let items = Array.isArray(pl.items) && pl.items.length ? pl.items.slice() : null;
+  if(!items){
+    const batches = pl.batchId
+      ? S.stock.filter(b => b.id === pl.batchId && b.qty > 0)
+      : S.stock.filter(b => b.modelId === pl.modelId && b.qty > 0).reverse();
+    items = [];
+    let left = pl.qty || 1;
+    for(const b of batches){
+      while(left > 0 && items.filter(x => x.batchId === b.id).length < b.qty){
+        items.push({ batchId:b.id, price:pl.price }); left--;
+      }
+      if(!left) break;
+    }
+    if(left > 0) return toast(t("notEnough"));
   }
-  if(left > 0) return toast(t("notEnough"));
+  /* Validate ALL units before mutating anything. */
+  const perBatch = {};
+  for(const x of items){
+    const b = S.stock.find(s2 => s2.id === x.batchId);
+    if(!b || b.qty <= 0) return toast(t("notEnough"));
+    perBatch[x.batchId] = (perBatch[x.batchId] || 0) + 1;
+    if(perBatch[x.batchId] > b.qty) return toast(t("notEnough"));
+  }
+  let cost = 0;
+  const soldItems = items.map(x => {
+    const b = S.stock.find(s2 => s2.id === x.batchId);
+    cost += b.buyPrice || 0;
+    return { batchId:b.id, modelId:b.modelId,
+             label:modelLabel(modelById(b.modelId)),
+             imei:b.imei || "", price:num(x.price) };
+  });
+  Object.keys(perBatch).forEach(id => {
+    const b = S.stock.find(s2 => s2.id === id);
+    if(b) b.qty -= perBatch[id];   // every sold unit leaves stock
+  });
+  const soldUnits = soldItems.map(x => x.imei).filter(Boolean);
   let customer = (pl.customerId && personById(pl.customerId)) || customerByPhone(pl.phone);
   if(!customer){
     customer = { id:uid(), name:pl.cname, phone:pl.phone, address:pl.caddr,
@@ -3016,23 +3262,37 @@ function completeSale(pl){
     : pl.payments.length === 1 ? pl.payments[0].source : "split";
   const now = new Date();
   const memoNo = nextMemoNumber();
+  const total = pl.total != null ? pl.total : saleItemsTotal(items);
+  const label = soldItems.length === 1 ? soldItems[0].label
+    : soldItems[0].label + " +" + (soldItems.length - 1) + " " + t("moreItems") +
+      " (" + soldItems.length + " " + t("pcs") + ")";
   const memo = { id:uid(), memoNo, uniqueId:newMemoUniqueId(memoNo), date:today(),
     time:String(now.getHours()).padStart(2,"0")+":"+String(now.getMinutes()).padStart(2,"0"),
     customerId:customer.id, customerName:customer.name || "", customerPhone:customer.phone || "",
-    customerAddress:customer.address || "", modelId:pl.modelId,
-    label:modelLabel(model), qty:pl.qty, price:pl.price, total:pl.total, cost,
+    customerAddress:customer.address || "",
+    modelId:soldItems.length === 1 ? soldItems[0].modelId : "",
+    label, qty:soldItems.length,
+    price:soldItems.length === 1 ? soldItems[0].price
+          : Math.round(total / soldItems.length * 100) / 100,
+    total, cost, items:soldItems,
     source, payments:pl.payments, paid:pl.paid, due:pl.due,
     imeis:soldUnits.slice() };
   S.memos.unshift(memo);
   if(!Array.isArray(S.soldImeis)) S.soldImeis = [];
-  soldUnits.forEach(imei => S.soldImeis.push({
-    imei, modelId:pl.modelId, label:modelLabel(model), customerId:customer.id,
-    customerName:customer.name || "", date:today(), price:pl.price, memoId:memo.id
-  }));
-  addTxn("sale", pl.paid, modelLabel(model),
-    { personId:customer.id, modelId:pl.modelId, qty:pl.qty, source,
-      payments:pl.payments, due:pl.due, total:pl.total, imeis:soldUnits.slice() });
+  soldItems.forEach(x => {
+    if(!x.imei) return;
+    S.soldImeis.push({ imei:x.imei, modelId:x.modelId, label:x.label,
+      customerId:customer.id, customerName:customer.name || "",
+      date:today(), price:x.price, memoId:memo.id });
+  });
+  addTxn("sale", pl.paid, label,
+    { personId:customer.id,
+      modelId:soldItems.length === 1 ? soldItems[0].modelId : "",
+      qty:soldItems.length, source,
+      payments:pl.payments, due:pl.due, total, imeis:soldUnits.slice(),
+      items:soldItems });
   pendingSale = null;
+  saleItems = [];   // sale done — list cleared for the next sale
   save(); render(); showMemo(memo, customer);
   toast(pl.due > 0 ? t("saleDone")+" · "+t("due")+": "+money(pl.due) : t("saleDone"));
 }
@@ -3250,9 +3510,29 @@ document.addEventListener("click", e => {
   else if(a === "supplier-due-no") cancelSupplierDue();
   else if(a === "due-yes") confirmDueSale();
   else if(a === "due-no") cancelDueSale();
+  else if(a === "add-sale-item"){
+    const form = document.querySelector('form[data-form="sale"]');
+    const hidden = form && form.querySelector('[name="saleBatchId"]');
+    let batch = hidden && hidden.value
+      ? S.stock.find(b => b.id === hidden.value && b.qty > 0) : null;
+    if(!batch){
+      const typedEl = form && form.querySelector(".sale-imei-input");
+      const typed = typedEl ? typedEl.value.trim() : "";
+      if(typed){
+        const found = findSaleUnitByImei(typed, null);
+        if(found === "many") toast(t("imeiManyMatch"));
+        else if(found) batch = found;
+        else toast(t("imeiNotInStock")+": "+typed);
+      } else if(typedEl) typedEl.focus();
+    }
+    if(batch && addSaleItem(batch))
+      toast(t("imeiAdded") + " (" + saleItems.length + ")");
+  }
+  else if(a === "remove-sale-item") removeSaleItem(Number(id));
   else if(a === "scan-sale-imei") openImeiScanner();
   else if(a === "scan-imei") openImeiScanner();
   else if(a === "scan-memo-barcode") openImeiScanner("memo");
+  else if(a === "scan-sale-search") openImeiScanner("sale-search");
   else if(a === "scan-quick-search"){
     /* Scan button inside the Quick Access search box (home + search
        sheet): from home, open the search sheet first so the scanned
@@ -3272,6 +3552,11 @@ document.addEventListener("click", e => {
   else if(a === "exit-staff"){ S.role = "owner"; S.currentStaff = null; save(); view = "home"; render(); }
 });
 document.addEventListener("input", e => {
+  if(e.target.id === "sale-search-input"){
+    saleSearchQ = e.target.value;
+    const host = document.getElementById("sale-search-results");
+    if(host) host.innerHTML = saleSearchResultsHtml(saleSearchQ);
+  }
   if(e.target.id === "global-search"){
     const host = document.getElementById("global-results");
     if(host) host.innerHTML = globalSearchHtml(e.target.value);
@@ -3320,10 +3605,16 @@ document.addEventListener("input", e => {
       } else list.hidden = true;
     }
   }
+  if(e.target.classList && e.target.classList.contains("sale-item-price")){
+    const idx = Number(e.target.dataset.index);
+    if(saleItems[idx]) saleItems[idx].price = num(e.target.value);
+    const totalEl = document.querySelector(".sale-items-total b");
+    if(totalEl) totalEl.textContent = t("saleTotal") + ": " + money(saleItemsTotal());
+    updateSalePayUI(true);
+  }
   if(e.target.closest && e.target.closest('form[data-form="sale"]') &&
-     (e.target.classList.contains("sale-pay-amount") ||
-      e.target.name === "price" || e.target.name === "qty"))
-    updateSalePayUI(e.target.name === "price" || e.target.name === "qty");
+     e.target.classList.contains("sale-pay-amount"))
+    updateSalePayUI(false);
   if(e.target.name === "imei") updateRebuyAlert();
   if(e.target.closest && (e.target.closest(".stock-pay-row") ||
      e.target.name === "qty" || e.target.name === "buyPrice" || e.target.name === "imei"))
