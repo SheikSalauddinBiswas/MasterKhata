@@ -1098,21 +1098,21 @@ function a4MemoHtml(memo, customer){
       '<div class="a4-meta"><span><b>'+esc(t("memoNo"))+":</b> "+esc(no)+"</span>" +
         "<span><b>"+esc(t("date"))+":</b> "+esc(memo.date || "—")+
         (memo.time ? " &nbsp;<b>"+esc(t("time"))+":</b> "+esc(memo.time) : "")+"</span></div>" +
-      '<div class="a4-grid a4-grid-shop">' +
+      /* Details left + payment right so the full A-to-Z fits the 1/3 height */
+      '<div class="a4-shop-body"><div class="a4-grid a4-grid-shop">' +
         "<div><span>"+esc(t("name"))+"</span><b>"+esc(c.name)+"</b></div>" +
         "<div><span>"+esc(t("phone"))+"</span><b>"+esc(c.phone)+"</b></div>" +
-        (c.address ? '<div class="a4-wide"><span>'+esc(t("address"))+"</span><b>"+esc(c.address)+"</b></div>" : "") +
-        '<div class="a4-wide"><span>'+esc(t("product"))+"</span><b>"+esc(memo.label)+"</b></div>" +
-        '<div class="a4-wide"><span>IMEI</span><b>'+esc(imeis)+"</b></div>" +
-        "<div><span>"+esc(t("qty"))+"</span><b>"+esc(memo.qty)+"</b></div>" +
-        "<div><span>"+esc(t("unitPrice"))+"</span><b>"+money(memo.price)+"</b></div>" +
+        (c.address ? "<div><span>"+esc(t("address"))+"</span><b>"+esc(c.address)+"</b></div>" : "") +
+        "<div><span>"+esc(t("product"))+"</span><b>"+esc(memo.label)+"</b></div>" +
+        "<div><span>IMEI</span><b>"+esc(imeis)+"</b></div>" +
+        "<div><span>"+esc(t("qty"))+"</span><b>"+esc(memo.qty)+"</b> &nbsp;<span>"+esc(t("unitPrice"))+"</span><b>"+money(memo.price)+"</b></div>" +
       "</div>" +
-      '<div class="a4-pay a4-pay-shop">' +
+      '<div class="a4-pay a4-pay-shop"><div class="a4-box-title">'+esc(t("paymentDetails"))+"</div>" +
         payRows +
         '<div class="a4-row"><span>'+esc(t("paidAmount"))+'</span><b>'+money(paid)+"</b></div>" +
         dueRow +
         '<div class="a4-row a4-grand"><span>'+esc(t("total"))+'</span><b>'+money(memo.total)+"</b></div>" +
-      "</div>" +
+      "</div></div>" +
     "</section>" +
   "</div></div>";
 }
