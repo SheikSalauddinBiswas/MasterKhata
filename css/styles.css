@@ -571,3 +571,15 @@ html[data-theme="dark"] .rebuy-alert{color:#fcd34d}
   border:1.5px solid rgba(124,58,237,.5);font-weight:800;font-size:15px;cursor:pointer;
 }
 .rebuy-check input{width:24px;height:24px;accent-color:#7c3aed;flex:none;margin:0}
+
+/* ---------- Sell: IMEI select, multi-payment, due ---------- */
+.sale-imei-row{display:flex;gap:10px;align-items:stretch}
+.sale-imei-row #sale-imei-wrap{flex:1;min-width:0}
+.sale-imei-row .combo{width:100%}
+.hint.due-red{color:#dc2626;font-weight:800;font-size:14px}
+html[data-theme="dark"] .hint.due-red{color:#f87171}
+.due-text{color:#dc2626!important;font-weight:800}
+html[data-theme="dark"] .due-text{color:#f87171!important}
+.pill.due-pill{background:rgba(220,38,38,.14);color:#dc2626}
+html[data-theme="dark"] .pill.due-pill{color:#f87171}
+.sale-pay-row .combo{flex:1.2 1 0;min-width:0}

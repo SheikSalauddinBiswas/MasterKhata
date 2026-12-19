@@ -145,7 +145,19 @@ const T = {
     rebuy:'Re-buy (আবার কেনা)', rebuyTag:'Re-buy',
     imeiSold:'এই IMEI আগেই sell হয়ে গেছে', imeiSoldHint:'এই মোবাইলটা আবার কিনতে চাইলে Re-buy-তে tick দিয়ে তারপর স্টকে যোগ করুন।',
     rebuyRequired:'এই IMEI আগেই sell হয়ে গেছে—আবার স্টকে তুলতে Re-buy-তে tick দিন',
-    salesHistory:'বিক্রির হিস্ট্রি (Sold)', noSales:'এখনো কোনো বিক্রি হয়নি।', soldOn:'Sell হয়েছে'
+    salesHistory:'বিক্রির হিস্ট্রি (Sold)', noSales:'এখনো কোনো বিক্রি হয়নি।', soldOn:'Sell হয়েছে',
+    saleImei:'কোন IMEI-র মোবাইলটা sell হচ্ছে', saleImeiPh:'IMEI লিখুন / শেষ ৪-৫ digit দিয়ে সার্চ করুন…',
+    saleImeiHint:'IMEI সার্চ করে select করুন অথবা ক্যামেরা দিয়ে স্ক্যান করুন—ঠিক ওই মোবাইলটাই stock থেকে sell হবে।',
+    saleImeiRequired:'কোন IMEI-র মোবাইল sell হচ্ছে select করুন (সার্চ বা স্ক্যান)',
+    imeiNotInStock:'এই IMEI stock-এ নেই', imeiManyMatch:'একাধিক IMEI মিলেছে—list থেকে ঠিকটা select করুন',
+    customerSearchPh:'মোবাইল নম্বর লিখুন—পুরনো customer হলে নাম/ঠিকানা auto আসবে',
+    customerNewHint:'নতুন customer হলে নাম ও ঠিকানা লিখুন—sell হলেই নতুন customer যোগ হবে',
+    customerNameRequired:'নতুন customer-এর নাম লিখুন',
+    salePayment:'টাকা নেওয়া (একাধিকভাবে নেওয়া যাবে)', addSalePayment:'আরেকভাবে টাকা যোগ করুন',
+    remaining:'বাকি আছে', paidFull:'পুরো টাকা পাওয়া গেছে ✓', overpaid:'দামের চেয়ে বেশি টাকা দেওয়া হয়েছে',
+    selectPaySource:'Cash নাকি কোন ব্যাংক select করুন', paidAmount:'পাওয়া টাকা', totalDue:'মোট বাকি (Due)',
+    dueAsk:'বাকি টাকা কি due থাকবে?', dueYes:'হ্যাঁ, due থাকবে', dueNo:'না, payment ঠিক করি',
+    dueRecorded:'Due হিসেবে রাখা হয়েছে'
   },
   en:{
     sub:'Mobile/gadget shop accounts', home:'Home', stock:'Stock', sell:'Sell', people:'People', more:'More',
@@ -242,7 +254,19 @@ const T = {
     rebuy:'Re-buy (buying back)', rebuyTag:'Re-buy',
     imeiSold:'This IMEI was already sold', imeiSoldHint:'To buy this phone back, tick Re-buy and then add it to stock.',
     rebuyRequired:'This IMEI was already sold — tick Re-buy to add it back to stock',
-    salesHistory:'Sales history (Sold)', noSales:'No sales yet.', soldOn:'Sold on'
+    salesHistory:'Sales history (Sold)', noSales:'No sales yet.', soldOn:'Sold on',
+    saleImei:'Which IMEI is being sold', saleImeiPh:'Type IMEI / search by last 4-5 digits…',
+    saleImeiHint:'Search and select the IMEI or scan it with the camera — exactly that phone will be sold from stock.',
+    saleImeiRequired:'Select which IMEI is being sold (search or scan)',
+    imeiNotInStock:'This IMEI is not in stock', imeiManyMatch:'Several IMEIs match — pick the exact one from the list',
+    customerSearchPh:'Type mobile number — existing customer name/address auto-fills',
+    customerNewHint:'New customer? Type name and address — they are added when the sale completes',
+    customerNameRequired:'Type the new customer name',
+    salePayment:'Money received (multiple ways allowed)', addSalePayment:'Add another payment way',
+    remaining:'Remaining', paidFull:'Full amount received ✓', overpaid:'More than the price has been entered',
+    selectPaySource:'Select cash or which bank', paidAmount:'Received', totalDue:'Total due',
+    dueAsk:'Keep the remaining amount as due?', dueYes:'Yes, keep as due', dueNo:'No, fix payment',
+    dueRecorded:'Kept as due'
   }
 };
 
@@ -573,7 +597,10 @@ function viewHome(){
       '<div class="grid2">'+
         '<div class="stat"><div class="k">'+icon("box")+esc(t("stockValue"))+'</div><div class="v">'+money(stockValueTotal())+"</div></div>"+
         '<div class="stat'+(low.length ? " warn" : "")+'"><div class="k">'+icon("alert")+esc(t("lowStock"))+'</div><div class="v">'+low.length+" / "+stockQtyTotal()+" "+esc(t("pcs"))+"</div></div>"+
-      "</div>";
+      "</div>"+
+      (totalDueAll() > 0
+        ? '<div class="stat warn" style="margin-top:12px"><div class="k">'+icon("alert")+esc(t("totalDue"))+
+          '</div><div class="v due-text">'+money(totalDueAll())+"</div></div>" : "");
   }
 
   h += '<h3 class="section-title">'+icon("plus")+esc(t("quick"))+"</h3>"+
@@ -729,6 +756,157 @@ function viewStock(){
 }
 
 /* ---------------- Sell / memo ---------------- */
+/* ---- Sale helpers: exact IMEI unit, customer auto-fill, multi-pay + due ---- */
+const digitsOf = v => String(v || "").replace(/\D/g, "");
+function saleUnits(modelId){
+  return S.stock.filter(b => b.qty > 0 && b.imei && (!modelId || b.modelId === modelId));
+}
+function saleImeiOptions(modelId){
+  return saleUnits(modelId).map(b => ({
+    value:b.id, label:b.imei,
+    sub:modelLabel(modelById(b.modelId)) + (b.sellPrice ? " · " + money(b.sellPrice) : ""),
+    search:modelLabel(modelById(b.modelId)) + " " + (b.sku || ""),
+    batchId:b.id, modelId:b.modelId, price:b.sellPrice || 0
+  }));
+}
+function findSaleUnitByImei(value, modelId){
+  const v = String(value || "").trim();
+  if(!v) return null;
+  const units = saleUnits(modelId);
+  const exact = units.find(b => b.imei === v);
+  if(exact) return exact;
+  const d = digitsOf(v);
+  if(d.length >= 4){
+    const suffix = units.filter(b => digitsOf(b.imei).endsWith(d));
+    if(suffix.length === 1) return suffix[0];
+    if(suffix.length > 1) return "many";
+  }
+  return null;
+}
+function customerMatches(q){
+  const query = String(q || "").trim().toLowerCase();
+  const digits = digitsOf(query);
+  return S.people.filter(x => x.isCustomer).filter(x => {
+    if(!query) return true;
+    if((x.name || "").toLowerCase().includes(query)) return true;
+    return !!digits && digitsOf(x.phone).includes(digits);
+  });
+}
+function customerByPhone(phone){
+  const d = digitsOf(phone);
+  if(!d) return null;
+  return S.people.find(x => x.isCustomer && digitsOf(x.phone) === d) || null;
+}
+function computeSalePayment(total, payments){
+  const clean = (payments || []).filter(x => x && (x.source || x.amount > 0));
+  const paid = clean.reduce((a,x) => a + (x.amount || 0), 0);
+  return { payments:clean, paid,
+    due:Math.max(0, Math.round((total - paid) * 100) / 100),
+    over:Math.max(0, Math.round((paid - total) * 100) / 100) };
+}
+const memoPaid = m => (m.paid != null ? m.paid : m.total);
+const memoDue = m => (m.due != null ? m.due : Math.max(0, (m.total || 0) - memoPaid(m)));
+const totalDueAll = () => (S.memos || []).reduce((a,m) => a + memoDue(m), 0);
+function salePaymentRow(source, amount){
+  return '<div class="pay-row sale-pay-row">' +
+    sourceCombo(null, false, { placeholder:t("selectPaySource") + " — " + t("comboPh"),
+      selected:source || "", hideBalances:isStaff(), hiddenClass:"sale-pay-source",
+      label:t("payTo"), onPick:"sale-pay-source" }) +
+    '<input class="pay-amount sale-pay-amount" type="number" inputmode="decimal" min="0" step="any" placeholder="' +
+      esc(t("payAmount")) + '" value="' + esc(amount == null ? "" : amount) + '">' +
+    '<button type="button" class="icon-act danger pay-remove" data-action="remove-sale-payment-row" aria-label="×">' +
+      icon("x") + "</button></div>";
+}
+let lastSaleAutoTotal = null;
+function saleFormTotal(){
+  const priceEl = document.querySelector('form[data-form="sale"] [name="price"]');
+  const qtyEl = document.querySelector('form[data-form="sale"] [name="qty"]');
+  return num(priceEl && priceEl.value) * Math.max(1, Math.round(num(qtyEl && qtyEl.value) || 1));
+}
+function readSalePayments(form){
+  const rows = form && form.querySelectorAll ? form.querySelectorAll(".sale-pay-row") : [];
+  if(rows && rows.length){
+    return Array.from(rows).map(r => ({
+      source:(r.querySelector(".sale-pay-source") || {}).value || "",
+      amount:num((r.querySelector(".sale-pay-amount") || {}).value)
+    }));
+  }
+  return [];
+}
+function updateSalePayUI(syncAuto){
+  const host = document.getElementById("sale-pay-remaining");
+  if(!host) return;
+  const total = saleFormTotal();
+  const rows = document.querySelectorAll(".sale-pay-row");
+  if(syncAuto && rows.length === 1){
+    const amt = rows[0].querySelector(".sale-pay-amount");
+    if(amt && (num(amt.value) === lastSaleAutoTotal || !num(amt.value))) amt.value = total || "";
+  }
+  lastSaleAutoTotal = total;
+  const calc = computeSalePayment(total, readSalePayments(document.querySelector('form[data-form="sale"]')));
+  if(calc.over > 0.009){
+    host.textContent = "⚠ " + t("overpaid") + ": " + money(calc.over);
+    host.className = "hint due-red";
+  } else if(calc.due > 0.009){
+    host.textContent = t("remaining") + ": " + money(calc.due) +
+      "  (" + t("paidAmount") + " " + money(calc.paid) + " / " + money(total) + ")";
+    host.className = "hint due-red";
+  } else {
+    host.textContent = total > 0 ? t("paidFull") + " (" + money(calc.paid) + ")" : "";
+    host.className = "hint ok";
+  }
+}
+function selectSaleUnit(batch){
+  if(!batch) return;
+  const form = document.querySelector('form[data-form="sale"]');
+  if(!form) return;
+  const imeiWrap = document.getElementById("sale-imei-wrap");
+  if(imeiWrap) imeiWrap.innerHTML = saleImeiCombo(batch.modelId, batch.id);
+  const modelHidden = form.querySelector('[name="modelId"]');
+  const modelComboEl = modelHidden && modelHidden.closest(".combo");
+  if(modelHidden) modelHidden.value = batch.modelId;
+  if(modelComboEl){
+    const inp = modelComboEl.querySelector(".combo-input");
+    if(inp) inp.value = modelLabel(modelById(batch.modelId));
+  }
+  const price = form.querySelector('[name="price"]');
+  if(price) price.value = batch.sellPrice || "";
+  const qty = form.querySelector('[name="qty"]');
+  if(qty) qty.value = 1;
+  updateSalePayUI(true);
+}
+function saleImeiCombo(modelId, selectedBatchId){
+  return comboBox({ name:"saleBatchId", options:saleImeiOptions(modelId),
+    selected:selectedBatchId || "", label:t("saleImei"),
+    placeholder:t("saleImeiPh"), onPick:"sale-imei", inputClass:"sale-imei-input" });
+}
+function customerListHtml(list){
+  if(!list.length) return '<div class="supplier-empty">' + esc(t("customerNewHint")) + "</div>";
+  return list.map(c =>
+    '<button type="button" class="supplier-option" data-action="customer-pick" data-id="' + c.id + '">' +
+    '<span class="supplier-option-name">' + esc(c.name || "—") + "</span>" +
+    (c.phone ? '<span class="supplier-option-phone">' + esc(c.phone) + "</span>" : "") + "</button>"
+  ).join("");
+}
+function fillCustomerFields(c){
+  const phone = document.querySelector('form[data-form="sale"] [name="phone"]');
+  const name = document.querySelector('form[data-form="sale"] [name="cname"]');
+  const addr = document.querySelector('form[data-form="sale"] [name="caddr"]');
+  const hid = document.querySelector('form[data-form="sale"] [name="customerId"]');
+  const hint = document.getElementById("autofill-hint");
+  if(c){
+    if(phone) phone.value = c.phone || "";
+    if(name) name.value = c.name || "";
+    if(addr) addr.value = c.address || "";
+    if(hid) hid.value = c.id;
+    if(hint) hint.style.display = "block";
+  } else {
+    if(hid) hid.value = "";
+    if(hint) hint.style.display = "none";
+  }
+}
+
+
 function salesHistoryHtml(){
   const list = (S.memos || []).slice(0, 30);
   let h = '<h3 class="section-title">'+icon("history")+esc(t("salesHistory"))+"</h3>";
@@ -740,8 +918,12 @@ function salesHistoryHtml(){
       (!isStaff() && c ? " · "+esc(c.name)+(c.phone ? " · "+esc(c.phone) : "") : "")+"</div>"+
       ((m.imeis && m.imeis.length)
         ? '<div class="s">'+icon("barcode")+" IMEI: "+esc(m.imeis.join(", "))+"</div>" : "")+
+      (memoDue(m) > 0 ? '<div class="s due-text">'+esc(t("due"))+": "+money(memoDue(m))+
+        " · "+esc(t("paidAmount"))+": "+money(memoPaid(m))+"</div>" : "")+
       '</div><div class="end"><div class="amt pos">'+money(m.total)+'</div>'+
-      '<span class="pill rose">'+esc(t("sold"))+"</span></div></div>";
+      '<span class="pill rose">'+esc(t("sold"))+"</span>"+
+      (memoDue(m) > 0 ? '<span class="pill due-pill">'+esc(t("due"))+" "+money(memoDue(m))+"</span>" : "")+
+      "</div></div>";
   }).join("")+"</div>";
 }
 function viewSell(){
@@ -749,32 +931,42 @@ function viewSell(){
   if(!agg.length) return '<div class="empty">'+icon("cart")+"<br>"+esc(t("noStock"))+"</div>"+
     '<button class="btn" style="margin-top:16px" data-action="open-stockin">'+icon("box")+esc(t("stockIn"))+"</button>"+
     salesHistoryHtml();
+  const firstPrice = agg[0].sellPrice || "";
+  lastSaleAutoTotal = num(firstPrice);
   return '<h3 class="section-title" style="margin-top:2px">'+icon("receipt")+esc(t("newSale"))+"</h3>"+
-  '<form data-form="sale" class="card" style="padding:18px">'+
+  '<form data-form="sale" class="card" style="padding:18px" novalidate>'+
+    '<div class="field"><label>'+esc(t("saleImei"))+' *</label><div class="imei-row sale-imei-row">'+
+      '<div id="sale-imei-wrap">'+saleImeiCombo(null, "")+"</div>"+
+      '<button type="button" class="scan-btn" data-action="scan-sale-imei" aria-label="'+
+        esc(t("scanImei"))+'" title="'+esc(t("scanImei"))+'">'+icon("camera")+"</button></div>"+
+      '<p class="hint">'+esc(t("saleImeiHint"))+"</p></div>"+
     field(t("selectStock"), modelCombo("modelId", agg[0].modelId, { withQty:true, onlyInStock:true, onPick:"sale-model" }))+
     '<div class="field-row">'+
       field(t("qty"), numIn("qty", "1", 1))+
-      field(t("sellPrice"), numIn("price", "0", agg[0].sellPrice || ""))+
+      field(t("sellPrice"), numIn("price", "0", firstPrice))+
     "</div>"+
-    field(t("customerPhone"), textIn("phone", "01XXXXXXXXX", "", "tel"))+
+    '<div class="field"><label>'+esc(t("customerPhone"))+' *</label><div class="supplier-combo customer-combo">'+
+      '<input name="phone" class="supplier-input customer-input" type="tel" placeholder="'+
+        esc(t("customerSearchPh"))+'" autocomplete="off">'+
+      '<input type="hidden" name="customerId" value="">'+
+      '<button type="button" class="supplier-arrow" data-action="customer-arrow" aria-label="'+
+        esc(t("customers"))+'">'+icon("chevron")+"</button>"+
+      '<div class="supplier-list customer-list" hidden></div></div></div>'+
     '<p class="hint ok" id="autofill-hint" style="display:none;margin:-6px 0 12px">'+esc(t("autofill"))+"</p>"+
     field(t("customerName"), textIn("cname", t("name")))+
     field(t("customerAddr"), textIn("caddr", t("address")))+
-    (isStaff() ? "" : field(t("payTo"), sourceCombo("source", false, { label:t("payTo") })))+
+    '<p class="hint" style="margin:-6px 0 12px">'+esc(t("customerNewHint"))+"</p>"+
+    '<div class="field"><label>'+esc(t("salePayment"))+"</label>"+
+      '<div id="sale-pay-rows">'+salePaymentRow("cash", firstPrice)+"</div>"+
+      '<button type="button" class="btn small secondary" data-action="add-sale-payment-row" style="margin-top:9px">'+
+        icon("plus")+esc(t("addSalePayment"))+"</button>"+
+      '<p class="hint" id="sale-pay-remaining"></p></div>'+
     '<button type="submit" class="btn">'+icon("receipt")+esc(t("createMemo"))+"</button>"+
   "</form>" + salesHistoryHtml();
 }
 function bindSellForm(){
-  const phone = document.querySelector('[name="phone"]');
-  if(phone) phone.addEventListener("input", () => {
-    const p = S.people.find(x => x.phone && x.phone === phone.value.trim());
-    const hint = document.getElementById("autofill-hint");
-    if(p){
-      document.querySelector('[name="cname"]').value = p.name || "";
-      document.querySelector('[name="caddr"]').value = p.address || "";
-      if(hint) hint.style.display = "block";
-    } else if(hint) hint.style.display = "none";
-  });
+  lastSaleAutoTotal = saleFormTotal();
+  updateSalePayUI(false);
 }
 function showMemo(memo, customer){
   openSheet(sheetHead("receipt", t("memo"))+
@@ -786,8 +978,17 @@ function showMemo(memo, customer){
       "<tr><td>"+esc(memo.label)+" × "+memo.qty+"</td><td>"+money(memo.price)+" / "+esc(t("pcs"))+"</td></tr>"+
       ((memo.imeis && memo.imeis.length)
         ? "<tr><td>IMEI</td><td>"+esc(memo.imeis.join(", "))+"</td></tr>" : "")+
+      ((memo.payments && memo.payments.length)
+        ? memo.payments.map(pp => "<tr><td>"+esc(t("paidVia"))+" · "+esc(sourceLabel(pp.source))+
+            "</td><td>"+money(pp.amount)+"</td></tr>").join("") : "")+
+      (memoDue(memo) > 0
+        ? '<tr><td class="due-text">'+esc(t("due"))+'</td><td class="due-text">'+money(memoDue(memo))+"</td></tr>" : "")+
     "</table>"+
-    '<div class="total"><span>'+esc(t("total"))+"</span><span>"+money(memo.total)+"</span></div></div>"+
+    '<div class="total"><span>'+esc(t("total"))+"</span><span>"+money(memo.total)+"</span></div>"+
+    (memoDue(memo) > 0
+      ? '<div class="total due-text"><span>'+esc(t("paidAmount"))+"</span><span>"+money(memoPaid(memo))+"</span></div>"+
+        '<div class="total due-text"><span>'+esc(t("due"))+"</span><span>"+money(memoDue(memo))+"</span></div>" : "")+
+    "</div>"+
     '<div class="sheet-actions"><button class="btn" data-action="close-sheet">'+icon("check")+esc(t("close"))+"</button></div>");
 }
 
@@ -839,10 +1040,15 @@ function personReportSheet(p){
       ? '<div class="card">'+sales.map(m =>
           '<div class="row-item"><div class="avatar">'+icon("phone")+'</div><div class="grow"><div class="t">'+esc(m.label)+
           '</div><div class="s">'+esc(m.date)+" · × "+m.qty+" · "+money(m.price)+" / "+esc(t("pcs"))+
-          '</div><div class="s">'+esc(t("paidVia"))+": "+esc(sourceLabel(m.source))+
+          ((m.imeis && m.imeis.length) ? '<div class="s">'+icon("barcode")+" IMEI: "+esc(m.imeis.join(", "))+"</div>" : "")+
+          '</div><div class="s">'+esc(t("paidVia"))+": "+esc(paymentsLabel(m.payments, m.source))+
+          (memoDue(m) > 0 ? ' · <span class="due-text">'+esc(t("due"))+": "+money(memoDue(m))+"</span>" : "")+
           '</div></div><div class="amt pos">'+money(m.total)+"</div></div>").join("")+"</div>"+
         '<div class="stat" style="margin-top:12px"><div class="k">'+icon("wallet")+esc(t("totalSoldTo"))+
-        " ("+sales.length+")"+'</div><div class="v">'+money(total)+"</div></div>"
+        " ("+sales.length+")"+'</div><div class="v">'+money(total)+"</div></div>"+
+        (sales.reduce((a,m) => a + memoDue(m), 0) > 0
+          ? '<div class="stat warn" style="margin-top:10px"><div class="k">'+icon("alert")+esc(t("totalDue"))+
+            '</div><div class="v due-text">'+money(sales.reduce((a,m) => a + memoDue(m), 0))+"</div></div>" : "")
       : '<div class="empty">'+icon("cart")+"<br>"+esc(t("noSalesTo"))+"</div>";
   }
   if(p.isSupplier){
@@ -1133,11 +1339,20 @@ function reportDetailSheet(kind){
   if(kind === "income"){
     title = t("incomeReport"); ic = "cart"; total = income;
     body += breakdownSection(t("byProduct"), "phone",
-      groupSum(S.memos, m => m.label, m => m.total), "", "pos");
+      groupSum(S.memos, m => m.label, m => memoPaid(m)), "", "pos");
     body += breakdownSection(t("byCustomer"), "users",
-      groupSum(S.memos, m => personName(m.customerId), m => m.total), "", "pos");
+      groupSum(S.memos, m => personName(m.customerId), m => memoPaid(m)), "", "pos");
+    const saleParts = [];
+    S.memos.forEach(m => {
+      if(m.payments && m.payments.length) m.payments.forEach(pp => saleParts.push(pp));
+      else if(memoPaid(m) > 0) saleParts.push({ source:m.source, amount:memoPaid(m) });
+    });
     body += breakdownSection(t("bySource"), "wallet",
-      groupSum(S.memos, m => sourceLabel(m.source), m => m.total), "", "pos");
+      groupSum(saleParts, pp => sourceLabel(pp.source), pp => pp.amount), "", "pos");
+    if(totalDueAll() > 0)
+      body += breakdownSection(t("totalDue"), "alert",
+        groupSum(S.memos.filter(m => memoDue(m) > 0),
+          m => personName(m.customerId), m => memoDue(m)), "rose", "neg");
   }
   else if(kind === "expense"){
     title = t("expenseReport"); ic = "receipt"; total = spent;
@@ -1174,7 +1389,7 @@ function reportDetailSheet(kind){
       line(t("netProfit"), income - cogs - spent, (income - cogs - spent) >= 0 ? "pos" : "neg")+
       "</div>";
     body += breakdownSection(t("profitByProduct"), "phone",
-      groupSum(S.memos, m => m.label, m => m.total - (m.cost || 0)), "", "");
+      groupSum(S.memos, m => m.label, m => memoPaid(m) - (m.cost || 0)), "", "");
     body += breakdownSection(t("expenseByHead"), "tag",
       groupSum(S.expenses, x => headName(x.headId), x => x.amount), "rose", "neg");
   }
@@ -1278,7 +1493,7 @@ function comboBox(opts){
   const sel = options.find(o => String(o.value) === selected);
   const ph = opts.placeholder || ((opts.label ? opts.label+" — " : "") + t("comboPh"));
   return '<div class="combo" data-combo="'+id+'">'+
-    '<input class="combo-input" placeholder="'+esc(ph)+'" value="'+esc(sel ? sel.label : "")+'" autocomplete="off">'+
+    '<input class="combo-input'+(opts.inputClass ? " "+esc(opts.inputClass) : "")+'" placeholder="'+esc(ph)+'" value="'+esc(sel ? sel.label : "")+'" autocomplete="off">'+
     '<input type="hidden"'+(opts.name ? ' name="'+esc(opts.name)+'"' : "")+
       (opts.hiddenClass ? ' class="'+esc(opts.hiddenClass)+'"' : "")+' value="'+esc(selected)+'">'+
     '<button type="button" class="combo-arrow" data-action="combo-arrow" aria-label="'+esc(ph)+'">'+icon("chevron")+"</button>"+
@@ -1294,7 +1509,7 @@ function sourceCombo(name, includeDue, opts){
   S.banks.forEach(b => options.push({ value:b.id, label:b.name, sub:bal(b.balance), search:"bank ব্যাংক" }));
   if(includeDue) options.push({ value:"due", label:t("notPaid"), search:"due বাকি" });
   return comboBox({ name, options, label:opts.label || t("source"),
-    placeholder:opts.placeholder, hiddenClass:opts.hiddenClass,
+    placeholder:opts.placeholder, hiddenClass:opts.hiddenClass, onPick:opts.onPick || "",
     selected:opts.selected != null ? opts.selected : (opts.placeholder ? "" : "cash") });
 }
 function modelCombo(name, selectedId, opts){
@@ -1568,7 +1783,8 @@ function scanWindowCrop(vw, vh, dispW, dispH, win){
   return { x:Math.round(x), y:Math.round(y), w:Math.max(1, Math.round(w)), h:Math.max(1, Math.round(h)) };
 }
 async function openImeiScanner(){
-  const input = document.getElementById("imei-input");
+  const input = document.getElementById("imei-input") ||
+    document.querySelector(".sale-imei-input");
   if(!("BarcodeDetector" in window) || !(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)){
     toast(t("scanUnsupported")); if(input) input.focus(); return;
   }
@@ -1610,7 +1826,23 @@ async function openImeiScanner(){
         const codes = await detector.detect(cropCanvas);
         if(codes && codes.length && codes[0].rawValue){
           const value = String(codes[0].rawValue).trim();
-          if(document.querySelector('form[data-form="stockin"]')){
+          if(document.querySelector('form[data-form="sale"]')){
+            // Sell: scanned IMEI selects exactly that stock unit.
+            if(value === lastScanned && Date.now() - lastScanAt < 2500) return;
+            lastScanned = value; lastScanAt = Date.now();
+            const batch = saleUnits(null).find(b => b.imei === value);
+            if(batch){
+              buzz(90);
+              stopScanner();
+              selectSaleUnit(batch);
+              toast(t("imeiScanned") + ": " + value);
+            } else {
+              buzz([40,60,40]);
+              const st = document.getElementById("scanner-status");
+              if(st) st.textContent = t("imeiNotInStock") + ": " + value;
+              toast(t("imeiNotInStock") + ": " + value);
+            }
+          } else if(document.querySelector('form[data-form="stockin"]')){
             // Multi-IMEI: keep the camera open, add each scan to the list.
             if(value === lastScanned && Date.now() - lastScanAt < 2500) return;
             lastScanned = value; lastScanAt = Date.now();
@@ -1828,50 +2060,65 @@ function handleForm(form){
     save(); closeSheet(); stockTab = "stock"; view = "stock"; render(); toast(t("stockUpdated"));
   }
   else if(kind === "sale"){
-    const modelId = get("modelId");
-    const qty = Math.max(1, Math.round(num(get("qty"))));
     const price = num(get("price"));
+    const phone = get("phone");
+    if(price <= 0 || !phone) return toast(t("required"));
+    // Exact IMEI unit: picked from search list, scanned, or typed
+    // (full IMEI or a unique last-4/5-digit match).
+    let batch = get("saleBatchId")
+      ? S.stock.find(b => b.id === get("saleBatchId") && b.qty > 0) : null;
+    if(!batch){
+      const typedEl = form.querySelector ? form.querySelector(".sale-imei-input") : null;
+      const typed = typedEl ? typedEl.value.trim() : "";
+      if(typed){
+        const found = findSaleUnitByImei(typed, get("modelId") || null) ||
+                      findSaleUnitByImei(typed, null);
+        if(found === "many") return toast(t("imeiManyMatch"));
+        if(found) batch = found;
+        else return toast(t("imeiNotInStock")+": "+typed);
+      }
+    }
+    const modelId = batch ? batch.modelId : get("modelId");
     const model = modelById(modelId);
-    if(!model || price <= 0 || !get("phone")) return toast(t("required"));
+    if(!model) return toast(t("required"));
+    const qty = batch ? 1 : Math.max(1, Math.round(num(get("qty"))));
+    if(!batch && saleUnits(modelId).length){
+      // IMEI-tracked stock: the exact unit must be selected first.
+      toast(t("saleImeiRequired"));
+      const inp = form.querySelector ? form.querySelector(".sale-imei-input") : null;
+      if(inp) inp.focus();
+      return;
+    }
     const available = stockAgg().find(x => x.modelId === modelId);
     if(!available || available.qty < qty) return toast(t("notEnough"));
-    // Deduct FIFO from batches, tracking cost for profit report.
-    let left = qty, cost = 0;
-    const soldUnits = [];
-    const batches = S.stock.filter(b => b.modelId === modelId && b.qty > 0).reverse();
-    for(const b of batches){
-      if(left <= 0) break;
-      const take = Math.min(b.qty, left);
-      b.qty -= take; left -= take; cost += take * (b.buyPrice || 0);
-      // Sold unit leaves current stock (qty 0 batches never show) and its
-      // IMEI is remembered forever for the re-buy alert.
-      if(b.imei) for(let i = 0; i < take; i++) soldUnits.push(b.imei);
-    }
-    // Customer: auto-save / auto-fill by mobile number.
-    let customer = S.people.find(p => p.phone && p.phone === get("phone"));
-    if(!customer){
-      customer = { id:uid(), name:get("cname"), phone:get("phone"), address:get("caddr"),
-        isCustomer:true, isSupplier:false };
-      S.people.unshift(customer);
-    } else {
-      customer.isCustomer = true;
-      if(get("cname")) customer.name = get("cname");
-      if(get("caddr")) customer.address = get("caddr");
-    }
+    // Customer: existing by picked id / exact mobile, else new on completion.
+    const existingCustomer = (get("customerId") && personById(get("customerId"))) ||
+      customerByPhone(phone);
+    if(!existingCustomer && !get("cname")) return toast(t("customerNameRequired"));
+    // Multi-way payment: cash/bank rows, remaining may become due (asked).
+    const payments = readSalePayments(form);
+    const badRow = payments.find(x => (x.amount > 0 && !x.source) ||
+      (x.source && x.source !== "cash" && !bankById(x.source)));
+    if(badRow) return toast(t("selectPaySource"));
     const total = qty * price;
-    const source = get("source") || "cash";
-    if(!isStaff()) applyMoney(source, total);
-    const memo = { id:uid(), date:today(), customerId:customer.id,
-      label:modelLabel(model), qty, price, total, cost, source, imeis:soldUnits.slice() };
-    S.memos.unshift(memo);
-    if(!Array.isArray(S.soldImeis)) S.soldImeis = [];
-    soldUnits.forEach(imei => S.soldImeis.push({
-      imei, modelId, label:modelLabel(model), customerId:customer.id,
-      customerName:customer.name || "", date:today(), price, memoId:memo.id
-    }));
-    addTxn("sale", total, modelLabel(model),
-      { personId:customer.id, modelId, qty, source, imeis:soldUnits.slice() });
-    save(); render(); showMemo(memo, customer); toast(t("saleDone"));
+    const calc = computeSalePayment(total, payments);
+    if(calc.over > 0.009) return toast(t("overpaid")+": "+money(calc.over));
+    const payload = { modelId, batchId:batch ? batch.id : "", qty, price, total,
+      phone, cname:get("cname"), caddr:get("caddr"),
+      customerId:existingCustomer ? existingCustomer.id : "",
+      payments:calc.payments, paid:calc.paid, due:calc.due };
+    if(calc.due > 0.009){
+      pendingSale = payload;
+      openSheet(sheetHead("alert", t("dueAsk"),
+          t("remaining")+": "+money(calc.due)+" · "+t("paidAmount")+": "+money(calc.paid)+
+          " / "+money(total))+
+        '<div class="sheet-actions">'+
+        '<button type="button" class="btn secondary" data-action="due-no">'+esc(t("dueNo"))+"</button>"+
+        '<button type="button" class="btn purple" data-action="due-yes">'+icon("check")+esc(t("dueYes"))+"</button>"+
+        "</div>");
+      return;
+    }
+    completeSale(payload);
   }
   else if(kind === "person"){
     if(!get("name")) return toast(t("required"));
@@ -1947,6 +2194,67 @@ function handleForm(form){
   }
 }
 
+
+/* Sale completion (also after the due Yes). Money moves only by the
+   amounts actually received, per cash/bank source; due is tracked on
+   the memo/customer, never counted as received income. */
+let pendingSale = null;
+function completeSale(pl){
+  const model = modelById(pl.modelId);
+  if(!model) return;
+  let left = pl.qty, cost = 0;
+  const soldUnits = [];
+  const batches = pl.batchId
+    ? S.stock.filter(b => b.id === pl.batchId && b.qty > 0)
+    : S.stock.filter(b => b.modelId === pl.modelId && b.qty > 0).reverse();
+  for(const b of batches){
+    if(left <= 0) break;
+    const take = Math.min(b.qty, left);
+    b.qty -= take; left -= take; cost += take * (b.buyPrice || 0);
+    if(b.imei) for(let i = 0; i < take; i++) soldUnits.push(b.imei);
+  }
+  if(left > 0) return toast(t("notEnough"));
+  let customer = (pl.customerId && personById(pl.customerId)) || customerByPhone(pl.phone);
+  if(!customer){
+    customer = { id:uid(), name:pl.cname, phone:pl.phone, address:pl.caddr,
+      isCustomer:true, isSupplier:false };
+    S.people.unshift(customer);
+  } else {
+    customer.isCustomer = true;
+    customer.phone = pl.phone;
+    if(pl.cname) customer.name = pl.cname;
+    if(pl.caddr) customer.address = pl.caddr;
+  }
+  pl.payments.forEach(pp => { if(pp.amount > 0) applyMoney(pp.source, pp.amount); });
+  const source = pl.paid <= 0 ? "due"
+    : pl.payments.length === 1 ? pl.payments[0].source : "split";
+  const memo = { id:uid(), date:today(), customerId:customer.id,
+    label:modelLabel(model), qty:pl.qty, price:pl.price, total:pl.total, cost,
+    source, payments:pl.payments, paid:pl.paid, due:pl.due,
+    imeis:soldUnits.slice() };
+  S.memos.unshift(memo);
+  if(!Array.isArray(S.soldImeis)) S.soldImeis = [];
+  soldUnits.forEach(imei => S.soldImeis.push({
+    imei, modelId:pl.modelId, label:modelLabel(model), customerId:customer.id,
+    customerName:customer.name || "", date:today(), price:pl.price, memoId:memo.id
+  }));
+  addTxn("sale", pl.paid, modelLabel(model),
+    { personId:customer.id, modelId:pl.modelId, qty:pl.qty, source,
+      payments:pl.payments, due:pl.due, total:pl.total, imeis:soldUnits.slice() });
+  pendingSale = null;
+  save(); render(); showMemo(memo, customer);
+  toast(pl.due > 0 ? t("saleDone")+" · "+t("due")+": "+money(pl.due) : t("saleDone"));
+}
+function confirmDueSale(){
+  const pl = pendingSale;
+  if(!pl){ closeSheet(); return; }
+  completeSale(pl);
+}
+function cancelDueSale(){
+  pendingSale = null;
+  closeSheet();   // back to the sell form, payment editing continues
+}
+
 /* ---------------- Global events ---------------- */
 /* Hold-to-delete: press starts a 2s timer + progress fill; releasing early cancels. */
 let holdTimer = null, holdEl = null, holdFired = false;
@@ -1982,7 +2290,7 @@ document.addEventListener("click", e => {
     holdFired = false;
     return;
   }
-  if(!(e.target.closest && e.target.closest(".supplier-combo, .combo"))) closeComboLists();
+  if(!(e.target.closest && e.target.closest(".supplier-combo, .customer-combo, .combo"))) closeComboLists();
   const btn = e.target.closest("button");
   if(btn){ btn.classList.remove("clicked"); void btn.offsetWidth; btn.classList.add("clicked"); }
   const el = e.target.closest("[data-action]");
@@ -2049,6 +2357,24 @@ document.addEventListener("click", e => {
       if(cfg.onPick === "sale-model"){
         const price = document.querySelector('[name="price"]');
         if(price) price.value = opt.price || "";
+        const wrap = document.getElementById("sale-imei-wrap");
+        if(wrap) wrap.innerHTML = saleImeiCombo(opt.value, "");
+        updateSalePayUI(true);
+      }
+      else if(cfg.onPick === "sale-imei"){
+        const batch = S.stock.find(b => b.id === opt.value && b.qty > 0);
+        if(batch) selectSaleUnit(batch);
+      }
+      else if(cfg.onPick === "sale-pay-source"){
+        const row = combo.closest(".sale-pay-row");
+        const amt = row && row.querySelector(".sale-pay-amount");
+        if(amt && !num(amt.value)){
+          const others = readSalePayments(document.querySelector('form[data-form="sale"]'))
+            .reduce((a,x) => a + x.amount, 0);
+          const suggest = Math.round((saleFormTotal() - others) * 100) / 100;
+          if(suggest > 0) amt.value = suggest;
+        }
+        updateSalePayUI(false);
       }
       updatePayTotal();
     }
@@ -2071,6 +2397,40 @@ document.addEventListener("click", e => {
       combo.querySelector(".supplier-list").hidden = true;
     }
   }
+  else if(a === "add-sale-payment-row"){
+    const host = document.getElementById("sale-pay-rows");
+    if(host){
+      const calc = computeSalePayment(saleFormTotal(),
+        readSalePayments(document.querySelector('form[data-form="sale"]')));
+      host.insertAdjacentHTML("beforeend",
+        salePaymentRow("", calc.due > 0 ? calc.due : ""));
+      updateSalePayUI(false);
+    }
+  }
+  else if(a === "remove-sale-payment-row"){
+    const row = el.closest(".sale-pay-row");
+    const host = document.getElementById("sale-pay-rows");
+    if(row && host && host.querySelectorAll(".sale-pay-row").length > 1) row.remove();
+    updateSalePayUI(false);
+  }
+  else if(a === "customer-arrow"){
+    const combo = el.closest(".customer-combo");
+    const list = combo && combo.querySelector(".customer-list");
+    if(list){
+      const opening = list.hidden;
+      closeComboLists();
+      if(opening){ list.innerHTML = customerListHtml(customerMatches("")); list.hidden = false; }
+    }
+  }
+  else if(a === "customer-pick"){
+    const person = personById(id);
+    const combo = el.closest(".customer-combo");
+    if(person){ fillCustomerFields(person);
+      if(combo) combo.querySelector(".customer-list").hidden = true; }
+  }
+  else if(a === "due-yes") confirmDueSale();
+  else if(a === "due-no") cancelDueSale();
+  else if(a === "scan-sale-imei") openImeiScanner();
   else if(a === "scan-imei") openImeiScanner();
   else if(a === "close-scanner") stopScanner();
   else if(a === "open-bank") openBankSheet();
@@ -2113,6 +2473,28 @@ document.addEventListener("input", e => {
       } else list.hidden = true;
     }
   }
+  if(e.target.classList && e.target.classList.contains("customer-input")){
+    const combo = e.target.closest(".customer-combo");
+    const list = combo && combo.querySelector(".customer-list");
+    const exact = customerByPhone(e.target.value);
+    if(exact) fillCustomerFields(exact);
+    else {
+      const hid = document.querySelector('form[data-form="sale"] [name="customerId"]');
+      if(hid) hid.value = "";
+      const hint = document.getElementById("autofill-hint");
+      if(hint) hint.style.display = "none";
+    }
+    if(list){
+      if(e.target.value.trim() && !exact){
+        list.innerHTML = customerListHtml(customerMatches(e.target.value));
+        list.hidden = false;
+      } else list.hidden = true;
+    }
+  }
+  if(e.target.closest && e.target.closest('form[data-form="sale"]') &&
+     (e.target.classList.contains("sale-pay-amount") ||
+      e.target.name === "price" || e.target.name === "qty"))
+    updateSalePayUI(e.target.name === "price" || e.target.name === "qty");
   if(e.target.name === "imei") updateRebuyAlert();
   if(e.target.closest && (e.target.closest(".pay-row") ||
      e.target.name === "qty" || e.target.name === "buyPrice" || e.target.name === "imei")) updatePayTotal();
