@@ -163,6 +163,11 @@ const T = {
     selectPaySource:'Cash নাকি কোন ব্যাংক select করুন', paidAmount:'পাওয়া টাকা', totalDue:'মোট বাকি (Due)',
     dueAsk:'বাকি টাকা কি due থাকবে?', dueYes:'হ্যাঁ, due থাকবে', dueNo:'না, payment ঠিক করি',
     dueRecorded:'Due হিসেবে রাখা হয়েছে',
+    sellMustBeHigher:'Selling price buying price-এর চেয়ে বেশি হতেই হবে — কম বা সমান দামে stock add করা যাবে না',
+    stockPaidFull:'পুরো টাকা পরিশোধ হয়েছে ✓', paidToSupplier:'পরিশোধ করা হয়েছে',
+    supplierDueAsk:'বাকি টাকা কি supplier-এর কাছে due থাকবে?',
+    supplierDueYes:'হ্যাঁ, supplier due থাকবে', supplierDueNo:'না, payment ঠিক করি',
+    supplierDue:'Supplier-এর কাছে মোট due',
     printMemo:'মেমো প্রিন্ট করুন (A4)', viewMemo:'মেমো দেখুন',
     customerCopy:'কাস্টমার কপি', shopCopy:'দোকানের কপি', memoNo:'মেমো নং', time:'সময়',
     product:'প্রোডাক্ট', unitPrice:'একক দাম', customerDetails:'কাস্টমারের তথ্য',
@@ -191,7 +196,7 @@ const T = {
     noStock:'Nothing in stock yet. Select a model and stock it in.',
     selectModel:'Select model/variant', qty:'Quantity', buyPrice:'Buy price (each)', sellPrice:'Sell price (each)',
     supplier:'Supplier', searchSupplier:'Search supplier…', supplierSearchPh:'Type supplier name / mobile number to search', noSupplierMatch:'No supplier matched — a new name will add a new supplier', payFrom:'Paid from', notPaid:'Due (pay later)',
-    stockInDone:'Added to stock', modelSaved:'Model saved', imei:'IMEI number', sku:'SKU code', scanImei:'Scan IMEI barcode with camera', imeiPh:'Type IMEI or scan it', skuPh:'SKU code (optional)', scanTitle:'Scan IMEI barcode', scanAim:'Camera is zoomed in — hold the barcode straight inside the thin strip; barcodes outside the strip will not scan', scanUnsupported:'Barcode scanning is not supported in this browser — please type the IMEI manually.', scanDenied:'Could not open the camera (permission/HTTPS needed) — please type the IMEI manually.', imeiScanned:'IMEI scanned',
+    stockInDone:'Added to stock', modelSaved:'Model saved', imei:'IMEI number', sku:'SKU code', scanImei:'Scan IMEI barcode with camera', imeiPh:'Type IMEI or scan it', skuPh:'SKU code (optional)', scanTitle:'Scan IMEI barcode', scanAim:'Camera is zoomed in — hold the barcode straight inside the thin strip; barcodes outside the strip will not scan. Tap the screen if it is out of focus', scanUnsupported:'Barcode scanning is not supported in this browser — please type the IMEI manually.', scanDenied:'Could not open the camera (permission/HTTPS needed) — please type the IMEI manually.', imeiScanned:'IMEI scanned',
     customers:'Customers', suppliers:'Suppliers', all:'Everyone', addPerson:'Add person',
     addCustomer:'Add customer', addSupplier:'Add supplier', editCustomer:'Edit customer', editSupplier:'Edit supplier',
     supplierOnlyHint:'They will be added as a supplier only.',
@@ -284,6 +289,11 @@ const T = {
     selectPaySource:'Select cash or which bank', paidAmount:'Received', totalDue:'Total due',
     dueAsk:'Keep the remaining amount as due?', dueYes:'Yes, keep as due', dueNo:'No, fix payment',
     dueRecorded:'Kept as due',
+    sellMustBeHigher:'Selling price must be higher than buying price — stock cannot be added at a lower or equal selling price',
+    stockPaidFull:'Full amount paid ✓', paidToSupplier:'Paid',
+    supplierDueAsk:'Keep the remaining amount as due to the supplier?',
+    supplierDueYes:'Yes, keep supplier due', supplierDueNo:'No, fix payment',
+    supplierDue:'Total due to supplier',
     printMemo:'Print memo (A4)', viewMemo:'View memo',
     customerCopy:'Customer copy', shopCopy:'Shop copy', memoNo:'Memo no', time:'Time',
     product:'Product', unitPrice:'Unit price', customerDetails:'Customer details',
@@ -1364,9 +1374,14 @@ function personReportSheet(p){
           '</div><div class="s">'+esc(x.date)+(x.qty ? " · × "+x.qty : "")+
           (x.qty ? " · "+money(Math.abs(x.amount) / x.qty)+" / "+esc(t("pcs")) : "")+
           '</div><div class="s">'+esc(t("paymentMethod"))+": "+esc(paymentsLabel(x.payments, x.source))+
+          '</div><div class="s">'+esc(t("paidToSupplier"))+": "+money(purchasePaid(x))+
+          (purchaseDue(x) > 0 ? ' · <span class="due-text">'+esc(t("due"))+": "+money(purchaseDue(x))+"</span>" : "")+
           '</div></div><div class="amt neg">'+money(Math.abs(x.amount))+"</div></div>").join("")+"</div>"+
         '<div class="stat" style="margin-top:12px"><div class="k">'+icon("wallet")+esc(t("totalBought"))+
-        " ("+buys.length+")"+'</div><div class="v">'+money(total)+"</div></div>"
+        " ("+buys.length+")"+'</div><div class="v">'+money(total)+"</div></div>"+
+        (buys.reduce((a,x) => a + purchaseDue(x), 0) > 0
+          ? '<div class="stat warn" style="margin-top:10px"><div class="k">'+icon("alert")+esc(t("supplierDue"))+
+            '</div><div class="v due-text">'+money(buys.reduce((a,x) => a + purchaseDue(x), 0))+"</div></div>" : "")
       : '<div class="empty">'+icon("truck")+"<br>"+esc(t("noPurchases"))+"</div>";
   }
   h += '<div class="sheet-actions"><button class="btn" data-action="close-sheet">'+icon("check")+esc(t("close"))+"</button></div>";
@@ -1695,6 +1710,14 @@ function reportDetailSheet(kind){
     });
     body += breakdownSection(t("bySource"), "wallet",
       groupSum(payParts, pp => sourceLabel(pp.source), pp => pp.amount), "", "");
+    /* Paid vs supplier due: balances only ever deducted the paid parts. */
+    const dueBuys = buys.filter(x => purchaseDue(x) > 0);
+    if(dueBuys.length){
+      body += breakdownSection(t("paidToSupplier"), "wallet",
+        groupSum(buys, x => personName(x.personId), x => purchasePaid(x)), "", "");
+      body += breakdownSection(t("supplierDue"), "alert",
+        groupSum(dueBuys, x => personName(x.personId), x => purchaseDue(x)), "rose", "neg");
+    }
   }
   else {
     title = t("profitReport"); ic = "chart"; total = income - cogs - spent;
@@ -1853,19 +1876,25 @@ function headCombo(name, selectedId){
     selected:selectedId || (S.expenseHeads.length ? S.expenseHeads[0].id : "") });
 }
 
-/* Split payment: multiple rows, each cash or a named bank, parts must
-   add up to the total buying price. */
+/* Split payment for stock-in, auto-calculated like Sell: buying total
+   is suggested in the first (cash) row; overwrite it and the remaining
+   shows in red; each added row / newly selected bank auto-suggests the
+   remaining amount, so the user never calculates. Paid < total may
+   become supplier due (asked on save); overpay is blocked. */
 function paymentRow(source, amount){
-  return '<div class="pay-row">'+
+  return '<div class="pay-row stock-pay-row">'+
     sourceCombo(null, false, { placeholder:t("selectPayment")+" — "+t("comboPh"),
-      selected:source || "", hideBalances:isStaff(), hiddenClass:"pay-source", label:t("payFrom") })+
-    '<input class="pay-amount" type="number" inputmode="decimal" min="0" step="any" placeholder="'+
+      selected:source || "", hideBalances:isStaff(), hiddenClass:"pay-source", label:t("payFrom"),
+      onPick:"stock-pay-source" })+
+    '<input class="pay-amount stock-pay-amount" type="number" inputmode="decimal" min="0" step="any" placeholder="'+
       esc(t("payAmount"))+'" value="'+esc(amount == null ? "" : amount)+'">'+
     '<button type="button" class="icon-act danger pay-remove" data-action="remove-payment-row" aria-label="×">'+icon("x")+"</button>"+
   "</div>";
 }
 function paymentSection(payments){
-  const rows = (payments && payments.length) ? payments : [{ source:"", amount:"" }];
+  /* New stock-in starts with Cash selected; its amount auto-fills with
+     the buying total as soon as the buying price is typed. */
+  const rows = (payments && payments.length) ? payments : [{ source:"cash", amount:"" }];
   return '<div class="field"><label>'+esc(t("payFrom"))+" * — "+esc(t("splitPayment"))+"</label>"+
     '<div id="pay-rows">'+rows.map(p => paymentRow(p.source, p.amount)).join("")+"</div>"+
     '<button type="button" class="btn small secondary" data-action="add-payment-row" style="margin-top:9px">'+
@@ -1873,41 +1902,117 @@ function paymentSection(payments){
     '<p class="hint" id="pay-total"></p></div>';
 }
 function readPayments(form, get){
-  const rows = form.querySelectorAll ? form.querySelectorAll(".pay-row") : [];
+  const rows = form && form.querySelectorAll ? form.querySelectorAll(".stock-pay-row") : [];
   if(rows && rows.length){
     return Array.from(rows).map(r => ({
       source:(r.querySelector(".pay-source") || {}).value || "",
-      amount:num((r.querySelector(".pay-amount") || {}).value)
+      amount:num((r.querySelector(".stock-pay-amount") || {}).value)
     }));
   }
-  const source = get("source");
+  const source = get ? get("source") : "";
   return source ? [{ source, amount:0 }] : [];
 }
-function validatePayments(payments, totalCost){
-  if(!payments.length || payments.some(p => !p.source || p.source === "due"))
-    return t("paymentRequired");
-  const sum = payments.reduce((a,p) => a + p.amount, 0);
-  if(payments.some(p => !(p.amount > 0)) || Math.abs(sum - totalCost) > 0.01)
-    return t("splitMismatch")+" — "+t("payTotal")+": "+money(sum)+" / "+money(totalCost);
+/* Same math as Sell payment: paid / due (remaining) / over. */
+const computeStockPayment = computeSalePayment;
+function validateStockPayments(payments, totalCost){
+  const bad = (payments || []).find(x => (x.amount > 0 && !x.source) ||
+    (x.source && x.source !== "cash" && !bankById(x.source)));
+  if(bad) return t("paymentRequired");
+  const calc = computeStockPayment(totalCost, payments);
+  if(calc.over > 0.009) return t("overpaid")+": "+money(calc.over);
   return "";
 }
+/* Selling price must always be higher than buying price. */
+const sellPriceValid = (buyPrice, sellPrice) => num(sellPrice) > num(buyPrice);
+const purchasePaid = x => x.paid != null ? x.paid
+  : (x.payments && x.payments.length
+      ? x.payments.reduce((a,pp) => a + (pp.amount || 0), 0)
+      : Math.abs(x.amount || 0));
+const purchaseDue = x => x.due != null ? x.due
+  : Math.max(0, Math.round((Math.abs(x.amount || 0) - purchasePaid(x)) * 100) / 100);
 function paymentsLabel(payments, fallbackSource){
   if(payments && payments.length)
     return payments.map(p => sourceLabel(p.source)+" "+money(p.amount)).join(" + ");
   return sourceLabel(fallbackSource);
 }
-function updatePayTotal(){
+let lastStockAutoTotal = null;
+function stockFormTotal(){
+  const form = document.querySelector('form[data-form="stockin"], form[data-form="edit-stock"]');
+  const buyEl = form ? form.querySelector('[name="buyPrice"]')
+                     : document.querySelector('[name="buyPrice"]');
+  const buy = num(buyEl && buyEl.value);
+  if(form && form.dataset.form === "edit-stock"){
+    const qtyEl = form.querySelector('[name="qty"]');
+    const soldQty = Math.max(0, Math.round(num(form.dataset.soldQty)));
+    return (soldQty + Math.max(1, Math.round(num(qtyEl && qtyEl.value) || 1))) * buy;
+  }
+  return effectiveStockQty() * buy;   // multi-IMEI: buy price x IMEI count
+}
+function updatePayTotal(syncAuto){
   const host = document.getElementById("pay-total");
   if(!host) return;
-  const qtyEl = document.querySelector('[name="qty"]');
-  const buyEl = document.querySelector('[name="buyPrice"]');
-  const need = effectiveStockQty() * num(buyEl && buyEl.value);
+  const need = stockFormTotal();
   const tc = document.getElementById("stock-total-cost");
-  if(tc) tc.textContent = t("totalCost")+": "+money(need)+" ("+effectiveStockQty()+" "+t("pcs")+" × "+money(num(buyEl && buyEl.value))+")";
-  let sum = 0;
-  document.querySelectorAll(".pay-amount").forEach(el => { sum += num(el.value); });
-  host.textContent = t("payTotal")+": "+money(sum)+" / "+money(need)+" ("+t("mustEqual")+")";
-  host.className = "hint" + (need > 0 && Math.abs(sum - need) <= 0.01 ? " ok" : "");
+  if(tc){
+    const buyEl = document.querySelector('[name="buyPrice"]');
+    tc.textContent = t("totalCost")+": "+money(need)+" ("+effectiveStockQty()+" "+t("pcs")+" × "+money(num(buyEl && buyEl.value))+")";
+  }
+  const form = document.querySelector('form[data-form="stockin"], form[data-form="edit-stock"]');
+  const rows = form ? form.querySelectorAll(".stock-pay-row") : [];
+  if(syncAuto && rows.length === 1){
+    const amt = rows[0].querySelector(".stock-pay-amount");
+    if(amt && (num(amt.value) === lastStockAutoTotal || !num(amt.value)))
+      amt.value = need || "";
+  }
+  lastStockAutoTotal = need;
+  const calc = computeStockPayment(need, readPayments(form));
+  if(calc.over > 0.009){
+    host.textContent = "⚠ " + t("overpaid") + ": " + money(calc.over) +
+      "  (" + t("paidToSupplier") + " " + money(calc.paid) + " / " + money(need) + ")";
+    host.className = "hint due-red";
+  } else if(calc.due > 0.009){
+    host.textContent = t("remaining") + ": " + money(calc.due) +
+      "  (" + t("paidToSupplier") + " " + money(calc.paid) + " / " + money(need) + ")";
+    host.className = "hint due-red";
+  } else {
+    host.textContent = need > 0 ? t("stockPaidFull") + " (" + money(calc.paid) + ")" : "";
+    host.className = "hint ok";
+  }
+}
+/* Supplier-due ask: overlay popup ABOVE the stock form sheet, so "No"
+   returns to payment editing with every typed value intact. */
+let pendingStock = null;
+function showSupplierDuePopup(pl){
+  pendingStock = pl;
+  closeSupplierDuePopup(true);
+  const ov = document.createElement("div");
+  ov.id = "supplier-due-popup"; ov.className = "dup-popup-overlay";
+  ov.innerHTML = '<div class="dup-popup supplier-due" role="alertdialog" aria-modal="true">'+
+    '<div class="dup-popup-icon">'+icon("alert")+"</div>"+
+    "<h2>"+esc(t("supplierDueAsk"))+"</h2>"+
+    '<p class="dup-popup-body">'+esc(t("remaining"))+": <strong>"+esc(money(pl.due))+"</strong> · "+
+      esc(t("paidToSupplier"))+": "+esc(money(pl.paid))+" / "+esc(money(pl.totalCost))+
+      (pl.supplierName ? "<br>"+esc(t("supplier"))+": "+esc(pl.supplierName) : "")+"</p>"+
+    '<div class="sheet-actions" style="margin-top:16px">'+
+    '<button type="button" class="btn secondary" data-action="supplier-due-no">'+esc(t("supplierDueNo"))+"</button>"+
+    '<button type="button" class="btn purple" data-action="supplier-due-yes">'+icon("check")+esc(t("supplierDueYes"))+"</button>"+
+    "</div></div>";
+  document.body.appendChild(ov);
+}
+function closeSupplierDuePopup(keepPending){
+  const ov = document.getElementById("supplier-due-popup");
+  if(ov) ov.remove();
+  if(!keepPending) pendingStock = null;
+}
+function confirmSupplierDue(){
+  const pl = pendingStock;
+  closeSupplierDuePopup();
+  if(!pl) return;
+  if(pl.kind === "edit-stock") completeEditStock(pl);
+  else completeStockIn(pl);
+}
+function cancelSupplierDue(){
+  closeSupplierDuePopup();   // back to the form, payment editing continues
 }
 
 /* ---------------- Sheets (entry forms) ---------------- */
@@ -2013,7 +2118,7 @@ function renderImeiChips(){
   const qtyEl = document.querySelector('form[data-form="stockin"] [name="qty"]');
   if(qtyEl && pendingImeis.length) qtyEl.value = effectiveStockQty();
   updateRebuyAlert();
-  updatePayTotal();
+  updatePayTotal(true);
 }
 function addPendingImei(value){
   const v = String(value || "").trim();
@@ -2054,11 +2159,13 @@ function openStockInSheet(){
     paymentSection(null)+
     formActions(t("stockIn"))+
   "</form>");
-  updatePayTotal();
+  lastStockAutoTotal = null;
+  updatePayTotal(true);
 }
 function openEditStockSheet(b){
   openSheet(sheetHead("edit", t("editStock"), modelLabel(modelById(b.modelId)))+
-  '<form data-form="edit-stock" data-id="'+b.id+'" novalidate>'+
+  '<form data-form="edit-stock" data-id="'+b.id+'" data-sold-qty="'+
+    Math.max(0, (b.originalQty || b.qty || 0) - (b.qty || 0))+'" novalidate>'+
     field(t("selectModel"), modelCombo("modelId", b.modelId))+
     '<div class="field-row">'+field(t("qty"), numIn("qty", "1", b.qty))+
       field(t("buyPrice")+" *", numIn("buyPrice", "100000", b.buyPrice))+"</div>"+
@@ -2070,6 +2177,7 @@ function openEditStockSheet(b){
       : (b.source && b.source !== "due" ? [{ source:b.source, amount:(b.originalQty || b.qty) * (b.buyPrice || 0) }] : null))+
     formActions()+
   "</form>");
+  updatePayTotal(false);
 }
 function openDeleteStockSheet(b){
   openSheet(sheetHead("trash", t("deleteStock"), modelLabel(modelById(b.modelId))+
@@ -2088,9 +2196,12 @@ function openDeleteStockSheet(b){
    the camera again to scan the next IMEI. No continuous scanning. */
 let scanStream = null, scanTimer = null, scanHandled = true;
 let scanPurpose = "imei";   // "imei" | "memo" (memo barcode verification)
+let scanTrack = null, scanZoomValue = 1, scanFocusTimer = null;
 function stopScanner(){
   scanHandled = true;   // ignore any decode still in flight after close
   if(scanTimer){ clearInterval(scanTimer); scanTimer = null; }
+  if(scanFocusTimer){ clearInterval(scanFocusTimer); scanFocusTimer = null; }
+  scanTrack = null; scanZoomValue = 1;
   if(scanStream){ scanStream.getTracks().forEach(tr => tr.stop()); scanStream = null; }
   const ov = document.getElementById("scanner-overlay");
   if(ov) ov.remove();
@@ -2125,7 +2236,12 @@ async function applyScannerZoom(track){
   let plan = scannerZoomPlan(caps);
   if(track && plan.hardwareZoom > 1){
     try{
-      await track.applyConstraints({ advanced:[{ zoom:plan.hardwareZoom }] });
+      /* Zoom + continuous autofocus in ONE constraint set, so applying
+         focus afterwards can never reset the (perfect) zoom. */
+      const adv = { zoom:plan.hardwareZoom };
+      if(caps && Array.isArray(caps.focusMode) && caps.focusMode.includes("continuous"))
+        adv.focusMode = "continuous";
+      await track.applyConstraints({ advanced:[adv] });
       const set = track.getSettings ? track.getSettings() : null;
       const applied = set && typeof set.zoom === "number" && set.zoom > 0
         ? set.zoom : plan.hardwareZoom;
@@ -2135,11 +2251,66 @@ async function applyScannerZoom(track){
       plan = { hardwareZoom:1, previewScale:SCAN_ZOOM, totalZoom:SCAN_ZOOM };
     }
   }
-  try{
-    if(track && caps && Array.isArray(caps.focusMode) && caps.focusMode.includes("continuous"))
-      await track.applyConstraints({ advanced:[{ focusMode:"continuous" }] });
-  }catch(e){ /* focus is best-effort */ }
+  scanZoomValue = plan.hardwareZoom;
+  await applyScannerFocus(track);   // sharp focus from the first frame
   return plan;
+}
+/* ---- Scanner focus: zoom was perfect, focus sometimes drifted soft.
+   Continuous autofocus when supported, tap-to-focus at the tapped point
+   (pointsOfInterest + single-shot, then back to continuous), and a
+   periodic refocus while scanning. Every step is best-effort and the
+   current zoom is always re-sent so focus never disturbs it. ---- */
+function scannerFocusPlan(caps){
+  const modes = caps && Array.isArray(caps.focusMode) ? caps.focusMode : [];
+  return {
+    continuous: modes.includes("continuous"),
+    singleShot: modes.includes("single-shot"),
+    pointsOfInterest: !!(caps && caps.pointsOfInterest)
+  };
+}
+async function applyScannerFocus(track, point){
+  if(!track || !track.applyConstraints) return false;
+  let caps = null;
+  try{ caps = track.getCapabilities ? track.getCapabilities() : null; }catch(e){}
+  const plan = scannerFocusPlan(caps);
+  const withZoom = adv => {
+    if(scanZoomValue > 1) adv.zoom = scanZoomValue;
+    return { advanced:[adv] };
+  };
+  try{
+    if(point && plan.singleShot){
+      const adv = { focusMode:"single-shot" };
+      if(plan.pointsOfInterest) adv.pointsOfInterest = [point];
+      await track.applyConstraints(withZoom(adv));
+      if(plan.continuous){
+        /* Let the single-shot settle on the tapped barcode, then hand
+           back to continuous autofocus for tracking. */
+        setTimeout(() => {
+          if(scanTrack === track)
+            track.applyConstraints(withZoom({ focusMode:"continuous" })).catch(() => {});
+        }, 700);
+      }
+      return true;
+    }
+    if(plan.continuous){
+      const adv = { focusMode:"continuous" };
+      if(point && plan.pointsOfInterest) adv.pointsOfInterest = [point];
+      await track.applyConstraints(withZoom(adv));
+      return true;
+    }
+    if(plan.singleShot){
+      const adv = { focusMode:"single-shot" };
+      if(plan.pointsOfInterest) adv.pointsOfInterest = [point || { x:0.5, y:0.5 }];
+      await track.applyConstraints(withZoom(adv));
+      return true;
+    }
+  }catch(e){ /* focus unsupported/rejected — scanning continues as before */ }
+  return false;
+}
+function refocusScanner(point){
+  /* Tap passes a point (single-shot there); the periodic refocus passes
+     none, re-asserting continuous autofocus without focus hunting. */
+  if(scanTrack) applyScannerFocus(scanTrack, point || null);
 }
 /* Upscale the thin-strip crop before decoding so small barcodes get big,
    crisp bars for the detector (pure/testable). */
@@ -2259,7 +2430,8 @@ async function openImeiScanner(purpose){
     /* High resolution = more pixels on a small barcode; zoom tops it up. */
     scanStream = await navigator.mediaDevices.getUserMedia({
       video:{ facingMode:"environment",
-              width:{ ideal:1920 }, height:{ ideal:1080 } },
+              width:{ ideal:1920 }, height:{ ideal:1080 },
+              focusMode:{ ideal:"continuous" } },
       audio:false });
     const video = document.getElementById("scanner-video");
     if(!video){ stopScanner(); return; }
@@ -2269,6 +2441,7 @@ async function openImeiScanner(purpose){
        preview scale for the remainder (full 2x digital if unsupported). */
     let previewScale = SCAN_ZOOM;
     const track = scanStream.getVideoTracks ? scanStream.getVideoTracks()[0] : null;
+    scanTrack = track;
     const plan = await applyScannerZoom(track);
     previewScale = plan.previewScale;
     if(!document.getElementById("scanner-video")){ stopScanner(); return; }
@@ -2276,6 +2449,26 @@ async function openImeiScanner(purpose){
     const badge = document.getElementById("scanner-zoom-badge");
     if(badge) badge.textContent =
       (Math.round(plan.totalZoom * 10) / 10) + "×";
+    /* Tap-to-focus: tap the barcode on the preview to focus sharply
+       there (ring shows where); periodic refocus keeps it sharp if the
+       camera drifts soft while aiming. */
+    const frameEl = document.getElementById("scanner-frame");
+    if(frameEl) frameEl.addEventListener("pointerdown", ev => {
+      const r = frameEl.getBoundingClientRect();
+      if(!r.width || !r.height) return;
+      const px = Math.min(1, Math.max(0, (ev.clientX - r.left) / r.width));
+      const py = Math.min(1, Math.max(0, (ev.clientY - r.top) / r.height));
+      const ring = document.createElement("span");
+      ring.className = "scanner-focus-ring";
+      ring.style.left = (px * 100) + "%"; ring.style.top = (py * 100) + "%";
+      frameEl.appendChild(ring);
+      setTimeout(() => ring.remove(), 950);
+      refocusScanner({ x:px, y:py });
+    });
+    if(scanFocusTimer) clearInterval(scanFocusTimer);
+    scanFocusTimer = setInterval(() => {
+      if(!scanHandled && document.getElementById("scanner-video")) refocusScanner();
+    }, 3000);
     let formats = ["code_128","code_39","ean_13","ean_8","upc_a","upc_e","itf","qr_code"];
     try{
       const supported = await window.BarcodeDetector.getSupportedFormats();
@@ -2375,6 +2568,64 @@ function openStaffLoginSheet(){
   "</form>");
 }
 
+/* Stock-in completion (also after supplier-due Yes). Balances deduct
+   only the amounts actually paid, per cash/bank source; the remainder
+   stays recorded as due under the supplier (txn + stock record). */
+function completeStockIn(pl){
+  const model = modelById(pl.modelId);
+  if(!model) return;
+  pl.payments.forEach(pp => { if(pp.amount > 0) applyMoney(pp.source, -pp.amount); });
+  const source = pl.paid <= 0 ? "due"
+    : pl.payments.length === 1 ? pl.payments[0].source : "split";
+  const txn = addTxn("purchase", -pl.totalCost, modelLabel(model),
+    { personId:pl.supplierId, modelId:pl.modelId, qty:pl.qty, source,
+      payments:pl.payments, paid:pl.paid, due:pl.due,
+      rebuyImeis:(pl.rebuyImeis || []).slice() });
+  if(pl.multi){
+    pl.imeis.forEach((imei, i) => {
+      S.stock.unshift({ id:uid(), modelId:pl.modelId, qty:1, originalQty:1,
+        buyPrice:pl.buyPrice, sellPrice:pl.sellPrice,
+        imei, rebuy:!!soldImeiInfo(imei), sku:pl.sku ? pl.sku+"-"+(i+1) : "",
+        supplierId:pl.supplierId, source, payments:pl.payments,
+        paid:pl.paid, due:pl.due, txnId:txn.id, date:today() });
+    });
+  } else {
+    S.stock.unshift({ id:uid(), modelId:pl.modelId, qty:pl.qty, originalQty:pl.qty,
+      buyPrice:pl.buyPrice, sellPrice:pl.sellPrice,
+      imei:pl.imeis[0], rebuy:!!soldImeiInfo(pl.imeis[0]), sku:pl.sku,
+      supplierId:pl.supplierId, source, payments:pl.payments,
+      paid:pl.paid, due:pl.due, txnId:txn.id, date:today() });
+  }
+  pendingImeis = [];
+  save(); closeSheet(); stockTab = "stock"; view = "stock"; render();
+  toast(pl.due > 0 ? t("stockInDone")+" · "+t("due")+": "+money(pl.due) : t("stockInDone"));
+}
+function completeEditStock(pl){
+  const b = S.stock.find(x => x.id === pl.batchId);
+  const model = modelById(pl.modelId);
+  if(!b || !model) return;
+  // Refund the old paid parts, then deduct the new paid parts.
+  const oldPayments = (b.payments && b.payments.length) ? b.payments
+    : (b.source && b.source !== "due"
+        ? [{ source:b.source, amount:(b.originalQty || b.qty || 0) * (b.buyPrice || 0) }] : []);
+  oldPayments.forEach(pp => applyMoney(pp.source, pp.amount));
+  pl.payments.forEach(pp => { if(pp.amount > 0) applyMoney(pp.source, -pp.amount); });
+  const source = pl.paid <= 0 ? "due"
+    : pl.payments.length === 1 ? pl.payments[0].source : "split";
+  const txn = b.txnId ? S.transactions.find(x => x.id === b.txnId) : null;
+  if(txn){ txn.amount = -pl.totalCost; txn.qty = pl.newOriginalQty; txn.label = modelLabel(model);
+    txn.modelId = pl.modelId; txn.personId = pl.supplierId; txn.source = source;
+    txn.payments = pl.payments; txn.paid = pl.paid; txn.due = pl.due; }
+  b.modelId = pl.modelId; b.qty = pl.qty; b.originalQty = pl.newOriginalQty;
+  b.buyPrice = pl.buyPrice; b.sellPrice = pl.sellPrice;
+  if(pl.imei !== b.imei) b.rebuy = !!soldImeiInfo(pl.imei);
+  b.imei = pl.imei; b.sku = pl.sku;
+  b.supplierId = pl.supplierId; b.source = source; b.payments = pl.payments;
+  b.paid = pl.paid; b.due = pl.due;
+  save(); closeSheet(); stockTab = "stock"; view = "stock"; render();
+  toast(pl.due > 0 ? t("stockUpdated")+" · "+t("due")+": "+money(pl.due) : t("stockUpdated"));
+}
+
 /* ---------------- Form handlers ---------------- */
 function handleForm(form){
   const fd = new FormData(form);
@@ -2439,6 +2690,7 @@ function handleForm(form){
       return toast(t("rebuyRequired")+": "+soldAgain.join(", "));
     }
     if(buyPrice <= 0) return toast(t("buyPriceRequired"));
+    if(!sellPriceValid(buyPrice, sellPrice)) return toast(t("sellMustBeHigher"));
     const supplier = resolveSupplier(get);
     if(!supplier) return toast(t("supplierRequired"));
     // Multi-IMEI: each IMEI is one phone. Single IMEI keeps the old qty flow.
@@ -2446,26 +2698,15 @@ function handleForm(form){
     const qty = multi ? imeis.length : Math.max(1, Math.round(num(get("qty"))));
     const totalCost = qty * buyPrice;
     const payments = readPayments(form, get);
-    const payErr = validatePayments(payments, totalCost);
+    const payErr = validateStockPayments(payments, totalCost);
     if(payErr) return toast(payErr);
-    payments.forEach(pp => applyMoney(pp.source, -pp.amount));
-    const source = payments.length === 1 ? payments[0].source : "split";
-    const txn = addTxn("purchase", -totalCost, modelLabel(model),
-      { personId:supplier.id, modelId:model.id, qty, source, payments,
-        rebuyImeis:soldAgain.slice() });
-    if(multi){
-      imeis.forEach((imei, i) => {
-        S.stock.unshift({ id:uid(), modelId:model.id, qty:1, originalQty:1, buyPrice, sellPrice,
-          imei, rebuy:!!soldImeiInfo(imei), sku:get("sku") ? get("sku")+"-"+(i+1) : "",
-          supplierId:supplier.id, source, payments, txnId:txn.id, date:today() });
-      });
-    } else {
-      S.stock.unshift({ id:uid(), modelId:model.id, qty, originalQty:qty, buyPrice, sellPrice,
-        imei:imeis[0], rebuy:!!soldImeiInfo(imeis[0]), sku:get("sku"),
-        supplierId:supplier.id, source, payments, txnId:txn.id, date:today() });
-    }
-    pendingImeis = [];
-    save(); closeSheet(); stockTab = "stock"; view = "stock"; render(); toast(t("stockInDone"));
+    const calc = computeStockPayment(totalCost, payments);
+    const payload = { kind:"stockin", modelId:model.id, imeis:imeis.slice(), multi, qty,
+      buyPrice, sellPrice, sku:get("sku"), supplierId:supplier.id,
+      supplierName:supplier.name, totalCost, payments:calc.payments.filter(x => x.amount > 0),
+      paid:calc.paid, due:calc.due, rebuyImeis:soldAgain.slice() };
+    if(calc.due > 0.009){ showSupplierDuePopup(payload); return; }
+    completeStockIn(payload);
   }
   else if(kind === "edit-stock"){
     const b = S.stock.find(x => x.id === form.dataset.id);
@@ -2481,32 +2722,26 @@ function handleForm(form){
       return toast(t("rebuyRequired")+": "+get("imei"));
     }
     if(buyPrice <= 0) return toast(t("buyPriceRequired"));
+    const sellPrice = num(get("sellPrice"));
+    if(!sellPriceValid(buyPrice, sellPrice)) return toast(t("sellMustBeHigher"));
     const supplier = resolveSupplier(get);
     if(!supplier) return toast(t("supplierRequired"));
-    // Split payment parts must add up to the (corrected) total buying price,
-    // counting units already sold from this batch.
+    // Payment parts auto-calculate against the (corrected) total buying
+    // price, counting units already sold from this batch; any remainder
+    // may stay as supplier due (asked, like stock-in).
     const soldQty = Math.max(0, (b.originalQty || b.qty || 0) - (b.qty || 0));
     const newOriginalQty = soldQty + qty;
     const newCost = newOriginalQty * buyPrice;
     const payments = readPayments(form, get);
-    const payErr = validatePayments(payments, newCost);
+    const payErr = validateStockPayments(payments, newCost);
     if(payErr) return toast(payErr);
-    // Refund the old payment parts, then deduct the new parts.
-    const oldPayments = (b.payments && b.payments.length) ? b.payments
-      : (b.source && b.source !== "due"
-          ? [{ source:b.source, amount:(b.originalQty || b.qty || 0) * (b.buyPrice || 0) }] : []);
-    oldPayments.forEach(pp => applyMoney(pp.source, pp.amount));
-    payments.forEach(pp => applyMoney(pp.source, -pp.amount));
-    const source = payments.length === 1 ? payments[0].source : "split";
-    const txn = b.txnId ? S.transactions.find(x => x.id === b.txnId) : null;
-    if(txn){ txn.amount = -newCost; txn.qty = newOriginalQty; txn.label = modelLabel(model);
-      txn.modelId = model.id; txn.personId = supplier.id; txn.source = source; txn.payments = payments; }
-    b.modelId = model.id; b.qty = qty; b.originalQty = newOriginalQty; b.buyPrice = buyPrice;
-    b.sellPrice = num(get("sellPrice"));
-    if(get("imei") !== b.imei) b.rebuy = !!soldImeiInfo(get("imei"));
-    b.imei = get("imei"); b.sku = get("sku");
-    b.supplierId = supplier.id; b.source = source; b.payments = payments;
-    save(); closeSheet(); stockTab = "stock"; view = "stock"; render(); toast(t("stockUpdated"));
+    const calc = computeStockPayment(newCost, payments);
+    const payload = { kind:"edit-stock", batchId:b.id, modelId:model.id, qty,
+      newOriginalQty, buyPrice, sellPrice, imei:get("imei"), sku:get("sku"),
+      supplierId:supplier.id, supplierName:supplier.name, totalCost:newCost,
+      payments:calc.payments.filter(x => x.amount > 0), paid:calc.paid, due:calc.due };
+    if(calc.due > 0.009){ showSupplierDuePopup(payload); return; }
+    completeEditStock(payload);
   }
   else if(kind === "sale"){
     const price = num(get("price"));
@@ -2773,13 +3008,21 @@ document.addEventListener("click", e => {
   else if(a === "report-detail") reportDetailSheet(el.dataset.kind);
   else if(a === "add-payment-row"){
     const host = document.getElementById("pay-rows");
-    if(host){ host.insertAdjacentHTML("beforeend", paymentRow("", "")); updatePayTotal(); }
+    if(host){
+      /* New payment way auto-suggests the remaining amount (e.g. cash 5
+         of 10 -> new bank row already shows 5; bank 3 -> next row 2). */
+      const form = document.querySelector('form[data-form="stockin"], form[data-form="edit-stock"]');
+      const calc = computeStockPayment(stockFormTotal(), readPayments(form));
+      host.insertAdjacentHTML("beforeend",
+        paymentRow("", calc.due > 0 ? calc.due : ""));
+      updatePayTotal(false);
+    }
   }
   else if(a === "remove-payment-row"){
     const row = el.closest(".pay-row");
     const host = document.getElementById("pay-rows");
-    if(row && host && host.querySelectorAll(".pay-row").length > 1) row.remove();
-    updatePayTotal();
+    if(row && host && host.querySelectorAll(".stock-pay-row").length > 1) row.remove();
+    updatePayTotal(false);
   }
   else if(a === "open-person") openPersonSheet();
   else if(a === "edit-person"){ const p = personById(id); if(p) openPersonSheet(p); }
@@ -2835,7 +3078,21 @@ document.addEventListener("click", e => {
         }
         updateSalePayUI(false);
       }
-      updatePayTotal();
+      else if(cfg.onPick === "stock-pay-source"){
+        /* Selecting Cash/Bank auto-suggests the remaining buying amount
+           into this row (buy 10 -> cash 10; cash overwritten to 5 ->
+           bank row suggests 5). Manual overwrite always wins. */
+        const row = combo.closest(".stock-pay-row");
+        const amt = row && row.querySelector(".stock-pay-amount");
+        if(amt && !num(amt.value)){
+          const form = document.querySelector('form[data-form="stockin"], form[data-form="edit-stock"]');
+          const others = readPayments(form).reduce((a,x) => a + x.amount, 0);
+          const suggest = Math.round((stockFormTotal() - others) * 100) / 100;
+          if(suggest > 0) amt.value = suggest;
+        }
+        updatePayTotal(false);
+      }
+      updatePayTotal(false);
     }
   }
   else if(a === "supplier-arrow"){
@@ -2887,6 +3144,8 @@ document.addEventListener("click", e => {
     if(person){ fillCustomerFields(person);
       if(combo) combo.querySelector(".customer-list").hidden = true; }
   }
+  else if(a === "supplier-due-yes") confirmSupplierDue();
+  else if(a === "supplier-due-no") cancelSupplierDue();
   else if(a === "due-yes") confirmDueSale();
   else if(a === "due-no") cancelDueSale();
   else if(a === "scan-sale-imei") openImeiScanner();
@@ -2957,8 +3216,10 @@ document.addEventListener("input", e => {
       e.target.name === "price" || e.target.name === "qty"))
     updateSalePayUI(e.target.name === "price" || e.target.name === "qty");
   if(e.target.name === "imei") updateRebuyAlert();
-  if(e.target.closest && (e.target.closest(".pay-row") ||
-     e.target.name === "qty" || e.target.name === "buyPrice" || e.target.name === "imei")) updatePayTotal();
+  if(e.target.closest && (e.target.closest(".stock-pay-row") ||
+     e.target.name === "qty" || e.target.name === "buyPrice" || e.target.name === "imei"))
+    updatePayTotal(e.target.name === "qty" || e.target.name === "buyPrice" ||
+                   e.target.name === "imei");
 });
 document.addEventListener("change", e => {
   const el = e.target.closest('[data-action-change="toggle-supplier"]');
