@@ -42,7 +42,9 @@ const ICONS = {
   swap:'<path d="M7 4 3.5 7.5 7 11M3.5 7.5H20M17 13l3.5 3.5L17 20M20.5 16.5H4"/>',
   eye:'<path d="M2.5 12S6 5 12 5s9.5 7 9.5 7-3.5 7-9.5 7S2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/>',
   camera:'<path d="M4 8h3l2-2.5h6L17 8h3a1.5 1.5 0 0 1 1.5 1.5V19a1.5 1.5 0 0 1-1.5 1.5H4A1.5 1.5 0 0 1 2.5 19V9.5A1.5 1.5 0 0 1 4 8Z"/><circle cx="12" cy="13.5" r="3.6"/>',
-  barcode:'<path d="M4 5v14M7.5 5v14M10.5 5v9M13.5 5v14M16.5 5v9M20 5v14"/>'
+  barcode:'<path d="M4 5v14M7.5 5v14M10.5 5v9M13.5 5v14M16.5 5v9M20 5v14"/>',
+  printer:'<path d="M7 8V3.5h10V8"/><rect x="3.5" y="8" width="17" height="8" rx="2"/><path d="M7 13.5h10v7H7z"/><path d="M17.5 11h.01"/>',
+  scissors:'<circle cx="6" cy="6.5" r="2.8"/><circle cx="6" cy="17.5" r="2.8"/><path d="M8.2 8.2 20 19M8.2 15.8 20 5"/>'
 };
 function icon(name, cls){
   return '<svg class="ic '+(cls||'')+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(ICONS[name]||ICONS.box)+'</svg>';
@@ -160,7 +162,12 @@ const T = {
     remaining:'বাকি আছে', paidFull:'পুরো টাকা পাওয়া গেছে ✓', overpaid:'দামের চেয়ে বেশি টাকা দেওয়া হয়েছে',
     selectPaySource:'Cash নাকি কোন ব্যাংক select করুন', paidAmount:'পাওয়া টাকা', totalDue:'মোট বাকি (Due)',
     dueAsk:'বাকি টাকা কি due থাকবে?', dueYes:'হ্যাঁ, due থাকবে', dueNo:'না, payment ঠিক করি',
-    dueRecorded:'Due হিসেবে রাখা হয়েছে'
+    dueRecorded:'Due হিসেবে রাখা হয়েছে',
+    printMemo:'মেমো প্রিন্ট করুন (A4)', viewMemo:'মেমো দেখুন',
+    customerCopy:'কাস্টমার কপি', shopCopy:'দোকানের কপি', memoNo:'মেমো নং', time:'সময়',
+    product:'প্রোডাক্ট', unitPrice:'একক দাম', customerDetails:'কাস্টমারের তথ্য',
+    paymentDetails:'পেমেন্টের বিবরণ', signatureCustomer:'কাস্টমারের স্বাক্ষর',
+    signatureShop:'দোকানের স্বাক্ষর', thankYou:'ধন্যবাদ! আবার আসবেন।', cutHere:'এখানে কাটুন'
   },
   en:{
     sub:'Mobile/gadget shop accounts', home:'Home', stock:'Stock', sell:'Sell', people:'People', more:'More',
@@ -272,7 +279,12 @@ const T = {
     remaining:'Remaining', paidFull:'Full amount received ✓', overpaid:'More than the price has been entered',
     selectPaySource:'Select cash or which bank', paidAmount:'Received', totalDue:'Total due',
     dueAsk:'Keep the remaining amount as due?', dueYes:'Yes, keep as due', dueNo:'No, fix payment',
-    dueRecorded:'Kept as due'
+    dueRecorded:'Kept as due',
+    printMemo:'Print memo (A4)', viewMemo:'View memo',
+    customerCopy:'Customer copy', shopCopy:'Shop copy', memoNo:'Memo no', time:'Time',
+    product:'Product', unitPrice:'Unit price', customerDetails:'Customer details',
+    paymentDetails:'Payment details', signatureCustomer:'Customer signature',
+    signatureShop:'Shop signature', thankYou:'Thank you! Please come again.', cutHere:'Cut here'
   }
 };
 
@@ -959,6 +971,7 @@ function salesHistoryHtml(){
       '</div><div class="end"><div class="amt pos">'+money(m.total)+'</div>'+
       '<span class="pill rose">'+esc(t("sold"))+"</span>"+
       (memoDue(m) > 0 ? '<span class="pill due-pill">'+esc(t("due"))+" "+money(memoDue(m))+"</span>" : "")+
+      (!isStaff() ? '<button class="btn small secondary" data-action="open-memo" data-id="'+m.id+'" style="margin-top:6px">'+icon("receipt")+esc(t("viewMemo"))+"</button>" : "")+
       "</div></div>";
   }).join("")+"</div>";
 }
@@ -1004,28 +1017,116 @@ function bindSellForm(){
   lastSaleAutoTotal = saleFormTotal();
   updateSalePayUI(false);
 }
+/* ---- A4 sale memo: top 2/3 customer copy, bottom 1/3 shop copy ---- */
+function memoNumber(memo){
+  if(memo && memo.memoNo) return memo.memoNo;
+  const idx = (S.memos || []).findIndex(m => memo && m.id === memo.id);
+  const n = idx >= 0 ? (S.memos.length - idx) : (S.memos || []).length + 1;
+  return "MK-" + String(n).padStart(4, "0");
+}
+function nextMemoNumber(){
+  let max = (S.memos || []).length;
+  (S.memos || []).forEach(m => {
+    const n = parseInt(String(m.memoNo || "").replace(/\D/g, ""), 10);
+    if(!isNaN(n) && n > max) max = n;
+  });
+  return "MK-" + String(max + 1).padStart(4, "0");
+}
+function memoCustomer(memo, customer){
+  const c = customer || personById(memo.customerId) || {};
+  return {
+    name:(memo && memo.customerName) || c.name || "—",
+    phone:(memo && memo.customerPhone) || c.phone || "—",
+    address:(memo && memo.customerAddress) || c.address || ""
+  };
+}
+function memoPayments(memo){
+  if(memo.payments && memo.payments.length) return memo.payments;
+  if(memoPaid(memo) > 0 && memo.source && memo.source !== "due" && memo.source !== "split")
+    return [{ source:memo.source, amount:memoPaid(memo) }];
+  return [];
+}
+function a4MemoHtml(memo, customer){
+  const c = memoCustomer(memo, customer);
+  const no = memoNumber(memo);
+  const due = memoDue(memo), paid = memoPaid(memo);
+  const pays = memoPayments(memo);
+  const imeis = (memo.imeis && memo.imeis.length) ? memo.imeis.join(", ") : "—";
+  const brand = '<div class="a4-brand"><img class="a4-logo" src="'+LOGO+'" alt="MasterKhata logo" />' +
+    '<div><div class="a4-name">MASTER<span>KHATA</span></div>' +
+    '<div class="a4-tagline">INVENTORY • ACCOUNTS</div></div></div>';
+  const payRows = pays.length
+    ? pays.map(pp => '<div class="a4-row"><span>'+esc(t("paidVia"))+" · "+esc(sourceLabel(pp.source))+
+        '</span><b>'+money(pp.amount)+"</b></div>").join("")
+    : '<div class="a4-row"><span>'+esc(t("paidVia"))+'</span><b>—</b></div>';
+  const dueRow = due > 0
+    ? '<div class="a4-row a4-due"><span>'+esc(t("due"))+'</span><b>'+money(due)+"</b></div>" : "";
+  return '<div class="a4-wrap"><div class="a4-page" id="a4-memo">' +
+    /* ---------- Customer section: top 2/3 ---------- */
+    '<section class="a4-section a4-customer">' +
+      '<div class="a4-head">'+brand+
+        '<div class="a4-copy-badge">'+esc(t("customerCopy"))+"</div></div>" +
+      '<div class="a4-meta"><span><b>'+esc(t("memoNo"))+":</b> "+esc(no)+"</span>" +
+        "<span><b>"+esc(t("date"))+":</b> "+esc(memo.date || "—")+
+        (memo.time ? " &nbsp;<b>"+esc(t("time"))+":</b> "+esc(memo.time) : "")+"</span></div>" +
+      '<div class="a4-box"><div class="a4-box-title">'+esc(t("customerDetails"))+"</div>" +
+        '<div class="a4-grid">' +
+          "<div><span>"+esc(t("name"))+"</span><b>"+esc(c.name)+"</b></div>" +
+          "<div><span>"+esc(t("phone"))+"</span><b>"+esc(c.phone)+"</b></div>" +
+          (c.address ? '<div class="a4-wide"><span>'+esc(t("address"))+"</span><b>"+esc(c.address)+"</b></div>" : "") +
+        "</div></div>" +
+      '<table class="a4-table"><thead><tr><th>'+esc(t("product"))+"</th><th>"+esc(t("qty"))+
+        "</th><th>"+esc(t("unitPrice"))+"</th><th>"+esc(t("total"))+"</th></tr></thead>" +
+        "<tbody><tr><td><b>"+esc(memo.label)+'</b><div class="a4-imei">IMEI: '+esc(imeis)+"</div></td>" +
+        "<td>"+esc(memo.qty)+"</td><td>"+money(memo.price)+"</td><td><b>"+money(memo.total)+"</b></td></tr></tbody></table>" +
+      '<div class="a4-pay"><div class="a4-box-title">'+esc(t("paymentDetails"))+"</div>" +
+        payRows +
+        '<div class="a4-row"><span>'+esc(t("paidAmount"))+'</span><b>'+money(paid)+"</b></div>" +
+        dueRow +
+        '<div class="a4-row a4-grand"><span>'+esc(t("total"))+'</span><b>'+money(memo.total)+"</b></div>" +
+      "</div>" +
+      '<div class="a4-foot"><div class="a4-thanks">'+esc(t("thankYou"))+"</div>" +
+        '<div class="a4-signs"><div><i></i><span>'+esc(t("signatureCustomer"))+"</span></div>" +
+        "<div><i></i><span>"+esc(t("signatureShop"))+"</span></div></div></div>" +
+      '<div class="a4-cut">'+icon("scissors")+"<span>"+esc(t("cutHere"))+"</span></div>" +
+    "</section>" +
+    /* ---------- Shop section: bottom 1/3 ---------- */
+    '<section class="a4-section a4-shop">' +
+      '<div class="a4-head a4-head-sm">'+brand+
+        '<div class="a4-copy-badge shop">'+esc(t("shopCopy"))+"</div></div>" +
+      '<div class="a4-meta"><span><b>'+esc(t("memoNo"))+":</b> "+esc(no)+"</span>" +
+        "<span><b>"+esc(t("date"))+":</b> "+esc(memo.date || "—")+
+        (memo.time ? " &nbsp;<b>"+esc(t("time"))+":</b> "+esc(memo.time) : "")+"</span></div>" +
+      '<div class="a4-grid a4-grid-shop">' +
+        "<div><span>"+esc(t("name"))+"</span><b>"+esc(c.name)+"</b></div>" +
+        "<div><span>"+esc(t("phone"))+"</span><b>"+esc(c.phone)+"</b></div>" +
+        '<div class="a4-wide"><span>'+esc(t("product"))+"</span><b>"+esc(memo.label)+"</b></div>" +
+        '<div class="a4-wide"><span>IMEI</span><b>'+esc(imeis)+"</b></div>" +
+      "</div>" +
+      '<div class="a4-amounts">' +
+        "<div><span>"+esc(t("total"))+"</span><b>"+money(memo.total)+"</b></div>" +
+        "<div><span>"+esc(t("paidAmount"))+"</span><b>"+money(paid)+"</b></div>" +
+        (due > 0 ? '<div class="a4-due"><span>'+esc(t("due"))+"</span><b>"+money(due)+"</b></div>" : "") +
+      "</div>" +
+      '<div class="a4-signs a4-signs-shop"><div><i></i><span>'+esc(t("signatureCustomer"))+"</span></div>" +
+      "<div><i></i><span>"+esc(t("signatureShop"))+"</span></div></div>" +
+    "</section>" +
+  "</div></div>";
+}
 function showMemo(memo, customer){
-  openSheet(sheetHead("receipt", t("memo"))+
-    '<div class="memo"><div class="m-head"><img class="m-logo" src="'+LOGO+'" alt="MasterKhata logo" /><div class="n">MasterKhata</div><div class="muted">'+esc(t("date"))+": "+esc(memo.date)+"</div></div>"+
-    "<table>"+
-      "<tr><td>"+esc(t("name"))+"</td><td>"+esc(customer.name || "—")+"</td></tr>"+
-      "<tr><td>"+esc(t("phone"))+"</td><td>"+esc(customer.phone || "—")+"</td></tr>"+
-      (customer.address ? "<tr><td>"+esc(t("address"))+"</td><td>"+esc(customer.address)+"</td></tr>" : "")+
-      "<tr><td>"+esc(memo.label)+" × "+memo.qty+"</td><td>"+money(memo.price)+" / "+esc(t("pcs"))+"</td></tr>"+
-      ((memo.imeis && memo.imeis.length)
-        ? "<tr><td>IMEI</td><td>"+esc(memo.imeis.join(", "))+"</td></tr>" : "")+
-      ((memo.payments && memo.payments.length)
-        ? memo.payments.map(pp => "<tr><td>"+esc(t("paidVia"))+" · "+esc(sourceLabel(pp.source))+
-            "</td><td>"+money(pp.amount)+"</td></tr>").join("") : "")+
-      (memoDue(memo) > 0
-        ? '<tr><td class="due-text">'+esc(t("due"))+'</td><td class="due-text">'+money(memoDue(memo))+"</td></tr>" : "")+
-    "</table>"+
-    '<div class="total"><span>'+esc(t("total"))+"</span><span>"+money(memo.total)+"</span></div>"+
-    (memoDue(memo) > 0
-      ? '<div class="total due-text"><span>'+esc(t("paidAmount"))+"</span><span>"+money(memoPaid(memo))+"</span></div>"+
-        '<div class="total due-text"><span>'+esc(t("due"))+"</span><span>"+money(memoDue(memo))+"</span></div>" : "")+
-    "</div>"+
-    '<div class="sheet-actions"><button class="btn" data-action="close-sheet">'+icon("check")+esc(t("close"))+"</button></div>");
+  openSheet(sheetHead("receipt", t("memo")) +
+    a4MemoHtml(memo, customer) +
+    '<div class="sheet-actions memo-actions">' +
+      '<button type="button" class="btn secondary" data-action="close-sheet">'+icon("check")+esc(t("close"))+"</button>" +
+      '<button type="button" class="btn purple" data-action="print-memo">'+icon("printer")+esc(t("printMemo"))+"</button>" +
+    "</div>");
+}
+function printMemo(){
+  document.body.classList.add("printing-memo");
+  const done = () => document.body.classList.remove("printing-memo");
+  window.addEventListener("afterprint", done, { once:true });
+  setTimeout(() => window.print(), 60);
+  setTimeout(done, 60000);
 }
 
 /* ---------------- People: customers / suppliers ---------------- */
@@ -2278,7 +2379,11 @@ function completeSale(pl){
   pl.payments.forEach(pp => { if(pp.amount > 0) applyMoney(pp.source, pp.amount); });
   const source = pl.paid <= 0 ? "due"
     : pl.payments.length === 1 ? pl.payments[0].source : "split";
-  const memo = { id:uid(), date:today(), customerId:customer.id,
+  const now = new Date();
+  const memo = { id:uid(), memoNo:nextMemoNumber(), date:today(),
+    time:String(now.getHours()).padStart(2,"0")+":"+String(now.getMinutes()).padStart(2,"0"),
+    customerId:customer.id, customerName:customer.name || "", customerPhone:customer.phone || "",
+    customerAddress:customer.address || "", modelId:pl.modelId,
     label:modelLabel(model), qty:pl.qty, price:pl.price, total:pl.total, cost,
     source, payments:pl.payments, paid:pl.paid, due:pl.due,
     imeis:soldUnits.slice() };
@@ -2351,6 +2456,8 @@ document.addEventListener("click", e => {
   else if(a === "people-tab"){ peopleTab = el.dataset.v; render(); bindPeopleSearch(); }
   else if(a === "more-tab"){ moreTab = el.dataset.v; render(); }
   else if(a === "close-sheet") closeSheet();
+  else if(a === "print-memo") printMemo();
+  else if(a === "open-memo"){ const m = (S.memos || []).find(x => x.id === id); if(m) showMemo(m, personById(m.customerId)); }
   else if(a === "close-dup-popup") closeDuplicateImeiPopup();
   else if(a === "open-model") openModelSheet();
   else if(a === "model-done"){ closeSheet(); stockTab = "models"; view = "stock"; render(); }
