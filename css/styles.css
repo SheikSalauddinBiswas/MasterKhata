@@ -372,6 +372,16 @@ html[data-theme="dark"] .row-actions .icon-act{color:var(--teal-2)}
   display:grid;place-items:center;box-shadow:0 10px 20px rgba(79,70,229,.35);
 }
 .scan-btn svg{width:25px;height:25px}
+.add-imei-btn{
+  flex:none;width:54px;min-height:50px;border-radius:13px;color:#fff;
+  background:linear-gradient(135deg,#0d9488,#14b8a6);
+  display:grid;place-items:center;box-shadow:0 10px 20px rgba(13,148,136,.35);
+}
+.add-imei-btn svg{width:26px;height:26px}
+.imei-chips{margin-top:10px}
+.imei-chips:empty{margin-top:0}
+.imei-chip{gap:6px;letter-spacing:.3px}
+.imei-chip>svg{width:15px;height:15px;color:var(--teal)}
 .row-item .s svg{width:14px;height:14px;vertical-align:-2px}
 .scanner-overlay{
   position:fixed;inset:0;z-index:90;background:rgba(3,12,20,.82);
