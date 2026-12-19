@@ -612,7 +612,10 @@ html[data-theme="dark"] .pill.due-pill{color:#f87171}
 .dup-popup-model{margin-top:9px;font-size:13.5px;font-weight:700;color:var(--muted)}
 .dup-popup-ok{width:100%;margin-top:18px;min-height:52px;font-size:16px}
 
-/* ---------- A4 sale memo: customer 2/3 + shop 1/3 (paper always white) ---------- */
+/* ---------- A4 sale memo: customer 2/3 + shop 1/3 (paper always white) ----------
+   Typography rule (print): details 12pt, headings max 14pt, ONLY shop name 16pt.
+   Screen preview uses cqw proportional to A4 width (print width 194mm,
+   1cqw = 1.94mm = 5.5pt, so 12pt = 2.18cqw, 14pt = 2.55cqw, 16pt = 2.91cqw). */
 .a4-wrap{container-type:inline-size;overflow:auto;padding:4px 2px 8px}
 .a4-page{
   width:100%;max-width:560px;margin:0 auto;aspect-ratio:210/297;
@@ -620,62 +623,57 @@ html[data-theme="dark"] .pill.due-pill{color:#f87171}
   border:1px solid #d7e3e0;border-radius:8px;overflow:hidden;
   box-shadow:0 14px 34px rgba(10,40,36,.18);
   font-family:var(--font);font-variant-numeric:tabular-nums;
+  font-size:2.18cqw;line-height:1.35;
   -webkit-print-color-adjust:exact;print-color-adjust:exact;
 }
-.a4-section{position:relative;display:flex;flex-direction:column;padding:5cqw 6cqw;min-height:0}
+.a4-section{position:relative;display:flex;flex-direction:column;padding:3.2cqw 4.5cqw;min-height:0}
 .a4-customer{flex:2 1 0;border-bottom:2px dashed #94a3b8}
 .a4-shop{flex:1 1 0;background:#fbfdfd}
-.a4-head{display:flex;align-items:flex-start;justify-content:space-between;gap:4cqw;
-  border-bottom:3px solid #0f766e;padding-bottom:3cqw}
-.a4-brand{display:flex;align-items:center;gap:3cqw;min-width:0}
-.a4-logo{width:13cqw;height:13cqw;max-width:72px;max-height:72px;border-radius:3cqw;object-fit:cover;background:#0b0d12;flex:none}
-.a4-name{font-size:6.2cqw;font-weight:800;letter-spacing:.14em;color:#0b2e2a;line-height:1.05;white-space:nowrap}
+.a4-head{display:flex;align-items:center;justify-content:space-between;gap:3cqw;
+  border-bottom:2px solid #0f766e;padding-bottom:2cqw}
+.a4-brand{display:flex;align-items:center;gap:2.2cqw;min-width:0}
+.a4-logo{width:7cqw;height:7cqw;max-width:44px;max-height:44px;border-radius:1.6cqw;object-fit:cover;background:#0b0d12;flex:none}
+.a4-name{font-size:2.91cqw;font-weight:800;letter-spacing:.1em;color:#0b2e2a;line-height:1.1;white-space:nowrap}
 .a4-name span{color:#0d9488}
-.a4-tagline{font-size:2.5cqw;font-weight:700;letter-spacing:.34em;color:#64748b;margin-top:.8cqw;white-space:nowrap}
-.a4-copy-badge{flex:none;font-size:2.8cqw;font-weight:800;color:#fff;background:linear-gradient(135deg,#0f766e,#0ea5a4);
-  padding:1.4cqw 3cqw;border-radius:99px;white-space:nowrap}
+.a4-tagline{font-size:2cqw;font-weight:700;letter-spacing:.28em;color:#64748b;margin-top:.4cqw;white-space:nowrap}
+.a4-copy-badge{flex:none;font-size:2.18cqw;font-weight:800;color:#fff;background:linear-gradient(135deg,#0f766e,#0ea5a4);
+  padding:.9cqw 2.4cqw;border-radius:99px;white-space:nowrap}
 .a4-copy-badge.shop{background:linear-gradient(135deg,#7c3aed,#a855f7)}
-.a4-meta{display:flex;justify-content:space-between;gap:4cqw;flex-wrap:wrap;
-  font-size:3.3cqw;color:#334155;padding:2.6cqw 0}
-.a4-box{border:1.5px solid #d7e3e0;border-radius:3cqw;padding:3cqw 4cqw;background:#f6fbfa}
-.a4-box-title{font-size:2.9cqw;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#0f766e;margin-bottom:2cqw}
-.a4-grid{display:grid;grid-template-columns:1fr 1fr;gap:2cqw 5cqw;font-size:3.5cqw}
-.a4-grid span{display:block;font-size:2.7cqw;color:#64748b;font-weight:600}
+.a4-meta{display:flex;justify-content:space-between;gap:3cqw;flex-wrap:wrap;
+  font-size:2.18cqw;color:#334155;padding:1.8cqw 0}
+.a4-box{border:1.5px solid #d7e3e0;border-radius:2cqw;padding:2.2cqw 3cqw;background:#f6fbfa}
+.a4-box-title{font-size:2.55cqw;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:#0f766e;margin-bottom:1.4cqw}
+.a4-grid{display:grid;grid-template-columns:1fr 1fr;gap:1.4cqw 4cqw;font-size:2.18cqw}
+.a4-grid span{display:block;font-size:2cqw;color:#64748b;font-weight:600}
 .a4-grid b{font-weight:700;overflow-wrap:anywhere}
 .a4-wide{grid-column:1/-1}
-.a4-table{width:100%;border-collapse:collapse;margin-top:3.5cqw;font-size:3.5cqw}
-.a4-table th{text-align:left;font-size:2.8cqw;letter-spacing:.06em;text-transform:uppercase;color:#fff;
-  background:linear-gradient(135deg,#0f766e,#0ea5a4);padding:2.2cqw 2.6cqw}
-.a4-table th:first-child{border-radius:2.4cqw 0 0 0}
-.a4-table th:last-child{border-radius:0 2.4cqw 0 0}
-.a4-table td{padding:2.6cqw;border-bottom:1.5px solid #e2ecea;vertical-align:top}
+.a4-table{width:100%;border-collapse:collapse;margin-top:2.4cqw;font-size:2.18cqw}
+.a4-table th{text-align:left;font-size:2.18cqw;letter-spacing:.04em;text-transform:uppercase;color:#fff;
+  background:linear-gradient(135deg,#0f766e,#0ea5a4);padding:1.4cqw 2cqw}
+.a4-table th:first-child{border-radius:1.6cqw 0 0 0}
+.a4-table th:last-child{border-radius:0 1.6cqw 0 0}
+.a4-table td{padding:1.8cqw 2cqw;border-bottom:1.5px solid #e2ecea;vertical-align:top}
 .a4-table th:nth-child(n+2),.a4-table td:nth-child(n+2){text-align:right;white-space:nowrap}
-.a4-imei{font-size:3cqw;color:#475569;margin-top:.8cqw;overflow-wrap:anywhere}
-.a4-pay{margin-top:3.5cqw;border:1.5px solid #d7e3e0;border-radius:3cqw;padding:3cqw 4cqw}
-.a4-row{display:flex;justify-content:space-between;gap:5cqw;font-size:3.5cqw;padding:1.1cqw 0}
+.a4-imei{font-size:2.18cqw;color:#475569;margin-top:.5cqw;overflow-wrap:anywhere}
+.a4-pay{margin-top:2.4cqw;border:1.5px solid #d7e3e0;border-radius:2cqw;padding:2.2cqw 3cqw}
+.a4-row{display:flex;justify-content:space-between;gap:4cqw;font-size:2.18cqw;padding:.7cqw 0}
 .a4-row b{white-space:nowrap}
 .a4-due{color:#dc2626!important;font-weight:800}
-.a4-grand{border-top:2px solid #0f766e;margin-top:1.6cqw;padding-top:2.4cqw;font-size:4.4cqw;font-weight:800;color:#0b2e2a}
-.a4-foot{margin-top:auto;padding-top:3cqw}
-.a4-thanks{text-align:center;font-size:3.4cqw;font-weight:700;color:#0f766e;margin-bottom:6cqw}
-.a4-signs{display:flex;justify-content:space-between;gap:10cqw}
+.a4-grand{border-top:2px solid #0f766e;margin-top:1cqw;padding-top:1.4cqw;font-size:2.55cqw;font-weight:800;color:#0b2e2a}
+.a4-foot{margin-top:auto;padding-top:2cqw}
+.a4-thanks{text-align:center;font-size:2.18cqw;font-weight:700;color:#0f766e;margin-bottom:7cqw}
+.a4-signs{display:flex;justify-content:space-between;gap:8cqw}
 .a4-signs>div{flex:1;text-align:center}
-.a4-signs i{display:block;border-top:1.8px solid #475569;margin-bottom:1.4cqw}
-.a4-signs span{font-size:2.9cqw;color:#475569;font-weight:600}
+.a4-signs i{display:block;border-top:1.8px solid #475569;margin-bottom:1cqw}
+.a4-signs span{font-size:2.18cqw;color:#475569;font-weight:600}
 .a4-cut{position:absolute;left:50%;bottom:0;transform:translate(-50%,50%);z-index:2;
-  display:flex;align-items:center;gap:1.4cqw;background:#fff;color:#64748b;
-  font-size:2.6cqw;font-weight:700;padding:.6cqw 3cqw;border-radius:99px}
-.a4-cut svg{width:3.6cqw;height:3.6cqw}
-.a4-head-sm{border-bottom-width:2px;padding-bottom:2cqw}
-.a4-head-sm .a4-logo{width:9cqw;height:9cqw;border-radius:2.2cqw}
-.a4-head-sm .a4-name{font-size:4.6cqw}
-.a4-head-sm .a4-tagline{font-size:2cqw}
-.a4-grid-shop{gap:1.4cqw 5cqw;font-size:3.2cqw}
-.a4-amounts{display:flex;gap:4cqw;margin-top:2.6cqw}
-.a4-amounts>div{flex:1;border:1.5px solid #d7e3e0;border-radius:2.6cqw;padding:2cqw 3cqw;background:#f6fbfa}
-.a4-amounts span{display:block;font-size:2.7cqw;color:#64748b;font-weight:600}
-.a4-amounts b{font-size:4cqw}
-.a4-signs-shop{margin-top:auto;padding-top:5cqw}
+  display:flex;align-items:center;gap:1cqw;background:#fff;color:#64748b;
+  font-size:2cqw;font-weight:700;padding:.4cqw 2.4cqw;border-radius:99px}
+.a4-cut svg{width:2.6cqw;height:2.6cqw}
+.a4-head-sm{padding-bottom:1.4cqw}
+.a4-head-sm .a4-logo{width:6cqw;height:6cqw;border-radius:1.4cqw}
+.a4-grid-shop{gap:1cqw 4cqw}
+.a4-pay-shop{margin-top:1.8cqw;padding:1.6cqw 3cqw}
 
 /* ---------- Print: only the A4 memo, exact 2/3 + 1/3 ---------- */
 @page{size:A4 portrait;margin:8mm}
@@ -696,4 +694,21 @@ html[data-theme="dark"] .pill.due-pill{color:#f87171}
     border:none;border-radius:0;box-shadow:none;margin:0}
   body.printing-memo .a4-customer{flex:none;height:186.8mm}
   body.printing-memo .a4-shop{flex:none;height:93.4mm}
+  /* Exact print typography: details 12pt, headings 14pt, shop name only 16pt */
+  body.printing-memo .a4-page{font-size:12pt;line-height:1.35}
+  body.printing-memo .a4-name{font-size:16pt}
+  body.printing-memo .a4-box-title,
+  body.printing-memo .a4-grand{font-size:14pt}
+  body.printing-memo .a4-tagline,
+  body.printing-memo .a4-grid span,
+  body.printing-memo .a4-cut{font-size:11pt}
+  body.printing-memo .a4-copy-badge,
+  body.printing-memo .a4-meta,
+  body.printing-memo .a4-grid,
+  body.printing-memo .a4-table,
+  body.printing-memo .a4-table th,
+  body.printing-memo .a4-imei,
+  body.printing-memo .a4-row,
+  body.printing-memo .a4-thanks,
+  body.printing-memo .a4-signs span{font-size:12pt}
 }

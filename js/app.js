@@ -167,7 +167,7 @@ const T = {
     customerCopy:'কাস্টমার কপি', shopCopy:'দোকানের কপি', memoNo:'মেমো নং', time:'সময়',
     product:'প্রোডাক্ট', unitPrice:'একক দাম', customerDetails:'কাস্টমারের তথ্য',
     paymentDetails:'পেমেন্টের বিবরণ', signatureCustomer:'কাস্টমারের স্বাক্ষর',
-    signatureShop:'দোকানের স্বাক্ষর', thankYou:'ধন্যবাদ! আবার আসবেন।', cutHere:'এখানে কাটুন'
+    signatureShop:'দোকানের মালিকের স্বাক্ষর', thankYou:'ধন্যবাদ! আবার আসবেন।', cutHere:'এখানে কাটুন'
   },
   en:{
     sub:'Mobile/gadget shop accounts', home:'Home', stock:'Stock', sell:'Sell', people:'People', more:'More',
@@ -284,7 +284,7 @@ const T = {
     customerCopy:'Customer copy', shopCopy:'Shop copy', memoNo:'Memo no', time:'Time',
     product:'Product', unitPrice:'Unit price', customerDetails:'Customer details',
     paymentDetails:'Payment details', signatureCustomer:'Customer signature',
-    signatureShop:'Shop signature', thankYou:'Thank you! Please come again.', cutHere:'Cut here'
+    signatureShop:'Shop owner signature', thankYou:'Thank you! Please come again.', cutHere:'Cut here'
   }
 };
 
@@ -1090,7 +1090,7 @@ function a4MemoHtml(memo, customer){
         "<div><i></i><span>"+esc(t("signatureShop"))+"</span></div></div></div>" +
       '<div class="a4-cut">'+icon("scissors")+"<span>"+esc(t("cutHere"))+"</span></div>" +
     "</section>" +
-    /* ---------- Shop section: bottom 1/3 ---------- */
+    /* ---------- Shop section: bottom 1/3, full details, NO signatures ---------- */
     '<section class="a4-section a4-shop">' +
       '<div class="a4-head a4-head-sm">'+brand+
         '<div class="a4-copy-badge shop">'+esc(t("shopCopy"))+"</div></div>" +
@@ -1100,16 +1100,18 @@ function a4MemoHtml(memo, customer){
       '<div class="a4-grid a4-grid-shop">' +
         "<div><span>"+esc(t("name"))+"</span><b>"+esc(c.name)+"</b></div>" +
         "<div><span>"+esc(t("phone"))+"</span><b>"+esc(c.phone)+"</b></div>" +
+        (c.address ? '<div class="a4-wide"><span>'+esc(t("address"))+"</span><b>"+esc(c.address)+"</b></div>" : "") +
         '<div class="a4-wide"><span>'+esc(t("product"))+"</span><b>"+esc(memo.label)+"</b></div>" +
         '<div class="a4-wide"><span>IMEI</span><b>'+esc(imeis)+"</b></div>" +
+        "<div><span>"+esc(t("qty"))+"</span><b>"+esc(memo.qty)+"</b></div>" +
+        "<div><span>"+esc(t("unitPrice"))+"</span><b>"+money(memo.price)+"</b></div>" +
       "</div>" +
-      '<div class="a4-amounts">' +
-        "<div><span>"+esc(t("total"))+"</span><b>"+money(memo.total)+"</b></div>" +
-        "<div><span>"+esc(t("paidAmount"))+"</span><b>"+money(paid)+"</b></div>" +
-        (due > 0 ? '<div class="a4-due"><span>'+esc(t("due"))+"</span><b>"+money(due)+"</b></div>" : "") +
+      '<div class="a4-pay a4-pay-shop">' +
+        payRows +
+        '<div class="a4-row"><span>'+esc(t("paidAmount"))+'</span><b>'+money(paid)+"</b></div>" +
+        dueRow +
+        '<div class="a4-row a4-grand"><span>'+esc(t("total"))+'</span><b>'+money(memo.total)+"</b></div>" +
       "</div>" +
-      '<div class="a4-signs a4-signs-shop"><div><i></i><span>'+esc(t("signatureCustomer"))+"</span></div>" +
-      "<div><i></i><span>"+esc(t("signatureShop"))+"</span></div></div>" +
     "</section>" +
   "</div></div>";
 }
