@@ -53,7 +53,7 @@ const T = {
   bn:{
     sub:'মোবাইল/গ্যাজেট দোকানের হিসাব', home:'হোম', stock:'স্টক', sell:'বিক্রি', people:'মানুষ', more:'আরও',
     totalBalance:'মোট ব্যালেন্স (ক্যাশ + ব্যাংক)', cash:'ক্যাশ', bank:'ব্যাংক', stockValue:'স্টকের মূল্য', stockCount:'স্টকে আছে',
-    pcs:'টি', lowStock:'কম স্টক', recent:'সাম্প্রতিক কার্যক্রম', quick:'দ্রুত এন্ট্রি',
+    pcs:'টি', lowStock:'কম স্টক', recent:'সাম্প্রতিক কার্যক্রম', quick:'কুইক অ্যাক্সেস',
     stockIn:'স্টকে তুলুন', newModel:'মডেল এন্ট্রি', expense:'খরচ', sale:'বিক্রি করুন',
     guide:'শুরু করার গাইড',
     g1t:'১. মডেল/ভেরিয়েন্ট এন্ট্রি দিন', g1s:'স্টক ট্যাবে মডেল প্যানেলে iPhone 16 Pro Max-এর মতো মডেল, স্টোরেজ, কালার ও variant (USA/Global) ড্রপডাউন থেকে সিলেক্ট করে আলাদা আলাদা এন্ট্রি করুন।',
@@ -133,12 +133,18 @@ const T = {
     addImei:'IMEI যোগ করুন', imeiAdded:'টি IMEI যোগ হয়েছে', imeiDup:'এই IMEI আগেই যোগ করা হয়েছে',
     imeiInStock:'এই IMEI আগেই স্টকে আছে', totalCost:'মোট কেনা খরচ',
     multiImeiHint:'একই মডেলের একাধিক মোবাইল হলে IMEI লিখে/স্ক্যান করে + চাপুন—পর পর সব IMEI যোগ করে একসাথে স্টকে তুলুন।',
-    scanDone:'শেষ', scanNext:'স্ক্যান হয়েছে—পরেরটা ধরুন'
+    scanDone:'শেষ', scanNext:'স্ক্যান হয়েছে—পরেরটা ধরুন',
+    searchAll:'সবকিছু সার্চ করুন', globalSearchPh:'IMEI-এর শেষ ৪/৫ digit, নাম, মোবাইল, দাম…',
+    searchHint:'Supplier, customer, stock, model, দাম, IMEI, SKU—সব সার্চ করা যাবে। IMEI-এর শেষ ৪ বা ৫টা digit লিখলেই সেই device পাওয়া যাবে।',
+    searchEmpty:'উপরে লিখে সার্চ শুরু করুন', searchNoResult:'কিছু পাওয়া যায়নি—অন্য কিছু লিখে দেখুন',
+    stockDetail:'স্টকের তথ্য', done:'শেষ (Done)',
+    modelExists:'এই মডেল আগেই সেভ করা আছে—storage/RAM/color কিছু বদলে আবার সেভ করুন',
+    modelStayHint:'সেভ করলে শুধু popup আসবে, ফর্ম data-সহ খোলা থাকবে—storage/RAM/color বদলে আবার সেভ করে পর পর ২–৩টা মডেল বানান। শেষ হলে Done চাপুন।'
   },
   en:{
     sub:'Mobile/gadget shop accounts', home:'Home', stock:'Stock', sell:'Sell', people:'People', more:'More',
     totalBalance:'Total balance (cash + bank)', cash:'Cash', bank:'Bank', stockValue:'Stock value', stockCount:'In stock',
-    pcs:'pcs', lowStock:'Low stock', recent:'Recent activity', quick:'Quick entry',
+    pcs:'pcs', lowStock:'Low stock', recent:'Recent activity', quick:'Quick Access',
     stockIn:'Stock in', newModel:'Add model', expense:'Expense', sale:'New sale',
     guide:'Getting started',
     g1t:'1. Enter models/variants', g1s:'In the Stock tab model panel, enter models like iPhone 16 Pro Max with storage, color and variant (USA/Global) picked from dropdowns, as separate entries.',
@@ -218,7 +224,13 @@ const T = {
     addImei:'Add IMEI', imeiAdded:'IMEI(s) added', imeiDup:'This IMEI is already added',
     imeiInStock:'This IMEI is already in stock', totalCost:'Total buying cost',
     multiImeiHint:'For multiple phones of the same model, type/scan each IMEI and tap + — add them one after another and stock them all together.',
-    scanDone:'Done', scanNext:'Scanned — hold the next one'
+    scanDone:'Done', scanNext:'Scanned — hold the next one',
+    searchAll:'Search everything', globalSearchPh:'IMEI last 4/5 digits, name, mobile, price…',
+    searchHint:'Search suppliers, customers, stock, models, prices, IMEI and SKU. Type the last 4 or 5 digits of an IMEI to find that device.',
+    searchEmpty:'Type above to start searching', searchNoResult:'Nothing found — try something else',
+    stockDetail:'Stock details', done:'Done',
+    modelExists:'This model is already saved — change storage/RAM/color and save again',
+    modelStayHint:'Saving only shows a popup; the form stays open with your data — change storage/RAM/color and save again to create 2–3 models in a row. Tap Done when finished.'
   }
 };
 
@@ -539,7 +551,10 @@ function viewHome(){
       "</div>";
   }
 
-  h += '<h3 class="section-title">'+icon("plus")+esc(t("quick"))+"</h3><div class=\"quick\">"+
+  h += '<h3 class="section-title">'+icon("plus")+esc(t("quick"))+"</h3>"+
+    '<button class="quick-search" data-action="open-search">'+icon("search")+
+      '<span>'+esc(t("globalSearchPh"))+"</span></button>"+
+    '<div class="quick">'+
     '<button data-action="open-stockin"><span class="qic q-teal">'+icon("box")+"</span>"+esc(t("stockIn"))+"</button>"+
     '<button data-action="tab" data-view="sell"><span class="qic q-indigo">'+icon("cart")+"</span>"+esc(t("sale"))+"</button>"+
     '<button data-action="open-model"><span class="qic q-blue">'+icon("phone")+"</span>"+esc(t("newModel"))+"</button>"+
@@ -811,6 +826,124 @@ function personReportSheet(p){
   }
   h += '<div class="sheet-actions"><button class="btn" data-action="close-sheet">'+icon("check")+esc(t("close"))+"</button></div>";
   openSheet(h);
+}
+
+
+/* ---------------- Global search (Quick Access) ----------------
+   One box searches everything: stock (model / IMEI incl. last 4-5 digits /
+   SKU / price / supplier), suppliers, customers and models.
+   Staff mode: stock/model/IMEI/sell price only — no people, no buy price. */
+function globalSearch(q){
+  const query = String(q || "").trim().toLowerCase();
+  const digits = query.replace(/\D/g, "");
+  const empty = { stock:[], suppliers:[], customers:[], models:[] };
+  if(!query) return empty;
+  const priceHit = price => {
+    if(!digits || digits.length < 3 || !price) return false;
+    const ps = String(Math.round(price));
+    return ps === digits || ps.startsWith(digits);
+  };
+  const staff = isStaff();
+  const stock = S.stock.filter(b => b.qty > 0).filter(b => {
+    const label = modelLabel(modelById(b.modelId)).toLowerCase();
+    if(label.includes(query)) return true;
+    if(digits && String(b.imei || "").replace(/\D/g, "").includes(digits)) return true;
+    if(b.sku && b.sku.toLowerCase().includes(query)) return true;
+    if(priceHit(b.sellPrice)) return true;
+    if(!staff && priceHit(b.buyPrice)) return true;
+    if(!staff && b.supplierId){
+      const sup = personById(b.supplierId);
+      if(sup && (sup.name.toLowerCase().includes(query) ||
+         (digits && String(sup.phone || "").replace(/\D/g, "").includes(digits)))) return true;
+    }
+    return false;
+  }).slice(0, 30);
+  const personHit = person =>
+    person.name.toLowerCase().includes(query) ||
+    (person.address && person.address.toLowerCase().includes(query)) ||
+    (!!digits && String(person.phone || "").replace(/\D/g, "").includes(digits));
+  const suppliers = staff ? [] : S.people.filter(x => x.isSupplier && personHit(x)).slice(0, 20);
+  const customers = staff ? [] : S.people.filter(x => x.isCustomer && personHit(x)).slice(0, 20);
+  const models = S.models.filter(m => modelLabel(m).toLowerCase().includes(query)).slice(0, 20);
+  return { stock, suppliers, customers, models };
+}
+function globalSearchHtml(q){
+  if(!String(q || "").trim())
+    return '<div class="empty">'+icon("search")+"<br>"+esc(t("searchEmpty"))+"<br>"+
+      '<span class="muted" style="font-size:13px">'+esc(t("searchHint"))+"</span></div>";
+  const r = globalSearch(q);
+  if(!r.stock.length && !r.suppliers.length && !r.customers.length && !r.models.length)
+    return '<div class="empty">'+icon("search")+"<br>"+esc(t("searchNoResult"))+"</div>";
+  const staff = isStaff();
+  let h = "";
+  if(r.stock.length){
+    h += '<h3 class="section-title" style="margin-top:6px">'+icon("box")+esc(t("inStock"))+"</h3>"+
+      '<div class="card">'+r.stock.map(b => {
+        const supplier = b.supplierId ? personById(b.supplierId) : null;
+        return '<button type="button" class="row-item search-row" data-action="search-stock" data-id="'+b.id+'">'+
+          '<span class="avatar">'+icon("phone")+'</span><span class="grow"><span class="t">'+
+          esc(modelLabel(modelById(b.modelId)))+'</span>'+
+          (b.imei ? '<span class="s">'+icon("barcode")+" IMEI: "+esc(b.imei)+"</span>" : "")+
+          '<span class="s">'+(staff ? "" : esc(t("buyPrice"))+": "+money(b.buyPrice)+" · ")+
+          esc(t("sellPrice"))+": "+money(b.sellPrice)+"</span>"+
+          (!staff && supplier || b.date ? '<span class="s">'+
+            (!staff && supplier ? esc(t("supplier"))+": "+esc(supplier.name) : "")+
+            (!staff && supplier && b.date ? " · " : "")+(b.date ? esc(b.date) : "")+"</span>" : "")+
+          '</span><span class="pill teal">'+b.qty+" "+esc(t("pcs"))+"</span></button>";
+      }).join("")+"</div>";
+  }
+  const personGroup = (list, title, ic) => !list.length ? "" :
+    '<h3 class="section-title">'+icon(ic)+esc(title)+"</h3>"+
+    '<div class="card">'+list.map(person =>
+      '<button type="button" class="row-item search-row" data-action="search-person" data-id="'+person.id+'">'+
+      '<span class="avatar">'+esc((person.name || "?").trim().charAt(0).toUpperCase())+'</span>'+
+      '<span class="grow"><span class="t">'+esc(person.name)+'</span><span class="s">'+
+      esc(person.phone || "")+(person.address ? " · "+esc(person.address) : "")+"</span></span>"+
+      rolePill(person)+"</button>").join("")+"</div>";
+  h += personGroup(r.suppliers, t("suppliers"), "truck");
+  h += personGroup(r.customers, t("customers"), "users");
+  if(r.models.length){
+    const agg = stockAgg();
+    h += '<h3 class="section-title">'+icon("phone")+esc(t("models"))+"</h3>"+
+      '<div class="card">'+r.models.map(m => {
+        const a = agg.find(x => x.modelId === m.id);
+        return '<button type="button" class="row-item search-row" data-action="search-model" data-id="'+m.id+'">'+
+          '<span class="avatar">'+icon("phone")+'</span><span class="grow"><span class="t">'+
+          esc(modelLabel(m))+'</span><span class="s">'+esc(t("available"))+": "+(a ? a.qty : 0)+" "+esc(t("pcs"))+
+          (a && a.sellPrice ? " · "+esc(t("sellPrice"))+": "+money(a.sellPrice) : "")+"</span></span></button>";
+      }).join("")+"</div>";
+  }
+  return h;
+}
+function openGlobalSearch(){
+  openSheet(sheetHead("search", t("searchAll"), t("searchHint"))+
+    '<div class="search-box">'+icon("search")+
+    '<input id="global-search" placeholder="'+esc(t("globalSearchPh"))+'" autocomplete="off"></div>'+
+    '<div id="global-results">'+globalSearchHtml("")+"</div>");
+  const input = document.getElementById("global-search");
+  if(input) input.focus();
+}
+function stockDetailSheet(b){
+  const staff = isStaff();
+  const supplier = b.supplierId ? personById(b.supplierId) : null;
+  const row = (k, v) => v ? "<tr><td>"+esc(k)+"</td><td>"+esc(v)+"</td></tr>" : "";
+  openSheet(sheetHead("box", t("stockDetail"), modelLabel(modelById(b.modelId)))+
+    '<div class="memo"><table>'+
+      row(t("selectModel"), modelLabel(modelById(b.modelId)))+
+      row("IMEI", b.imei || "—")+
+      row("SKU", b.sku)+
+      row(t("qty"), b.qty+" "+t("pcs"))+
+      (staff ? "" : row(t("buyPrice"), money(b.buyPrice)))+
+      row(t("sellPrice"), money(b.sellPrice))+
+      (staff ? "" : row(t("supplier"), supplier ? supplierDisplay(supplier) : ""))+
+      row(t("stockDate"), b.date)+
+      (staff ? "" : row(t("paymentMethod"), paymentsLabel(b.payments, b.source)))+
+    "</table></div>"+
+    '<div class="sheet-actions">'+
+      (staff ? "" : '<button type="button" class="btn secondary" data-action="edit-stock" data-id="'+b.id+'">'+
+        icon("edit")+esc(t("editStock"))+"</button>")+
+      '<button type="button" class="btn" data-action="close-sheet">'+icon("check")+esc(t("close"))+"</button>"+
+    "</div>");
 }
 
 /* ---------------- More: money / expenses / report / staff ---------------- */
@@ -1134,9 +1267,18 @@ function optionSelect(name, options, current, allowEmpty){
   return '<select name="'+name+'">'+(allowEmpty ? '<option value="">—</option>' : "")+
     list.map(o => '<option'+(o === current ? " selected" : "")+">"+esc(o)+"</option>").join("")+"</select>";
 }
+function modelKey(f){
+  return [f.brand, f.name, f.ram, f.storage, f.color, f.region]
+    .map(v => String(v || "").trim().toLowerCase()).join("|");
+}
+function findDuplicateModel(fields, excludeId){
+  const key = modelKey(fields);
+  return S.models.find(m => m.id !== excludeId && modelKey(m) === key) || null;
+}
 function openModelSheet(model){
   const m = model || {};
-  openSheet(sheetHead("phone", model ? t("editModel") : t("addModel"), t("optHint"))+
+  openSheet(sheetHead("phone", model ? t("editModel") : t("addModel"),
+      model ? t("optHint") : t("modelStayHint"))+
   '<form data-form="model"'+(model ? ' data-id="'+model.id+'"' : "")+">"+
     '<div class="field-row">'+field(t("brand"), optionSelect("brand", S.brandOptions, m.brand, true))+
       field(t("modelName"), textIn("name", "iPhone 16 Pro Max", m.name))+"</div>"+
@@ -1148,7 +1290,11 @@ function openModelSheet(model){
       field(t("color"), optionSelect("color", S.colorOptions, m.color))+
       field(t("region"), optionSelect("region", S.variantOptions, m.region, true))+
     "</div>"+
-    formActions()+
+    (model ? formActions()
+      : '<p class="hint ok" id="model-saved-note"></p>'+
+        '<div class="sheet-actions"><button type="button" class="btn secondary" data-action="model-done">'+
+        icon("check")+esc(t("done"))+'</button>'+
+        '<button type="submit" class="btn">'+icon("check")+esc(t("save"))+"</button></div>")+
   "</form>");
 }
 /* Multi-IMEI stock-in: same model, many phones — type/scan each IMEI,
@@ -1403,17 +1549,25 @@ function handleForm(form){
 
   if(kind === "model"){
     if(!get("name")) return toast(t("required"));
+    const fields = { brand:get("brand"), name:get("name"), ram:get("ram"),
+      storage:get("storage"), color:get("color"), region:get("region") };
     const existing = form.dataset.id ? modelById(form.dataset.id) : null;
+    // Exact duplicate (incl. pressing Save again with no change) never creates twice.
+    if(findDuplicateModel(fields, existing ? existing.id : null))
+      return toast(t("modelExists"));
     if(existing){
-      existing.brand = get("brand"); existing.name = get("name");
-      existing.ram = get("ram");
-      existing.storage = get("storage"); existing.color = get("color");
-      existing.region = get("region");
+      Object.assign(existing, fields);
+      save(); closeSheet(); stockTab = "models"; view = "stock"; render(); toast(t("modelSaved"));
     } else {
-      S.models.unshift({ id:uid(), brand:get("brand"), name:get("name"), ram:get("ram"),
-        storage:get("storage"), color:get("color"), region:get("region") });
+      // New model: save + popup only — the form stays open with its data so
+      // storage/RAM/color can be changed and saved again for the next model.
+      const created = Object.assign({ id:uid() }, fields);
+      S.models.unshift(created);
+      save(); render();
+      const note = document.getElementById("model-saved-note");
+      if(note) note.textContent = "✓ "+t("modelSaved")+": "+modelLabel(created);
+      toast(t("modelSaved")+": "+modelLabel(created));
     }
-    save(); closeSheet(); stockTab = "models"; view = "stock"; render(); toast(t("modelSaved"));
   }
   else if(kind === "add-opt"){
     const v = get("value"); if(!v) return;
@@ -1648,6 +1802,11 @@ document.addEventListener("click", e => {
   else if(a === "more-tab"){ moreTab = el.dataset.v; render(); }
   else if(a === "close-sheet") closeSheet();
   else if(a === "open-model") openModelSheet();
+  else if(a === "model-done"){ closeSheet(); stockTab = "models"; view = "stock"; render(); }
+  else if(a === "open-search") openGlobalSearch();
+  else if(a === "search-stock"){ const b = S.stock.find(x => x.id === id); if(b) stockDetailSheet(b); }
+  else if(a === "search-person"){ const p = personById(id); if(p && !isStaff()) personReportSheet(p); }
+  else if(a === "search-model"){ const m = modelById(id); if(m) openModelSheet(m); }
   else if(a === "edit-model"){ const m = modelById(id); if(m) openModelSheet(m); }
   else if(a === "open-stockin") openStockInSheet();
   else if(a === "edit-stock"){ const b = S.stock.find(x => x.id === id); if(b) openEditStockSheet(b); }
@@ -1703,6 +1862,10 @@ document.addEventListener("click", e => {
   else if(a === "exit-staff"){ S.role = "owner"; S.currentStaff = null; save(); view = "home"; render(); }
 });
 document.addEventListener("input", e => {
+  if(e.target.id === "global-search"){
+    const host = document.getElementById("global-results");
+    if(host) host.innerHTML = globalSearchHtml(e.target.value);
+  }
   if(e.target.classList && e.target.classList.contains("supplier-input")){
     const combo = e.target.closest(".supplier-combo");
     const list = combo && combo.querySelector(".supplier-list");

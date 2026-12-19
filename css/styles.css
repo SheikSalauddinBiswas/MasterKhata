@@ -505,3 +505,18 @@ html[data-theme="dark"] .report-card .tap-hint{color:var(--teal-2)}
 .supplier-option-name{font-weight:700;font-size:15px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .supplier-option-phone{color:var(--muted);font-size:13.5px;flex:none}
 .supplier-empty{padding:13px 12px;color:var(--muted);font-size:13.5px;line-height:1.5}
+
+/* ---------- Quick Access global search ---------- */
+.quick-search{
+  width:100%;display:flex;align-items:center;gap:11px;margin-top:2px;
+  background:var(--surface);border:1.5px solid var(--teal);border-radius:16px;
+  padding:15px 16px;font-size:14.5px;font-weight:700;color:var(--muted);
+  box-shadow:var(--shadow);text-align:left;
+}
+.quick-search svg{width:21px;height:21px;color:var(--teal);flex:none}
+html[data-theme="dark"] .quick-search svg{color:var(--teal-2)}
+.quick-search:active{transform:scale(.99)}
+.search-row{background:none;border-top:none;border-left:none;border-right:none;cursor:pointer;font:inherit;color:inherit}
+.search-row .grow{display:block}
+.search-row .t,.search-row .s{display:block}
+.search-row:active{background:rgba(20,184,166,.10)}
