@@ -585,9 +585,12 @@ html[data-theme="dark"] .due-text{color:#f87171!important}
 html[data-theme="dark"] .pill.due-pill{color:#f87171}
 .sale-pay-row .combo{flex:1.2 1 0;min-width:0}
 
-/* ---------- Duplicate IMEI popup (modal, OK to close) ---------- */
+/* ---------- Duplicate IMEI popup (modal, OK to close) ----------
+   Z-order: popup (200) > scanner overlay (90) > toast (80) > sheet (50).
+   The popup must ALWAYS render above the camera scanner section so a
+   duplicate found while scanning is visible immediately. */
 .dup-popup-overlay{
-  position:fixed;inset:0;z-index:120;background:rgba(3,12,20,.72);
+  position:fixed;inset:0;z-index:200;background:rgba(3,12,20,.72);
   display:flex;align-items:center;justify-content:center;padding:22px;animation:fadeIn .22s ease;
 }
 .dup-popup{

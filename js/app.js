@@ -137,8 +137,8 @@ const T = {
     dupImeiTitle:'Duplicate IMEI', dupImeiStock:'এই IMEI আগেই stock-এ আছে (IMEI already exists) — একই IMEI আবার stock-এ যোগ করা যাবে না।',
     dupImeiList:'এই IMEI আগেই list-এ যোগ করা হয়েছে (IMEI already exists) — একই IMEI দুইবার যোগ করা যাবে না।', ok:'ঠিক আছে (OK)',
     imeiInStock:'এই IMEI আগেই স্টকে আছে', totalCost:'মোট কেনা খরচ',
-    multiImeiHint:'একই মডেলের একাধিক মোবাইল হলে IMEI লিখে/স্ক্যান করে + চাপুন—পর পর সব IMEI যোগ করে একসাথে স্টকে তুলুন।',
-    scanDone:'শেষ', scanNext:'স্ক্যান হয়েছে—পরেরটা ধরুন',
+    multiImeiHint:'একই মডেলের একাধিক মোবাইল হলে IMEI লিখে + চাপুন, অথবা ক্যামেরা দিয়ে একটা করে স্ক্যান করুন—একটা স্ক্যান হলেই ক্যামেরা বন্ধ হয়ে IMEI-টা chip আকারে দেখা যাবে, পরেরটার জন্য আবার ক্যামেরা খুলুন। সব IMEI যোগ করে একসাথে স্টকে তুলুন।',
+    scanOneHint:'একটা IMEI স্ক্যান হলেই ক্যামেরা বন্ধ হয়ে যাবে—কোন IMEI স্ক্যান হলো দেখে পরেরটার জন্য আবার ক্যামেরা খুলুন।',
     searchAll:'সবকিছু সার্চ করুন', globalSearchPh:'IMEI-এর শেষ ৪/৫ digit, নাম, মোবাইল, দাম…',
     searchHint:'Supplier, customer, stock, model, দাম, IMEI, SKU—সব সার্চ করা যাবে। IMEI-এর শেষ ৪ বা ৫টা digit লিখলেই সেই device পাওয়া যাবে।',
     searchEmpty:'উপরে লিখে সার্চ শুরু করুন', searchNoResult:'কিছু পাওয়া যায়নি—অন্য কিছু লিখে দেখুন',
@@ -254,8 +254,8 @@ const T = {
     dupImeiTitle:'Duplicate IMEI', dupImeiStock:'এই IMEI আগেই stock-এ আছে (IMEI already exists) — the same IMEI cannot be added to stock again.',
     dupImeiList:'এই IMEI আগেই list-এ যোগ করা হয়েছে (IMEI already exists) — the same IMEI cannot be added twice.', ok:'OK',
     imeiInStock:'This IMEI is already in stock', totalCost:'Total buying cost',
-    multiImeiHint:'For multiple phones of the same model, type/scan each IMEI and tap + — add them one after another and stock them all together.',
-    scanDone:'Done', scanNext:'Scanned — hold the next one',
+    multiImeiHint:'For multiple phones of the same model, type each IMEI and tap +, or scan them one at a time — the camera closes after each scan so you can see the IMEI chip; open the camera again for the next one. Stock them all together.',
+    scanOneHint:'The camera closes after one IMEI scan — check which IMEI was scanned, then open the camera again for the next one.',
     searchAll:'Search everything', globalSearchPh:'IMEI last 4/5 digits, name, mobile, price…',
     searchHint:'Search suppliers, customers, stock, models, prices, IMEI and SKU. Type the last 4 or 5 digits of an IMEI to find that device.',
     searchEmpty:'Type above to start searching', searchNoResult:'Nothing found — try something else',
@@ -452,8 +452,9 @@ function toast(msg){
   setTimeout(() => { host.innerHTML = ""; }, 2600);
 }
 /* Duplicate IMEI = clear centered POPUP (modal). It stays until OK is
-   tapped — a toast alone is too easy to miss. While it is open the
-   scanner detection pauses; after OK the form/scanner carries on. */
+   tapped — a toast alone is too easy to miss. A duplicate scan closes
+   the scanner first so the popup is fully visible; after OK the form
+   carries on and the camera can be opened again for the next IMEI. */
 let dupPopupOpen = false, lastDupPopup = null;
 function showDuplicateImeiPopup(imei, kind){
   const v = String(imei || "").trim();
@@ -1901,9 +1902,13 @@ function openDeleteStockSheet(b){
       holdBtn("del-stock", b.id, { text:t("deleteStock"), cls:"wide btn-danger-hold" })+
     "</div>");
 }
-/* IMEI barcode scanner: native BarcodeDetector + camera, manual entry fallback. */
-let scanStream = null, scanTimer = null, lastScanned = "", lastScanAt = 0, lastDupScan = "";
+/* IMEI barcode scanner: native BarcodeDetector + camera, manual entry fallback.
+   ONE scan, then the camera EXITS: the user sees exactly which IMEI was
+   scanned (chip in the stock-in list / selected unit in Sell), then taps
+   the camera again to scan the next IMEI. No continuous scanning. */
+let scanStream = null, scanTimer = null, scanHandled = true;
 function stopScanner(){
+  scanHandled = true;   // ignore any decode still in flight after close
   if(scanTimer){ clearInterval(scanTimer); scanTimer = null; }
   if(scanStream){ scanStream.getTracks().forEach(tr => tr.stop()); scanStream = null; }
   const ov = document.getElementById("scanner-overlay");
@@ -1921,6 +1926,52 @@ function scanWindowCrop(vw, vh, dispW, dispH, win){
   const h = Math.min(vh - y, win.height / scale);
   return { x:Math.round(x), y:Math.round(y), w:Math.max(1, Math.round(w)), h:Math.max(1, Math.round(h)) };
 }
+/* Handle ONE decoded barcode, then exit the camera in every case:
+   stock-in adds the IMEI chip (or duplicate popup), Sell selects the
+   exact unit, edit-stock fills the field (or duplicate popup). */
+function handleScannedValue(rawValue){
+  const value = String(rawValue || "").trim();
+  if(!value || scanHandled) return false;
+  scanHandled = true;   // one scan per camera open — no double-add
+  if(document.querySelector('form[data-form="sale"]')){
+    // Sell: scanned IMEI selects exactly that stock unit, then exit.
+    const batch = saleUnits(null).find(b => b.imei === value);
+    stopScanner();
+    if(batch){
+      buzz(90);
+      selectSaleUnit(batch);
+      toast(t("imeiScanned") + ": " + value);
+    } else {
+      buzz([40,60,40]);
+      toast(t("imeiNotInStock") + ": " + value);
+    }
+  } else if(document.querySelector('form[data-form="stockin"]')){
+    // Stock-in: exit the camera FIRST, then add this one IMEI as a chip
+    // so the user sees it. Duplicate: addPendingImei buzzes + shows the
+    // popup (z-index above the scanner) — visible immediately, the user
+    // never has to close the camera manually to see it.
+    stopScanner();
+    const added = addPendingImei(value);
+    if(added && !soldImeiInfo(value)) toast(t("imeiScanned") + ": " + value);
+  } else {
+    // Edit-stock / single IMEI field.
+    const editForm = document.querySelector('form[data-form="edit-stock"]');
+    if(imeiInStock(value, editForm && editForm.dataset ? editForm.dataset.id : null)){
+      buzz([40,60,40]);
+      stopScanner();
+      showDuplicateImeiPopup(value, "stock");
+    } else {
+      buzz(90);   // feel it: IMEI scanned
+      stopScanner();
+      const inp = document.getElementById("imei-input");
+      if(inp){ inp.value = value; inp.dispatchEvent(new Event("input", { bubbles:true })); }
+      updateRebuyAlert();
+      if(soldImeiInfo(value)) toast(t("imeiSold")+": "+value+" — "+t("rebuy"));
+      else toast(t("imeiScanned") + ": " + value);
+    }
+  }
+  return true;
+}
 async function openImeiScanner(){
   const input = document.getElementById("imei-input") ||
     document.querySelector(".sale-imei-input");
@@ -1928,14 +1979,15 @@ async function openImeiScanner(){
     toast(t("scanUnsupported")); if(input) input.focus(); return;
   }
   stopScanner();
+  scanHandled = false;   // fresh camera open = one new scan allowed
   const ov = document.createElement("div");
   ov.id = "scanner-overlay"; ov.className = "scanner-overlay";
   const multi = !!document.querySelector('form[data-form="stockin"]');
   ov.innerHTML = '<div class="scanner-box"><h2>'+icon("barcode")+esc(t("scanTitle"))+"</h2>"+
-    '<p class="sub">'+esc(t("scanAim"))+'</p><div class="scanner-frame" id="scanner-frame"><video id="scanner-video" playsinline muted></video>'+
+    '<p class="sub">'+esc(t("scanAim"))+" "+esc(t("scanOneHint"))+'</p><div class="scanner-frame" id="scanner-frame"><video id="scanner-video" playsinline muted></video>'+
     '<div class="scan-window" id="scan-window"><span class="sw-corner tl"></span><span class="sw-corner tr"></span><span class="sw-corner bl"></span><span class="sw-corner br"></span><div class="scan-line"></div></div></div>'+
     '<p class="hint ok" id="scanner-status">'+(multi && pendingImeis.length ? pendingImeis.length+" "+esc(t("imeiAdded")) : "")+'</p>'+
-    '<div class="sheet-actions"><button type="button" class="btn'+(multi ? "" : " secondary")+'" data-action="close-scanner">'+esc(multi ? t("scanDone") : t("cancel"))+"</button></div></div>";
+    '<div class="sheet-actions"><button type="button" class="btn secondary" data-action="close-scanner">'+esc(t("cancel"))+"</button></div></div>";
   document.body.appendChild(ov);
   const status = document.getElementById("scanner-status");
   try{
@@ -1952,7 +2004,7 @@ async function openImeiScanner(){
     const detector = new window.BarcodeDetector(formats.length ? { formats } : undefined);
     const cropCanvas = document.createElement("canvas");
     scanTimer = setInterval(async () => {
-      if(dupPopupOpen) return;   // popup open: pause detection, camera stays on
+      if(scanHandled) return;   // already scanned once — camera is closing
       if(!document.getElementById("scanner-video")){ stopScanner(); return; }
       try{
         const frame = document.getElementById("scanner-frame");
@@ -1965,55 +2017,9 @@ async function openImeiScanner(){
         cropCanvas.getContext("2d").drawImage(video, crop.x, crop.y, crop.w, crop.h, 0, 0, crop.w, crop.h);
         const codes = await detector.detect(cropCanvas);
         if(codes && codes.length && codes[0].rawValue){
-          const value = String(codes[0].rawValue).trim();
-          if(document.querySelector('form[data-form="sale"]')){
-            // Sell: scanned IMEI selects exactly that stock unit.
-            if(value === lastScanned && Date.now() - lastScanAt < 2500) return;
-            lastScanned = value; lastScanAt = Date.now();
-            const batch = saleUnits(null).find(b => b.imei === value);
-            if(batch){
-              buzz(90);
-              stopScanner();
-              selectSaleUnit(batch);
-              toast(t("imeiScanned") + ": " + value);
-            } else {
-              buzz([40,60,40]);
-              const st = document.getElementById("scanner-status");
-              if(st) st.textContent = t("imeiNotInStock") + ": " + value;
-              toast(t("imeiNotInStock") + ": " + value);
-            }
-          } else if(document.querySelector('form[data-form="stockin"]')){
-            // Multi-IMEI: keep the camera open, add each scan to the list.
-            if(value === lastDupScan) return;   // same rejected code still in window
-            if(value === lastScanned && Date.now() - lastScanAt < 2500) return;
-            lastScanned = value; lastScanAt = Date.now();
-            if(addPendingImei(value)){
-              lastDupScan = "";
-              const st = document.getElementById("scanner-status");
-              if(st) st.textContent = pendingImeis.length+" "+t("imeiAdded")+" — "+t("scanNext");
-              toast(t("imeiScanned") + ": " + value);
-            } else {
-              lastDupScan = value;   // duplicate popup shown; don't re-trigger on same code
-            }
-          } else if(imeiInStock(value, (document.querySelector('form[data-form="edit-stock"]') || {}).dataset
-              ? document.querySelector('form[data-form="edit-stock"]').dataset.id : null)){
-            if(value !== lastDupScan){
-              lastDupScan = value;
-              buzz([40,60,40]);
-              showDuplicateImeiPopup(value, "stock");   // scanner stays open after OK
-            }
-          } else {
-            lastDupScan = "";
-            buzz(90);   // feel it: IMEI scanned
-            stopScanner();
-            const inp = document.getElementById("imei-input");
-            if(inp){ inp.value = value; inp.dispatchEvent(new Event("input", { bubbles:true })); }
-            updateRebuyAlert();
-            if(soldImeiInfo(value)) toast(t("imeiSold")+": "+value+" — "+t("rebuy"));
-            toast(t("imeiScanned") + ": " + value);
-          }
+          handleScannedValue(codes[0].rawValue);   // adds/selects, then exits camera
         }
-      }catch(e){ /* keep scanning */ }
+      }catch(e){ /* keep scanning until one IMEI is read */ }
     }, 250);
   }catch(e){
     if(status) status.textContent = t("scanDenied");
