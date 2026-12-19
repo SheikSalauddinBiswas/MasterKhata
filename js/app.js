@@ -671,8 +671,10 @@ function viewHome(){
   }
 
   h += '<h3 class="section-title">'+icon("plus")+esc(t("quick"))+"</h3>"+
-    '<button class="quick-search" data-action="open-search">'+icon("search")+
+    '<div class="quick-search-wrap"><button class="quick-search" data-action="open-search">'+icon("search")+
       '<span>'+esc(t("globalSearchPh"))+"</span></button>"+
+      '<button type="button" class="quick-scan-btn" data-action="scan-quick-search" aria-label="'+
+        esc(t("scanImei"))+'" title="'+esc(t("scanImei"))+'">'+icon("barcode")+"</button></div>"+
     '<div class="quick">'+
     '<button data-action="open-stockin"><span class="qic q-teal">'+icon("box")+"</span>"+esc(t("stockIn"))+"</button>"+
     '<button data-action="tab" data-view="sell"><span class="qic q-indigo">'+icon("cart")+"</span>"+esc(t("sale"))+"</button>"+
@@ -1493,10 +1495,10 @@ function globalSearchHtml(q){
 }
 function openGlobalSearch(){
   openSheet(sheetHead("search", t("searchAll"), t("searchHint"))+
-    '<div class="imei-row" style="margin-bottom:14px"><div class="search-box" style="flex:1;min-width:0;margin:0">'+icon("search")+
-    '<input id="global-search" placeholder="'+esc(t("globalSearchPh"))+'" autocomplete="off"></div>'+
-    '<button type="button" class="scan-btn" data-action="scan-memo-barcode" aria-label="'+
-      esc(t("scanMemo"))+'" title="'+esc(t("scanMemo"))+'">'+icon("camera")+"</button></div>"+
+    '<div class="search-box quick-search-box">'+icon("search")+
+    '<input id="global-search" placeholder="'+esc(t("globalSearchPh"))+'" autocomplete="off">'+
+    '<button type="button" class="quick-scan-btn" data-action="scan-quick-search" aria-label="'+
+      esc(t("scanImei"))+'" title="'+esc(t("scanImei"))+'">'+icon("barcode")+"</button></div>"+
     '<div id="global-results">'+globalSearchHtml("")+"</div>");
   const input = document.getElementById("global-search");
   if(input) input.focus();
@@ -2195,7 +2197,7 @@ function openDeleteStockSheet(b){
    scanned (chip in the stock-in list / selected unit in Sell), then taps
    the camera again to scan the next IMEI. No continuous scanning. */
 let scanStream = null, scanTimer = null, scanHandled = true;
-let scanPurpose = "imei";   // "imei" | "memo" (memo barcode verification)
+let scanPurpose = "imei";   // "imei" | "memo" (verify) | "quick" (Quick Access search)
 let scanTrack = null, scanZoomValue = 1, scanFocusTimer = null;
 function stopScanner(){
   scanHandled = true;   // ignore any decode still in flight after close
@@ -2354,6 +2356,27 @@ function handleScannedValue(rawValue){
     verifyMemoCode(value);
     return true;
   }
+  if(purpose === "quick"){
+    /* Quick Access scan (button inside the search box): a memo barcode
+       was already handled above as authentic. An exact in-stock IMEI
+       opens that unit's detail immediately — fast check on the shop
+       floor; anything else fills the search field and shows results. */
+    stopScanner();
+    buzz(90);
+    const unit = S.stock.find(b => b.qty > 0 && b.imei === value);
+    if(unit){
+      stockDetailSheet(unit);
+      toast(t("imeiScanned") + ": " + value);
+      return true;
+    }
+    let searchInput = document.getElementById("global-search");
+    if(!searchInput){ openGlobalSearch(); searchInput = document.getElementById("global-search"); }
+    if(searchInput){
+      searchInput.value = value;
+      searchInput.dispatchEvent(new Event("input", { bubbles:true }));
+    }
+    return true;
+  }
   const searchInput = document.getElementById("global-search");
   if(searchInput && !document.querySelector('form[data-form="sale"], form[data-form="stockin"], form[data-form="edit-stock"]')){
     // Quick Access scan with no memo match: search the scanned value.
@@ -2404,11 +2427,13 @@ function handleScannedValue(rawValue){
   return true;
 }
 async function openImeiScanner(purpose){
-  scanPurpose = purpose === "memo" ? "memo" : "imei";
+  scanPurpose = purpose === "memo" || purpose === "quick" ? purpose : "imei";
   const input = scanPurpose === "memo"
     ? document.getElementById("memo-verify-input")
-    : document.getElementById("imei-input") ||
-      document.querySelector(".sale-imei-input");
+    : scanPurpose === "quick"
+      ? document.getElementById("global-search")
+      : document.getElementById("imei-input") ||
+        document.querySelector(".sale-imei-input");
   if(!("BarcodeDetector" in window) || !(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)){
     toast(t("scanUnsupported")); if(input) input.focus(); return;
   }
@@ -3151,6 +3176,13 @@ document.addEventListener("click", e => {
   else if(a === "scan-sale-imei") openImeiScanner();
   else if(a === "scan-imei") openImeiScanner();
   else if(a === "scan-memo-barcode") openImeiScanner("memo");
+  else if(a === "scan-quick-search"){
+    /* Scan button inside the Quick Access search box (home + search
+       sheet): from home, open the search sheet first so the scanned
+       IMEI lands in the field / opens the stock detail right away. */
+    if(!document.getElementById("global-search")) openGlobalSearch();
+    openImeiScanner("quick");
+  }
   else if(a === "close-memo-result") closeMemoResultPopup();
   else if(a === "close-scanner") stopScanner();
   else if(a === "open-bank") openBankSheet();

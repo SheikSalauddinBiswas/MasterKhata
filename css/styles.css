@@ -252,7 +252,7 @@ html[data-theme="dark"] .btn.purple{background:linear-gradient(135deg,#8b5cf6,#a
 .hint{font-size:12px;color:var(--muted);margin-top:5px}
 .hint.ok{color:var(--green);font-weight:700}
 .search-box{position:relative;margin-bottom:14px}
-.search-box svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);width:19px;height:19px;color:var(--muted)}
+.search-box > svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);width:19px;height:19px;color:var(--muted)}
 .search-box input{
   width:100%;padding:13px 14px 13px 42px;border-radius:14px;border:1.5px solid var(--border);
   background:var(--surface);font-size:15px;outline:none;min-height:50px;
@@ -526,15 +526,28 @@ html[data-theme="dark"] .report-card .tap-hint{color:var(--teal-2)}
 .supplier-empty{padding:13px 12px;color:var(--muted);font-size:13.5px;line-height:1.5}
 
 /* ---------- Quick Access global search ---------- */
+.quick-search-wrap{position:relative;margin-top:2px}
 .quick-search{
-  width:100%;display:flex;align-items:center;gap:11px;margin-top:2px;
+  width:100%;display:flex;align-items:center;gap:11px;
   background:var(--surface);border:1.5px solid var(--teal);border-radius:16px;
-  padding:15px 16px;font-size:14.5px;font-weight:700;color:var(--muted);
-  box-shadow:var(--shadow);text-align:left;
+  padding:15px 64px 15px 16px;font-size:14.5px;font-weight:700;color:var(--muted);
+  box-shadow:var(--shadow);text-align:left;min-height:56px;
 }
-.quick-search svg{width:21px;height:21px;color:var(--teal);flex:none}
-html[data-theme="dark"] .quick-search svg{color:var(--teal-2)}
+.quick-search > span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.quick-search > svg{width:21px;height:21px;color:var(--teal);flex:none}
+html[data-theme="dark"] .quick-search > svg{color:var(--teal-2)}
 .quick-search:active{transform:scale(.99)}
+/* Scan button INSIDE the right end of the Quick Access search box
+   (home bar + search sheet input) for fast IMEI scanning. */
+.quick-scan-btn{
+  position:absolute;right:7px;top:50%;transform:translateY(-50%);z-index:2;
+  width:42px;height:42px;border-radius:12px;display:grid;place-items:center;
+  background:linear-gradient(135deg,var(--teal),var(--teal-2));color:#fff;
+  box-shadow:0 4px 12px rgba(13,148,136,.35);transition:transform .15s;
+}
+.quick-scan-btn svg{position:static;transform:none;width:24px;height:24px;color:#fff}
+.quick-scan-btn:active{transform:translateY(-50%) scale(.9)}
+.search-box.quick-search-box input{padding-right:60px;min-height:56px}
 .search-row{background:none;border-top:none;border-left:none;border-right:none;cursor:pointer;font:inherit;color:inherit}
 .search-row .grow{display:block}
 .search-row .t,.search-row .s{display:block}
