@@ -18,6 +18,7 @@ const ICONS = {
   cash:'<rect x="2.5" y="6" width="19" height="12" rx="2.5"/><circle cx="12" cy="12" r="2.8"/><path d="M6 9.5h.01M18 14.5h.01"/>',
   phone:'<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.8h2"/>',
   plus:'<path d="M12 5v14M5 12h14"/>',
+  chevron:'<path d="m6 9 6 6 6-6"/>',
   minus:'<path d="M5 12h14"/>',
   search:'<circle cx="11" cy="11" r="7"/><path d="m20.5 20.5-4.6-4.6"/>',
   sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5 5l1.6 1.6M17.4 17.4 19 19M19 5l-1.6 1.6M6.6 17.4 5 19"/>',
@@ -66,8 +67,8 @@ const T = {
     noModels:'এখনো কোনো মডেল এন্ট্রি নেই। প্রথমে মডেল/ভেরিয়েন্ট এন্ট্রি দিন।',
     noStock:'স্টকে এখনো কিছু নেই। মডেল সিলেক্ট করে স্টকে তুলুন।',
     selectModel:'মডেল/ভেরিয়েন্ট সিলেক্ট করুন', qty:'পরিমাণ', buyPrice:'কেনা দাম (প্রতি পিস)', sellPrice:'বিক্রির দাম (প্রতি পিস)',
-    supplier:'সাপ্লায়ার', searchSupplier:'সাপ্লায়ার সার্চ করুন…', payFrom:'টাকা দেওয়া হলো', notPaid:'বাকি (পরে দেব)',
-    stockInDone:'স্টকে যোগ হয়েছে', modelSaved:'মডেল সেভ হয়েছে', imei:'IMEI নম্বর', sku:'SKU কোড', scanImei:'ক্যামেরা দিয়ে IMEI বারকোড স্ক্যান করুন', imeiPh:'IMEI লিখুন বা স্ক্যান করুন', skuPh:'SKU কোড (ঐচ্ছিক)', scanTitle:'IMEI বারকোড স্ক্যান', scanAim:'মোবাইলের বাক্স/স্টিকারের বারকোডটা ক্যামেরার সামনে ধরুন', scanUnsupported:'এই ব্রাউজারে বারকোড স্ক্যান সাপোর্ট করে না—IMEI ম্যানুয়ালি লিখুন।', scanDenied:'ক্যামেরা খোলা যায়নি (permission/HTTPS দরকার)—IMEI ম্যানুয়ালি লিখুন।', imeiScanned:'IMEI স্ক্যান হয়েছে',
+    supplier:'সাপ্লায়ার', searchSupplier:'সাপ্লায়ার সার্চ করুন…', supplierSearchPh:'Supplier-এর নাম / মোবাইল নম্বর লিখে সার্চ করুন', noSupplierMatch:'কোনো সাপ্লায়ার মিললো না—নতুন নাম লিখলে নতুন সাপ্লায়ার যোগ হবে', payFrom:'টাকা দেওয়া হলো', notPaid:'বাকি (পরে দেব)',
+    stockInDone:'স্টকে যোগ হয়েছে', modelSaved:'মডেল সেভ হয়েছে', imei:'IMEI নম্বর', sku:'SKU কোড', scanImei:'ক্যামেরা দিয়ে IMEI বারকোড স্ক্যান করুন', imeiPh:'IMEI লিখুন বা স্ক্যান করুন', skuPh:'SKU কোড (ঐচ্ছিক)', scanTitle:'IMEI বারকোড স্ক্যান', scanAim:'IMEI বারকোডটা window-র ভিতরে ধরুন—window-র বাইরের বারকোড স্ক্যান হবে না', scanUnsupported:'এই ব্রাউজারে বারকোড স্ক্যান সাপোর্ট করে না—IMEI ম্যানুয়ালি লিখুন।', scanDenied:'ক্যামেরা খোলা যায়নি (permission/HTTPS দরকার)—IMEI ম্যানুয়ালি লিখুন।', imeiScanned:'IMEI স্ক্যান হয়েছে',
     customers:'কাস্টমার', suppliers:'সাপ্লায়ার', all:'সবাই', addPerson:'মানুষ যোগ করুন',
     addCustomer:'কাস্টমার যোগ করুন', addSupplier:'সাপ্লায়ার যোগ করুন', editCustomer:'কাস্টমার এডিট করুন', editSupplier:'সাপ্লায়ার এডিট করুন',
     supplierOnlyHint:'তিনি শুধু সাপ্লায়ার হিসেবেই যোগ হবেন।',
@@ -151,8 +152,8 @@ const T = {
     noModels:'No models yet. Enter your first model/variant.',
     noStock:'Nothing in stock yet. Select a model and stock it in.',
     selectModel:'Select model/variant', qty:'Quantity', buyPrice:'Buy price (each)', sellPrice:'Sell price (each)',
-    supplier:'Supplier', searchSupplier:'Search supplier…', payFrom:'Paid from', notPaid:'Due (pay later)',
-    stockInDone:'Added to stock', modelSaved:'Model saved', imei:'IMEI number', sku:'SKU code', scanImei:'Scan IMEI barcode with camera', imeiPh:'Type IMEI or scan it', skuPh:'SKU code (optional)', scanTitle:'Scan IMEI barcode', scanAim:'Hold the barcode on the phone box/sticker in front of the camera', scanUnsupported:'Barcode scanning is not supported in this browser — please type the IMEI manually.', scanDenied:'Could not open the camera (permission/HTTPS needed) — please type the IMEI manually.', imeiScanned:'IMEI scanned',
+    supplier:'Supplier', searchSupplier:'Search supplier…', supplierSearchPh:'Type supplier name / mobile number to search', noSupplierMatch:'No supplier matched — a new name will add a new supplier', payFrom:'Paid from', notPaid:'Due (pay later)',
+    stockInDone:'Added to stock', modelSaved:'Model saved', imei:'IMEI number', sku:'SKU code', scanImei:'Scan IMEI barcode with camera', imeiPh:'Type IMEI or scan it', skuPh:'SKU code (optional)', scanTitle:'Scan IMEI barcode', scanAim:'Hold the IMEI barcode inside the window — barcodes outside the window will not scan', scanUnsupported:'Barcode scanning is not supported in this browser — please type the IMEI manually.', scanDenied:'Could not open the camera (permission/HTTPS needed) — please type the IMEI manually.', imeiScanned:'IMEI scanned',
     customers:'Customers', suppliers:'Suppliers', all:'Everyone', addPerson:'Add person',
     addCustomer:'Add customer', addSupplier:'Add supplier', editCustomer:'Edit customer', editSupplier:'Edit supplier',
     supplierOnlyHint:'They will be added as a supplier only.',
@@ -1014,26 +1015,54 @@ function reportDetailSheet(kind){
     '<div class="sheet-actions"><button class="btn" data-action="close-sheet">'+icon("check")+esc(t("close"))+"</button></div>");
 }
 
-/* Supplier picker: real <select> dropdown (datalist does not open as a
-   dropdown on mobile) + a text box for a brand-new supplier name. */
+/* Supplier picker: searchable combobox. Typing filters by name OR mobile;
+   the full list opens only from the arrow button. A brand-new typed name
+   still creates the supplier on save. */
+function supplierDisplay(p){ return p ? p.name + (p.phone ? " · " + p.phone : "") : ""; }
+function supplierMatches(q){
+  const query = String(q || "").trim().toLowerCase();
+  const digits = query.replace(/\D/g, "");
+  return S.people.filter(p => p.isSupplier).filter(p => {
+    if(!query) return true;
+    if(p.name.toLowerCase().includes(query)) return true;
+    return !!digits && String(p.phone || "").replace(/\D/g, "").includes(digits);
+  });
+}
+function supplierListHtml(list){
+  if(!list.length) return '<div class="supplier-empty">'+esc(t("noSupplierMatch"))+"</div>";
+  return list.map(p =>
+    '<button type="button" class="supplier-option" data-action="supplier-pick" data-id="'+p.id+'">'+
+    '<span class="supplier-option-name">'+esc(p.name)+"</span>"+
+    (p.phone ? '<span class="supplier-option-phone">'+esc(p.phone)+"</span>" : "")+"</button>"
+  ).join("");
+}
 function supplierPicker(selectedId){
-  const suppliers = S.people.filter(p => p.isSupplier);
-  return '<select name="supplierId">'+
-      '<option value="">'+esc(t("searchSupplier"))+"</option>"+
-      suppliers.map(p => '<option value="'+p.id+'"'+(p.id === selectedId ? " selected" : "")+">"+
-        esc(p.name)+(p.phone ? " · "+esc(p.phone) : "")+"</option>").join("")+
-    "</select>"+
-    '<input name="supplierSearch" placeholder="'+esc(t("addSupplier"))+" — "+esc(t("name"))+
-    '" autocomplete="off" style="margin-top:9px">';
+  const sel = selectedId ? personById(selectedId) : null;
+  return '<div class="supplier-combo">'+
+    '<input name="supplierSearch" class="supplier-input" placeholder="'+esc(t("supplierSearchPh"))+
+    '" value="'+esc(supplierDisplay(sel))+'" autocomplete="off">'+
+    '<input type="hidden" name="supplierId" value="'+(sel ? sel.id : "")+'">'+
+    '<button type="button" class="supplier-arrow" data-action="supplier-arrow" aria-label="'+esc(t("searchSupplier"))+'">'+icon("chevron")+"</button>"+
+    '<div class="supplier-list" hidden></div></div>';
+}
+function closeSupplierLists(except){
+  document.querySelectorAll(".supplier-list").forEach(l => { if(l !== except) l.hidden = true; });
 }
 function resolveSupplier(get){
-  const typed = get("supplierSearch").split("·")[0].trim();
+  const typed = get("supplierSearch").trim();
+  const namePart = typed.split("·")[0].trim();
+  const digits = typed.replace(/\D/g, "");
   if(typed){
-    let supplier = S.people.find(p => p.isSupplier && p.name.toLowerCase() === typed.toLowerCase());
-    if(!supplier){
-      supplier = { id:uid(), name:typed, phone:"", address:"", isCustomer:false, isSupplier:true };
-      S.people.unshift(supplier);
-    }
+    // Exact name or mobile match -> that existing supplier.
+    let supplier = S.people.find(p => p.isSupplier &&
+      (p.name.toLowerCase() === namePart.toLowerCase() ||
+       (digits && String(p.phone || "").replace(/\D/g, "") === digits)));
+    if(supplier) return supplier;
+    // Picked from the list and left unchanged -> that supplier.
+    const picked = personById(get("supplierId"));
+    if(picked && typed === supplierDisplay(picked)) return picked;
+    supplier = { id:uid(), name:namePart, phone:"", address:"", isCustomer:false, isSupplier:true };
+    S.people.unshift(supplier);
     return supplier;
   }
   const id = get("supplierId");
@@ -1125,6 +1154,7 @@ function openModelSheet(model){
 /* Multi-IMEI stock-in: same model, many phones — type/scan each IMEI,
    tap + to add it to the list, then save all of them to stock at once. */
 let pendingImeis = [];
+function buzz(pattern){ try{ if(navigator.vibrate) navigator.vibrate(pattern); }catch(e){} }
 function imeiInStock(v){ return S.stock.some(b => b.qty > 0 && b.imei === v); }
 function effectiveStockQty(){
   const typed = (document.getElementById("imei-input") || {}).value;
@@ -1150,9 +1180,10 @@ function renderImeiChips(){
 function addPendingImei(value){
   const v = String(value || "").trim();
   if(!v) return false;
-  if(pendingImeis.includes(v)){ toast(t("imeiDup")+": "+v); return false; }
-  if(imeiInStock(v)){ toast(t("imeiInStock")+": "+v); return false; }
+  if(pendingImeis.includes(v)){ buzz([40,60,40]); toast(t("imeiDup")+": "+v); return false; }
+  if(imeiInStock(v)){ buzz([40,60,40]); toast(t("imeiInStock")+": "+v); return false; }
   pendingImeis.push(v);
+  buzz(90);   // feel it: IMEI added
   renderImeiChips();
   return true;
 }
@@ -1222,6 +1253,18 @@ function stopScanner(){
   const ov = document.getElementById("scanner-overlay");
   if(ov) ov.remove();
 }
+/* Map the on-screen scan window to video pixels (video is object-fit:cover).
+   Only this cropped region is sent to BarcodeDetector, so barcodes outside
+   the window can never be scanned. */
+function scanWindowCrop(vw, vh, dispW, dispH, win){
+  const scale = Math.max(dispW / vw, dispH / vh);
+  const offX = (dispW - vw * scale) / 2, offY = (dispH - vh * scale) / 2;
+  const x = Math.max(0, (win.left - offX) / scale);
+  const y = Math.max(0, (win.top - offY) / scale);
+  const w = Math.min(vw - x, win.width / scale);
+  const h = Math.min(vh - y, win.height / scale);
+  return { x:Math.round(x), y:Math.round(y), w:Math.max(1, Math.round(w)), h:Math.max(1, Math.round(h)) };
+}
 async function openImeiScanner(){
   const input = document.getElementById("imei-input");
   if(!("BarcodeDetector" in window) || !(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)){
@@ -1232,7 +1275,8 @@ async function openImeiScanner(){
   ov.id = "scanner-overlay"; ov.className = "scanner-overlay";
   const multi = !!document.querySelector('form[data-form="stockin"]');
   ov.innerHTML = '<div class="scanner-box"><h2>'+icon("barcode")+esc(t("scanTitle"))+"</h2>"+
-    '<p class="sub">'+esc(t("scanAim"))+'</p><div class="scanner-frame"><video id="scanner-video" playsinline muted></video><div class="scan-line"></div></div>'+
+    '<p class="sub">'+esc(t("scanAim"))+'</p><div class="scanner-frame" id="scanner-frame"><video id="scanner-video" playsinline muted></video>'+
+    '<div class="scan-window" id="scan-window"><span class="sw-corner tl"></span><span class="sw-corner tr"></span><span class="sw-corner bl"></span><span class="sw-corner br"></span><div class="scan-line"></div></div></div>'+
     '<p class="hint ok" id="scanner-status">'+(multi && pendingImeis.length ? pendingImeis.length+" "+esc(t("imeiAdded")) : "")+'</p>'+
     '<div class="sheet-actions"><button type="button" class="btn'+(multi ? "" : " secondary")+'" data-action="close-scanner">'+esc(multi ? t("scanDone") : t("cancel"))+"</button></div></div>";
   document.body.appendChild(ov);
@@ -1249,10 +1293,19 @@ async function openImeiScanner(){
       formats = formats.filter(f => supported.includes(f));
     }catch(e){}
     const detector = new window.BarcodeDetector(formats.length ? { formats } : undefined);
+    const cropCanvas = document.createElement("canvas");
     scanTimer = setInterval(async () => {
       if(!document.getElementById("scanner-video")){ stopScanner(); return; }
       try{
-        const codes = await detector.detect(video);
+        const frame = document.getElementById("scanner-frame");
+        const winEl = document.getElementById("scan-window");
+        if(!video.videoWidth || !frame || !winEl) return;
+        const fr = frame.getBoundingClientRect(), wr = winEl.getBoundingClientRect();
+        const crop = scanWindowCrop(video.videoWidth, video.videoHeight, fr.width, fr.height,
+          { left:wr.left - fr.left, top:wr.top - fr.top, width:wr.width, height:wr.height });
+        cropCanvas.width = crop.w; cropCanvas.height = crop.h;
+        cropCanvas.getContext("2d").drawImage(video, crop.x, crop.y, crop.w, crop.h, 0, 0, crop.w, crop.h);
+        const codes = await detector.detect(cropCanvas);
         if(codes && codes.length && codes[0].rawValue){
           const value = String(codes[0].rawValue).trim();
           if(document.querySelector('form[data-form="stockin"]')){
@@ -1265,6 +1318,7 @@ async function openImeiScanner(){
               toast(t("imeiScanned") + ": " + value);
             }
           } else {
+            buzz(90);   // feel it: IMEI scanned
             stopScanner();
             const inp = document.getElementById("imei-input");
             if(inp){ inp.value = value; inp.dispatchEvent(new Event("input", { bubbles:true })); }
@@ -1582,6 +1636,7 @@ document.addEventListener("click", e => {
     holdFired = false;
     return;
   }
+  if(!(e.target.closest && e.target.closest(".supplier-combo"))) closeSupplierLists();
   const btn = e.target.closest("button");
   if(btn){ btn.classList.remove("clicked"); void btn.offsetWidth; btn.classList.add("clicked"); }
   const el = e.target.closest("[data-action]");
@@ -1618,6 +1673,24 @@ document.addEventListener("click", e => {
   else if(a === "remove-imei"){
     pendingImeis.splice(Number(id), 1); renderImeiChips();
   }
+  else if(a === "supplier-arrow"){
+    const combo = el.closest(".supplier-combo");
+    const list = combo && combo.querySelector(".supplier-list");
+    if(list){
+      const opening = list.hidden;
+      closeSupplierLists();
+      if(opening){ list.innerHTML = supplierListHtml(supplierMatches("")); list.hidden = false; }
+    }
+  }
+  else if(a === "supplier-pick"){
+    const person = personById(id);
+    const combo = el.closest(".supplier-combo");
+    if(person && combo){
+      combo.querySelector(".supplier-input").value = supplierDisplay(person);
+      combo.querySelector('[name="supplierId"]').value = person.id;
+      combo.querySelector(".supplier-list").hidden = true;
+    }
+  }
   else if(a === "scan-imei") openImeiScanner();
   else if(a === "close-scanner") stopScanner();
   else if(a === "open-bank") openBankSheet();
@@ -1630,6 +1703,16 @@ document.addEventListener("click", e => {
   else if(a === "exit-staff"){ S.role = "owner"; S.currentStaff = null; save(); view = "home"; render(); }
 });
 document.addEventListener("input", e => {
+  if(e.target.classList && e.target.classList.contains("supplier-input")){
+    const combo = e.target.closest(".supplier-combo");
+    const list = combo && combo.querySelector(".supplier-list");
+    if(list){
+      if(e.target.value.trim()){
+        list.innerHTML = supplierListHtml(supplierMatches(e.target.value));
+        list.hidden = false;
+      } else list.hidden = true;
+    }
+  }
   if(e.target.closest && (e.target.closest(".pay-row") ||
      e.target.name === "qty" || e.target.name === "buyPrice" || e.target.name === "imei")) updatePayTotal();
 });
