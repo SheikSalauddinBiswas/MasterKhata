@@ -295,8 +295,8 @@ const today = () => new Date().toISOString().slice(0, 10);
 
 function defaultState(){
   return {
-    lang:"bn",
-    theme:(window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) ? "dark" : "light",
+    lang:"en",
+    theme:"light",
     role:"owner", currentStaff:null,
     cash:0,
     banks:[],                       // {id,name,balance}
