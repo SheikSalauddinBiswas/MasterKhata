@@ -614,6 +614,13 @@ html[data-theme="dark"] .pill.due-pill{color:#f87171}
 }
 .dup-popup-model{margin-top:9px;font-size:13.5px;font-weight:700;color:var(--muted)}
 .dup-popup-ok{width:100%;margin-top:18px;min-height:52px;font-size:16px}
+/* Memo verify result: FAKE = red (default dup-popup), AUTHENTIC = green */
+.dup-popup.memo-authentic .dup-popup-icon{
+  background:linear-gradient(135deg,#0f766e,#14b8a6);
+  box-shadow:0 14px 30px rgba(15,118,110,.45);
+}
+.dup-popup.memo-authentic h2{color:#0f766e}
+.dup-popup.memo-authentic .dup-popup-imei{border-color:#0f766e}
 
 /* ---------- A4 sale memo: customer 2/3 + shop 1/3 (paper always white) ----------
    Typography rule (print): details 12pt, headings max 14pt, ONLY shop name 16pt.
@@ -645,8 +652,14 @@ html[data-theme="dark"] .pill.due-pill{color:#f87171}
 .a4-copy-badge{flex:none;font-size:2.18cqw;font-weight:800;color:#fff;background:linear-gradient(135deg,#0f766e,#0ea5a4);
   padding:.6cqw 2cqw;border-radius:99px;white-space:nowrap}
 .a4-copy-badge.shop{background:linear-gradient(135deg,#7c3aed,#a855f7)}
-.a4-meta{display:flex;justify-content:space-between;gap:3cqw;flex-wrap:wrap;
-  font-size:2.18cqw;color:#334155;padding:.8cqw 0}
+.a4-meta{display:flex;justify-content:space-between;align-items:center;gap:3cqw;flex-wrap:wrap;
+  font-size:2.18cqw;color:#334155;padding:.5cqw 0}
+/* Unique-ID barcode inside the meta row (both sections): compact so the
+   one-page fit holds — print block 5mm bars + 11pt ID adds only ~3mm
+   net to the row (meta padding trimmed to compensate). */
+.a4-barcode{flex:none;text-align:center;line-height:1.1}
+.a4-barcode-svg{display:block;width:28cqw;height:2.6cqw;background:#fff}
+.a4-barcode-id{font-size:2cqw;font-weight:700;letter-spacing:.12em;color:#0b2e2a;margin-top:.15cqw;white-space:nowrap}
 .a4-box{border:1.5px solid #d7e3e0;border-radius:1.6cqw;padding:1.3cqw 1.8cqw;background:#f6fbfa}
 .a4-box-title{font-size:2.55cqw;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:#0f766e;margin-bottom:.6cqw}
 .a4-grid{display:grid;grid-template-columns:1fr 1fr;gap:.6cqw 3cqw;font-size:2.18cqw}
@@ -714,7 +727,9 @@ html[data-theme="dark"] .pill.due-pill{color:#f87171}
   body.printing-memo .a4-logo{width:10mm;height:10mm;max-width:none;max-height:none;border-radius:2.3mm}
   body.printing-memo .a4-head-sm .a4-logo{width:8.1mm;height:8.1mm;border-radius:1.9mm}
   body.printing-memo .a4-copy-badge{padding:1.2mm 3.9mm}
-  body.printing-memo .a4-meta{padding:1.6mm 0}
+  body.printing-memo .a4-meta{padding:1mm 0}
+  body.printing-memo .a4-barcode-svg{width:54mm;height:5mm}
+  body.printing-memo .a4-barcode-id{font-size:11pt;margin-top:.3mm}
   body.printing-memo .a4-box{padding:2.5mm 3.5mm;border-radius:3.1mm}
   body.printing-memo .a4-box-title{margin-bottom:1.2mm}
   body.printing-memo .a4-grid{gap:1.2mm 5.8mm}

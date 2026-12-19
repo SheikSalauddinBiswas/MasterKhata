@@ -139,8 +139,8 @@ const T = {
     imeiInStock:'এই IMEI আগেই স্টকে আছে', totalCost:'মোট কেনা খরচ',
     multiImeiHint:'একই মডেলের একাধিক মোবাইল হলে IMEI লিখে + চাপুন, অথবা ক্যামেরা দিয়ে একটা করে স্ক্যান করুন—একটা স্ক্যান হলেই ক্যামেরা বন্ধ হয়ে IMEI-টা chip আকারে দেখা যাবে, পরেরটার জন্য আবার ক্যামেরা খুলুন। সব IMEI যোগ করে একসাথে স্টকে তুলুন।',
     scanOneHint:'একটা IMEI স্ক্যান হলেই ক্যামেরা বন্ধ হয়ে যাবে—কোন IMEI স্ক্যান হলো দেখে পরেরটার জন্য আবার ক্যামেরা খুলুন।',
-    searchAll:'সবকিছু সার্চ করুন', globalSearchPh:'IMEI-এর শেষ ৪/৫ digit, নাম, মোবাইল, দাম…',
-    searchHint:'Supplier, customer, stock, model, দাম, IMEI, SKU—সব সার্চ করা যাবে। IMEI-এর শেষ ৪ বা ৫টা digit লিখলেই সেই device পাওয়া যাবে।',
+    searchAll:'সবকিছু সার্চ করুন', globalSearchPh:'IMEI-এর শেষ ৪/৫ digit, মেমো ID, নাম, মোবাইল…',
+    searchHint:'Supplier, customer, stock, model, দাম, IMEI, SKU আর মেমোর Unique ID—সব সার্চ করা যাবে। মেমোর barcode scan করলেও আসল মেমোটা খুলবে।',
     searchEmpty:'উপরে লিখে সার্চ শুরু করুন', searchNoResult:'কিছু পাওয়া যায়নি—অন্য কিছু লিখে দেখুন',
     stockDetail:'স্টকের তথ্য', done:'শেষ (Done)',
     modelExists:'এই মডেল আগেই সেভ করা আছে—storage/RAM/color কিছু বদলে আবার সেভ করুন',
@@ -167,7 +167,11 @@ const T = {
     customerCopy:'কাস্টমার কপি', shopCopy:'দোকানের কপি', memoNo:'মেমো নং', time:'সময়',
     product:'প্রোডাক্ট', unitPrice:'একক দাম', customerDetails:'কাস্টমারের তথ্য',
     paymentDetails:'পেমেন্টের বিবরণ', signatureCustomer:'কাস্টমারের স্বাক্ষর',
-    signatureShop:'দোকানের মালিকের স্বাক্ষর', thankYou:'ধন্যবাদ! আবার আসবেন।', cutHere:'এখানে কাটুন'
+    signatureShop:'দোকানের মালিকের স্বাক্ষর', thankYou:'ধন্যবাদ! আবার আসবেন।', cutHere:'এখানে কাটুন',
+    memos:'মেমো', authentic:'আসল মেমো ✓', memoVerified:'আসল মেমো — Unique ID মিলেছে',
+    scanMemo:'মেমোর barcode scan করুন', memoNotFound:'এই ID-র কোনো মেমো পাওয়া যায়নি',
+    verifyMemo:'মেমো যাচাই করুন (আসল/ভুয়া)', memoIdPh:'মেমোর Unique ID লিখুন (MK-0001-XXXXXX)',
+    fakeMemoTitle:'ভুয়া মেমো! (FAKE)', fakeMemoBody:'এই ID-র কোনো মেমো আমাদের record-এ নেই — এই মেমোটা আসল নয়।'
   },
   en:{
     sub:'Mobile/gadget shop accounts', home:'Home', stock:'Stock', sell:'Sell', people:'People', more:'More',
@@ -256,8 +260,8 @@ const T = {
     imeiInStock:'This IMEI is already in stock', totalCost:'Total buying cost',
     multiImeiHint:'For multiple phones of the same model, type each IMEI and tap +, or scan them one at a time — the camera closes after each scan so you can see the IMEI chip; open the camera again for the next one. Stock them all together.',
     scanOneHint:'The camera closes after one IMEI scan — check which IMEI was scanned, then open the camera again for the next one.',
-    searchAll:'Search everything', globalSearchPh:'IMEI last 4/5 digits, name, mobile, price…',
-    searchHint:'Search suppliers, customers, stock, models, prices, IMEI and SKU. Type the last 4 or 5 digits of an IMEI to find that device.',
+    searchAll:'Search everything', globalSearchPh:'IMEI last 4/5 digits, memo ID, name, mobile…',
+    searchHint:'Search suppliers, customers, stock, models, prices, IMEI, SKU and memo Unique ID. Scanning a memo barcode opens the authentic memo.',
     searchEmpty:'Type above to start searching', searchNoResult:'Nothing found — try something else',
     stockDetail:'Stock details', done:'Done',
     modelExists:'This model is already saved — change storage/RAM/color and save again',
@@ -284,7 +288,11 @@ const T = {
     customerCopy:'Customer copy', shopCopy:'Shop copy', memoNo:'Memo no', time:'Time',
     product:'Product', unitPrice:'Unit price', customerDetails:'Customer details',
     paymentDetails:'Payment details', signatureCustomer:'Customer signature',
-    signatureShop:'Shop owner signature', thankYou:'Thank you! Please come again.', cutHere:'Cut here'
+    signatureShop:'Shop owner signature', thankYou:'Thank you! Please come again.', cutHere:'Cut here',
+    memos:'Memos', authentic:'Authentic ✓', memoVerified:'Authentic memo — Unique ID verified',
+    scanMemo:'Scan memo barcode', memoNotFound:'No memo found for this ID',
+    verifyMemo:'Verify memo (authentic / fake)', memoIdPh:'Type memo Unique ID (MK-0001-XXXXXX)',
+    fakeMemoTitle:'FAKE memo!', fakeMemoBody:'No memo with this ID exists in our records — this memo is not authentic.'
   }
 };
 
@@ -976,14 +984,30 @@ function salesHistoryHtml(){
       "</div></div>";
   }).join("")+"</div>";
 }
+/* Sell-section memo verification: scan the memo barcode (separate from
+   IMEI scan) or type the Unique ID — authentic opens the memo, fake
+   gets a red FAKE popup. */
+function memoVerifyHtml(){
+  return '<h3 class="section-title" style="margin-top:2px">'+icon("barcode")+esc(t("verifyMemo"))+"</h3>"+
+  '<form data-form="memo-verify" class="card" style="padding:16px" novalidate>'+
+    '<button type="button" class="btn" data-action="scan-memo-barcode">'+icon("camera")+esc(t("scanMemo"))+"</button>"+
+    '<div class="imei-row" style="margin-top:12px">'+
+      '<input name="memoCode" id="memo-verify-input" placeholder="'+esc(t("memoIdPh"))+
+        '" autocomplete="off" style="text-transform:uppercase">'+
+      '<button type="submit" class="btn small secondary" style="flex:none;min-height:50px">'+
+        icon("check")+esc(t("verifyMemo"))+"</button></div>"+
+  "</form>";
+}
 function viewSell(){
   const agg = stockAgg();
-  if(!agg.length) return '<div class="empty">'+icon("cart")+"<br>"+esc(t("noStock"))+"</div>"+
+  if(!agg.length) return memoVerifyHtml()+
+    '<div class="empty">'+icon("cart")+"<br>"+esc(t("noStock"))+"</div>"+
     '<button class="btn" style="margin-top:16px" data-action="open-stockin">'+icon("box")+esc(t("stockIn"))+"</button>"+
     salesHistoryHtml();
   const firstPrice = agg[0].sellPrice || "";
   lastSaleAutoTotal = num(firstPrice);
-  return '<h3 class="section-title" style="margin-top:2px">'+icon("receipt")+esc(t("newSale"))+"</h3>"+
+  return memoVerifyHtml()+
+  '<h3 class="section-title">'+icon("receipt")+esc(t("newSale"))+"</h3>"+
   '<form data-form="sale" class="card" style="padding:18px" novalidate>'+
     '<div class="field"><label>'+esc(t("saleImei"))+' *</label><div class="imei-row sale-imei-row">'+
       '<div id="sale-imei-wrap">'+saleImeiCombo(null, "")+"</div>"+
@@ -1033,6 +1057,141 @@ function nextMemoNumber(){
   });
   return "MK-" + String(max + 1).padStart(4, "0");
 }
+/* ---- Memo Unique ID + barcode: every memo carries a unique code
+   (MK-0001-XXXXXX) printed as a scannable Code 128 barcode in BOTH the
+   customer (top) and shop (bottom) sections. Scanning/searching the ID
+   in the app opens the memo — proof it is authentic. New sales store
+   uniqueId on the memo record; older memos derive a stable code from
+   their own data so reprints always show the same barcode. */
+const MEMO_CODE_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; // no 0/O/1/I/L mix-ups
+function memoCodeFromSeed(seed){
+  let h1 = 2166136261, h2 = 424242;
+  const s = String(seed || "");
+  for(let i = 0; i < s.length; i++){
+    h1 = Math.imul(h1 ^ s.charCodeAt(i), 16777619);
+    h2 = Math.imul(h2 + s.charCodeAt(i) * (i + 7), 2654435761);
+  }
+  let code = "";
+  for(let i = 0; i < 6; i++){
+    h1 = Math.imul(h1 ^ (h1 >>> 13), 16777619);
+    h2 = Math.imul(h2 ^ (h2 >>> 11), 2654435761);
+    code += MEMO_CODE_CHARS[Math.abs(h1 + h2) % MEMO_CODE_CHARS.length];
+  }
+  return code;
+}
+function memoUniqueId(memo){
+  if(memo && memo.uniqueId) return memo.uniqueId;
+  const no = memoNumber(memo);
+  const seed = (memo && memo.id) ||
+    [no, memo && memo.date, memo && memo.label, memo && memo.customerPhone].join("|");
+  return no + "-" + memoCodeFromSeed(seed);
+}
+function newMemoUniqueId(memoNo){
+  const taken = new Set((S.memos || []).map(m => memoUniqueId(m)));
+  for(let tries = 0; tries < 100; tries++){
+    let code = "";
+    for(let i = 0; i < 6; i++)
+      code += MEMO_CODE_CHARS[Math.floor(Math.random() * MEMO_CODE_CHARS.length)];
+    const id = memoNo + "-" + code;
+    if(!taken.has(id)) return id;
+  }
+  return memoNo + "-" + memoCodeFromSeed(memoNo + Date.now());
+}
+const normCode = v => String(v || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+/* Exact lookup by scanned/typed Unique ID or memo number (authentic check). */
+function memoByCode(value){
+  const norm = normCode(value);
+  if(norm.length < 6) return null;
+  return (S.memos || []).find(m =>
+    normCode(memoUniqueId(m)) === norm || normCode(memoNumber(m)) === norm) || null;
+}
+/* Authentic / FAKE result popup (red for fake, green for authentic). */
+let memoPopupOpen = false;
+function showMemoResultPopup(authentic, code){
+  if(memoPopupOpen) return false;
+  memoPopupOpen = true;
+  const ov = document.createElement("div");
+  ov.id = "memo-result-popup"; ov.className = "dup-popup-overlay";
+  ov.innerHTML = '<div class="dup-popup'+(authentic ? " memo-authentic" : "")+
+    '" role="alertdialog" aria-modal="true">' +
+    '<div class="dup-popup-icon">'+icon(authentic ? "check" : "alert")+"</div>" +
+    "<h2>"+esc(t(authentic ? "authentic" : "fakeMemoTitle"))+"</h2>" +
+    '<p class="dup-popup-body">'+esc(t(authentic ? "memoVerified" : "fakeMemoBody"))+"</p>" +
+    '<p class="dup-popup-imei">'+esc(code)+"</p>" +
+    '<button type="button" class="btn dup-popup-ok" data-action="close-memo-result">'+esc(t("ok"))+"</button></div>";
+  document.body.appendChild(ov);
+  const ok = ov.querySelector(".dup-popup-ok");
+  if(ok && ok.focus) ok.focus();
+  return true;
+}
+function closeMemoResultPopup(){
+  const ov = document.getElementById("memo-result-popup");
+  if(ov) ov.remove();
+  memoPopupOpen = false;
+}
+/* Verify a scanned/typed memo code: known ID opens the memo with the
+   AUTHENTIC badge (staff get the badge popup only, no memo details);
+   unknown ID gets a clear red FAKE popup. */
+function verifyMemoCode(value){
+  const code = String(value || "").trim();
+  if(!code){ toast(t("required")); return false; }
+  const memo = memoByCode(code);
+  if(memo){
+    buzz(90);
+    if(isStaff()) showMemoResultPopup(true, memoUniqueId(memo));
+    else showMemo(memo, personById(memo.customerId), true);
+    toast(t("memoVerified") + ": " + memoUniqueId(memo));
+    return true;
+  }
+  buzz([40,60,40]);
+  showMemoResultPopup(false, code);
+  return false;
+}
+/* Code 128 (subset B) bar-width patterns, values 0–106. Pure JS/SVG —
+   no library, works offline, crisp black bars on white for print. */
+const CODE128_PATTERNS = (
+  "212222 222122 222221 121223 121322 131222 122213 122312 132212 221213 " +
+  "221312 231212 112232 122132 122231 113222 123122 123221 223211 221132 " +
+  "221231 213212 223112 312131 311222 321122 321221 312212 322112 322211 " +
+  "212123 212321 232121 111323 131123 131321 112313 132113 132311 211313 " +
+  "231113 231311 112133 112331 132131 113123 113321 133121 313121 211331 " +
+  "231131 213113 213311 213131 311123 311321 331121 312113 312311 332111 " +
+  "314111 221411 431111 111224 111422 121124 121421 141122 141221 112214 " +
+  "112412 122114 122411 142112 142211 241211 221114 413111 241112 134111 " +
+  "111242 121142 121241 114212 124112 124211 411212 421112 421211 212141 " +
+  "214121 412121 111143 111341 131141 114113 114311 411113 411311 113141 " +
+  "114131 311141 411131 211412 211214 211232 2331112").split(" ");
+function code128Values(text){
+  const values = [104]; // Start B
+  for(const ch of String(text)) values.push(ch.charCodeAt(0) - 32);
+  let sum = 104;
+  for(let i = 1; i < values.length; i++) sum += values[i] * i;
+  values.push(sum % 103); // checksum
+  values.push(106);       // stop
+  return values;
+}
+function barcodeSvg(text){
+  const quiet = 10; // quiet zone modules each side — scanners need it
+  let x = quiet, bars = "";
+  for(const v of code128Values(text)){
+    const pattern = CODE128_PATTERNS[v];
+    for(let i = 0; i < pattern.length; i++){
+      const w = Number(pattern[i]);
+      if(i % 2 === 0) bars += '<rect x="'+x+'" y="0" width="'+w+'" height="40"/>';
+      x += w;
+    }
+  }
+  const total = x + quiet;
+  return '<svg class="a4-barcode-svg" viewBox="0 0 '+total+' 40" preserveAspectRatio="none" '+
+    'shape-rendering="crispEdges" role="img" aria-label="Barcode '+esc(text)+'">'+
+    '<rect x="0" y="0" width="'+total+'" height="40" fill="#ffffff"/>'+
+    '<g fill="#000000">'+bars+"</g></svg>";
+}
+function memoBarcodeHtml(memo){
+  const id = memoUniqueId(memo);
+  return '<div class="a4-barcode">'+barcodeSvg(id)+
+    '<div class="a4-barcode-id">'+esc(id)+"</div></div>";
+}
 function memoCustomer(memo, customer){
   const c = customer || personById(memo.customerId) || {};
   return {
@@ -1062,14 +1221,19 @@ function a4MemoHtml(memo, customer){
     : '<div class="a4-row"><span>'+esc(t("paidVia"))+'</span><b>—</b></div>';
   const dueRow = due > 0
     ? '<div class="a4-row a4-due"><span>'+esc(t("due"))+'</span><b>'+money(due)+"</b></div>" : "";
+  /* Meta row shared by both sections: memo no | Unique-ID barcode | date.
+     Barcode sits inside the existing meta row height (compact), so the
+     one-page A4 fit is preserved. */
+  const meta = '<div class="a4-meta"><span><b>'+esc(t("memoNo"))+":</b> "+esc(no)+"</span>" +
+    memoBarcodeHtml(memo) +
+    "<span><b>"+esc(t("date"))+":</b> "+esc(memo.date || "—")+
+    (memo.time ? " &nbsp;<b>"+esc(t("time"))+":</b> "+esc(memo.time) : "")+"</span></div>";
   return '<div class="a4-wrap"><div class="a4-page" id="a4-memo">' +
     /* ---------- Customer section: top 2/3 ---------- */
     '<section class="a4-section a4-customer">' +
       '<div class="a4-head">'+brand+
         '<div class="a4-copy-badge">'+esc(t("customerCopy"))+"</div></div>" +
-      '<div class="a4-meta"><span><b>'+esc(t("memoNo"))+":</b> "+esc(no)+"</span>" +
-        "<span><b>"+esc(t("date"))+":</b> "+esc(memo.date || "—")+
-        (memo.time ? " &nbsp;<b>"+esc(t("time"))+":</b> "+esc(memo.time) : "")+"</span></div>" +
+      meta +
       '<div class="a4-box"><div class="a4-box-title">'+esc(t("customerDetails"))+"</div>" +
         '<div class="a4-grid">' +
           "<div><span>"+esc(t("name"))+"</span><b>"+esc(c.name)+"</b></div>" +
@@ -1095,9 +1259,7 @@ function a4MemoHtml(memo, customer){
     '<section class="a4-section a4-shop">' +
       '<div class="a4-head a4-head-sm">'+brand+
         '<div class="a4-copy-badge shop">'+esc(t("shopCopy"))+"</div></div>" +
-      '<div class="a4-meta"><span><b>'+esc(t("memoNo"))+":</b> "+esc(no)+"</span>" +
-        "<span><b>"+esc(t("date"))+":</b> "+esc(memo.date || "—")+
-        (memo.time ? " &nbsp;<b>"+esc(t("time"))+":</b> "+esc(memo.time) : "")+"</span></div>" +
+      meta +
       /* Details left + payment right so the full A-to-Z fits the 1/3 height */
       '<div class="a4-shop-body"><div class="a4-grid a4-grid-shop">' +
         "<div><span>"+esc(t("name"))+"</span><b>"+esc(c.name)+"</b></div>" +
@@ -1116,8 +1278,9 @@ function a4MemoHtml(memo, customer){
     "</section>" +
   "</div></div>";
 }
-function showMemo(memo, customer){
-  openSheet(sheetHead("receipt", t("memo")) +
+function showMemo(memo, customer, verified){
+  openSheet(sheetHead("receipt", t("memo"),
+      verified ? t("memoVerified") + ": " + memoUniqueId(memo) : "") +
     a4MemoHtml(memo, customer) +
     '<div class="sheet-actions memo-actions">' +
       '<button type="button" class="btn secondary" data-action="close-sheet">'+icon("check")+esc(t("close"))+"</button>" +
@@ -1218,7 +1381,7 @@ function personReportSheet(p){
 function globalSearch(q){
   const query = String(q || "").trim().toLowerCase();
   const digits = query.replace(/\D/g, "");
-  const empty = { stock:[], suppliers:[], customers:[], models:[] };
+  const empty = { stock:[], suppliers:[], customers:[], models:[], memos:[] };
   if(!query) return empty;
   const priceHit = price => {
     if(!digits || digits.length < 3 || !price) return false;
@@ -1247,17 +1410,32 @@ function globalSearch(q){
   const suppliers = staff ? [] : S.people.filter(x => x.isSupplier && personHit(x)).slice(0, 20);
   const customers = staff ? [] : S.people.filter(x => x.isCustomer && personHit(x)).slice(0, 20);
   const models = S.models.filter(m => modelLabel(m).toLowerCase().includes(query)).slice(0, 20);
-  return { stock, suppliers, customers, models };
+  /* Memo authentic lookup: Unique ID or memo number (owner only —
+     memos carry customer/payment details staff must not see). */
+  const normQ = normCode(query);
+  const memos = (staff || normQ.length < 4) ? [] : (S.memos || []).filter(m =>
+    normCode(memoUniqueId(m)).includes(normQ) ||
+    normCode(memoNumber(m)).includes(normQ)).slice(0, 20);
+  return { stock, suppliers, customers, models, memos };
 }
 function globalSearchHtml(q){
   if(!String(q || "").trim())
     return '<div class="empty">'+icon("search")+"<br>"+esc(t("searchEmpty"))+"<br>"+
       '<span class="muted" style="font-size:13px">'+esc(t("searchHint"))+"</span></div>";
   const r = globalSearch(q);
-  if(!r.stock.length && !r.suppliers.length && !r.customers.length && !r.models.length)
+  if(!r.stock.length && !r.suppliers.length && !r.customers.length && !r.models.length && !r.memos.length)
     return '<div class="empty">'+icon("search")+"<br>"+esc(t("searchNoResult"))+"</div>";
   const staff = isStaff();
   let h = "";
+  if(r.memos.length){
+    h += '<h3 class="section-title" style="margin-top:6px">'+icon("receipt")+esc(t("memos"))+"</h3>"+
+      '<div class="card">'+r.memos.map(m =>
+        '<button type="button" class="row-item search-row" data-action="search-memo" data-id="'+m.id+'">'+
+        '<span class="avatar">'+icon("barcode")+'</span><span class="grow"><span class="t">'+
+        esc(memoNumber(m))+" · "+esc(memoUniqueId(m))+'</span><span class="s">'+
+        esc(memoCustomer(m).name)+" · "+esc(m.date || "")+" · "+esc(m.label)+"</span></span>"+
+        '<span class="pill teal">'+esc(t("authentic"))+"</span></button>").join("")+"</div>";
+  }
   if(r.stock.length){
     h += '<h3 class="section-title" style="margin-top:6px">'+icon("box")+esc(t("inStock"))+"</h3>"+
       '<div class="card">'+r.stock.map(b => {
@@ -1300,8 +1478,10 @@ function globalSearchHtml(q){
 }
 function openGlobalSearch(){
   openSheet(sheetHead("search", t("searchAll"), t("searchHint"))+
-    '<div class="search-box">'+icon("search")+
+    '<div class="imei-row" style="margin-bottom:14px"><div class="search-box" style="flex:1;min-width:0;margin:0">'+icon("search")+
     '<input id="global-search" placeholder="'+esc(t("globalSearchPh"))+'" autocomplete="off"></div>'+
+    '<button type="button" class="scan-btn" data-action="scan-memo-barcode" aria-label="'+
+      esc(t("scanMemo"))+'" title="'+esc(t("scanMemo"))+'">'+icon("camera")+"</button></div>"+
     '<div id="global-results">'+globalSearchHtml("")+"</div>");
   const input = document.getElementById("global-search");
   if(input) input.focus();
@@ -1907,6 +2087,7 @@ function openDeleteStockSheet(b){
    scanned (chip in the stock-in list / selected unit in Sell), then taps
    the camera again to scan the next IMEI. No continuous scanning. */
 let scanStream = null, scanTimer = null, scanHandled = true;
+let scanPurpose = "imei";   // "imei" | "memo" (memo barcode verification)
 function stopScanner(){
   scanHandled = true;   // ignore any decode still in flight after close
   if(scanTimer){ clearInterval(scanTimer); scanTimer = null; }
@@ -1933,6 +2114,32 @@ function handleScannedValue(rawValue){
   const value = String(rawValue || "").trim();
   if(!value || scanHandled) return false;
   scanHandled = true;   // one scan per camera open — no double-add
+  /* Memo barcode: if the scanned code is a memo Unique ID / memo number,
+     open that memo as authentic — never treat it as an IMEI. Owner only
+     (memos carry customer/payment details). */
+  const purpose = scanPurpose; scanPurpose = "imei";
+  const memoHit = memoByCode(value);
+  if(memoHit){
+    stopScanner();
+    verifyMemoCode(value);   // opens memo AUTHENTIC (staff: badge popup)
+    return true;
+  }
+  if(purpose === "memo"){
+    // Scanned as a memo barcode but no such memo: clear red FAKE popup.
+    stopScanner();
+    verifyMemoCode(value);
+    return true;
+  }
+  const searchInput = document.getElementById("global-search");
+  if(searchInput && !document.querySelector('form[data-form="sale"], form[data-form="stockin"], form[data-form="edit-stock"]')){
+    // Quick Access scan with no memo match: search the scanned value.
+    stopScanner();
+    buzz([40,60,40]);
+    searchInput.value = value;
+    searchInput.dispatchEvent(new Event("input", { bubbles:true }));
+    toast(t("memoNotFound") + ": " + value);
+    return true;
+  }
   if(document.querySelector('form[data-form="sale"]')){
     // Sell: scanned IMEI selects exactly that stock unit, then exit.
     const batch = saleUnits(null).find(b => b.imei === value);
@@ -1972,9 +2179,12 @@ function handleScannedValue(rawValue){
   }
   return true;
 }
-async function openImeiScanner(){
-  const input = document.getElementById("imei-input") ||
-    document.querySelector(".sale-imei-input");
+async function openImeiScanner(purpose){
+  scanPurpose = purpose === "memo" ? "memo" : "imei";
+  const input = scanPurpose === "memo"
+    ? document.getElementById("memo-verify-input")
+    : document.getElementById("imei-input") ||
+      document.querySelector(".sale-imei-input");
   if(!("BarcodeDetector" in window) || !(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)){
     toast(t("scanUnsupported")); if(input) input.focus(); return;
   }
@@ -1983,8 +2193,9 @@ async function openImeiScanner(){
   const ov = document.createElement("div");
   ov.id = "scanner-overlay"; ov.className = "scanner-overlay";
   const multi = !!document.querySelector('form[data-form="stockin"]');
-  ov.innerHTML = '<div class="scanner-box"><h2>'+icon("barcode")+esc(t("scanTitle"))+"</h2>"+
-    '<p class="sub">'+esc(t("scanAim"))+" "+esc(t("scanOneHint"))+'</p><div class="scanner-frame" id="scanner-frame"><video id="scanner-video" playsinline muted></video>'+
+  ov.innerHTML = '<div class="scanner-box"><h2>'+icon("barcode")+
+    esc(t(scanPurpose === "memo" ? "scanMemo" : "scanTitle"))+"</h2>"+
+    '<p class="sub">'+esc(t("scanAim"))+(scanPurpose === "memo" ? "" : " "+esc(t("scanOneHint")))+'</p><div class="scanner-frame" id="scanner-frame"><video id="scanner-video" playsinline muted></video>'+
     '<div class="scan-window" id="scan-window"><span class="sw-corner tl"></span><span class="sw-corner tr"></span><span class="sw-corner bl"></span><span class="sw-corner br"></span><div class="scan-line"></div></div></div>'+
     '<p class="hint ok" id="scanner-status">'+(multi && pendingImeis.length ? pendingImeis.length+" "+esc(t("imeiAdded")) : "")+'</p>'+
     '<div class="sheet-actions"><button type="button" class="btn secondary" data-action="close-scanner">'+esc(t("cancel"))+"</button></div></div>";
@@ -2094,7 +2305,10 @@ function handleForm(form){
   const get = k => (fd.get(k) || "").toString().trim();
   const kind = form.dataset.form;
 
-  if(kind === "model"){
+  if(kind === "memo-verify"){
+    verifyMemoCode(get("memoCode"));   // manual Unique ID fallback
+  }
+  else if(kind === "model"){
     if(!get("name")) return toast(t("required"));
     const fields = { brand:get("brand"), name:get("name"), ram:get("ram"),
       storage:get("storage"), color:get("color"), region:get("region") };
@@ -2388,7 +2602,8 @@ function completeSale(pl){
   const source = pl.paid <= 0 ? "due"
     : pl.payments.length === 1 ? pl.payments[0].source : "split";
   const now = new Date();
-  const memo = { id:uid(), memoNo:nextMemoNumber(), date:today(),
+  const memoNo = nextMemoNumber();
+  const memo = { id:uid(), memoNo, uniqueId:newMemoUniqueId(memoNo), date:today(),
     time:String(now.getHours()).padStart(2,"0")+":"+String(now.getMinutes()).padStart(2,"0"),
     customerId:customer.id, customerName:customer.name || "", customerPhone:customer.phone || "",
     customerAddress:customer.address || "", modelId:pl.modelId,
@@ -2473,6 +2688,8 @@ document.addEventListener("click", e => {
   else if(a === "search-stock"){ const b = S.stock.find(x => x.id === id); if(b) stockDetailSheet(b); }
   else if(a === "search-person"){ const p = personById(id); if(p && !isStaff()) personReportSheet(p); }
   else if(a === "search-model"){ const m = modelById(id); if(m) openModelSheet(m); }
+  else if(a === "search-memo"){ const m = (S.memos || []).find(x => x.id === id);
+    if(m && !isStaff()){ showMemo(m, personById(m.customerId), true); toast(t("memoVerified")); } }
   else if(a === "edit-model"){ const m = modelById(id); if(m) openModelSheet(m); }
   else if(a === "open-stockin") openStockInSheet();
   else if(a === "edit-stock"){ const b = S.stock.find(x => x.id === id); if(b) openEditStockSheet(b); }
@@ -2598,6 +2815,8 @@ document.addEventListener("click", e => {
   else if(a === "due-no") cancelDueSale();
   else if(a === "scan-sale-imei") openImeiScanner();
   else if(a === "scan-imei") openImeiScanner();
+  else if(a === "scan-memo-barcode") openImeiScanner("memo");
+  else if(a === "close-memo-result") closeMemoResultPopup();
   else if(a === "close-scanner") stopScanner();
   else if(a === "open-bank") openBankSheet();
   else if(a === "open-bank-balance"){ const b = bankById(id); if(b) openBankBalanceSheet(b); }
