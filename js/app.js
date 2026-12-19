@@ -139,7 +139,13 @@ const T = {
     searchEmpty:'উপরে লিখে সার্চ শুরু করুন', searchNoResult:'কিছু পাওয়া যায়নি—অন্য কিছু লিখে দেখুন',
     stockDetail:'স্টকের তথ্য', done:'শেষ (Done)',
     modelExists:'এই মডেল আগেই সেভ করা আছে—storage/RAM/color কিছু বদলে আবার সেভ করুন',
-    modelStayHint:'সেভ করলে শুধু popup আসবে, ফর্ম data-সহ খোলা থাকবে—storage/RAM/color বদলে আবার সেভ করে পর পর ২–৩টা মডেল বানান। শেষ হলে Done চাপুন।'
+    modelStayHint:'সেভ করলে শুধু popup আসবে, ফর্ম data-সহ খোলা থাকবে—storage/RAM/color বদলে আবার সেভ করে পর পর ২–৩টা মডেল বানান। শেষ হলে Done চাপুন।',
+    comboPh:'লিখে সার্চ করুন…', comboNoMatch:'কিছু মিললো না—অন্য কিছু লিখুন বা arrow চাপ দিয়ে পুরো list দেখুন',
+    comboNewHint:'নতুন লিখলে সেভের সময় নতুন অপশন যোগ হবে',
+    rebuy:'Re-buy (আবার কেনা)', rebuyTag:'Re-buy',
+    imeiSold:'এই IMEI আগেই sell হয়ে গেছে', imeiSoldHint:'এই মোবাইলটা আবার কিনতে চাইলে Re-buy-তে tick দিয়ে তারপর স্টকে যোগ করুন।',
+    rebuyRequired:'এই IMEI আগেই sell হয়ে গেছে—আবার স্টকে তুলতে Re-buy-তে tick দিন',
+    salesHistory:'বিক্রির হিস্ট্রি (Sold)', noSales:'এখনো কোনো বিক্রি হয়নি।', soldOn:'Sell হয়েছে'
   },
   en:{
     sub:'Mobile/gadget shop accounts', home:'Home', stock:'Stock', sell:'Sell', people:'People', more:'More',
@@ -230,7 +236,13 @@ const T = {
     searchEmpty:'Type above to start searching', searchNoResult:'Nothing found — try something else',
     stockDetail:'Stock details', done:'Done',
     modelExists:'This model is already saved — change storage/RAM/color and save again',
-    modelStayHint:'Saving only shows a popup; the form stays open with your data — change storage/RAM/color and save again to create 2–3 models in a row. Tap Done when finished.'
+    modelStayHint:'Saving only shows a popup; the form stays open with your data — change storage/RAM/color and save again to create 2–3 models in a row. Tap Done when finished.',
+    comboPh:'Type to search…', comboNoMatch:'No match — type something else or tap the arrow for the full list',
+    comboNewHint:'Typing a new one adds it as a new option on save',
+    rebuy:'Re-buy (buying back)', rebuyTag:'Re-buy',
+    imeiSold:'This IMEI was already sold', imeiSoldHint:'To buy this phone back, tick Re-buy and then add it to stock.',
+    rebuyRequired:'This IMEI was already sold — tick Re-buy to add it back to stock',
+    salesHistory:'Sales history (Sold)', noSales:'No sales yet.', soldOn:'Sold on'
   }
 };
 
@@ -260,7 +272,8 @@ function defaultState(){
     memos:[],                       // {id,date,customerId,label,qty,price,total,source}
     staff:[],                       // {id,name,staffId,pin}
     recycleBin:[],                  // {id,kind,label,deletedAt,data} soft-deleted, auto-purged after 2 days
-    deletedStock:[]                 // month-wise archive {id,label,qty,buyPrice,sellPrice,imei,sku,supplierName,stockDate,deletedAt,note}
+    deletedStock:[],                // month-wise archive {id,label,qty,buyPrice,sellPrice,imei,sku,supplierName,stockDate,deletedAt,note}
+    soldImeis:[]                    // permanent sold-IMEI history {imei,modelId,label,customerId,customerName,date,price,memoId}
   };
 }
 let S;
@@ -340,7 +353,11 @@ function restoreBinItem(binId){
   const item = S.recycleBin[idx], d = item.data || {};
   if(item.kind === "model"){
     if(d.model && !modelById(d.model.id)) S.models.unshift(d.model);
-    (d.batches || []).forEach(b => { if(!S.stock.some(x => x.id === b.id)) S.stock.unshift(b); });
+    (d.batches || []).forEach(b => {
+      if(S.stock.some(x => x.id === b.id)) return;
+      if(b.qty > 0 && b.imei && imeiInStock(b.imei)) return;   // never duplicate an IMEI in stock
+      S.stock.unshift(b);
+    });
   }
   else if(item.kind === "person"){
     if(d.person && !personById(d.person.id)) S.people.unshift(d.person);
@@ -443,6 +460,14 @@ function performHoldDelete(el){
     if(!note){ toast(t("deleteReasonRequired")); if(noteEl) noteEl.focus(); return; }
     const supplier = b.supplierId ? personById(b.supplierId) : null;
     if(!Array.isArray(S.deletedStock)) S.deletedStock = [];
+if(!Array.isArray(S.soldImeis)) S.soldImeis = [];
+(S.memos || []).forEach(m => (m.imeis || []).forEach(imei => {
+  if(!S.soldImeis.some(x => x.imei === imei && x.memoId === m.id)){
+    const c = personById(m.customerId);
+    S.soldImeis.push({ imei, label:m.label, customerId:m.customerId,
+      customerName:c ? c.name : "", date:m.date, price:m.price, memoId:m.id });
+  }
+}));
     S.deletedStock.unshift({
       id:uid(), batchId:b.id, label:modelLabel(modelById(b.modelId)),
       qty:b.qty, buyPrice:b.buyPrice, sellPrice:b.sellPrice,
@@ -683,7 +708,8 @@ function viewStock(){
             esc(modelLabel(m))+'</div><div class="s">'+
             (isStaff() ? "" : esc(t("buyPrice"))+": "+money(b.buyPrice)+" · ")+
             esc(t("sellPrice"))+": "+money(b.sellPrice)+"</div>"+
-            (b.imei ? '<div class="s">'+icon("barcode")+" IMEI: "+esc(b.imei)+"</div>" : "")+
+            (b.imei ? '<div class="s">'+icon("barcode")+" IMEI: "+esc(b.imei)+
+              (b.rebuy ? ' <span class="pill violet">'+esc(t("rebuyTag"))+"</span>" : "")+"</div>" : "")+
             (b.sku ? '<div class="s">SKU: '+esc(b.sku)+"</div>" : "")+
             (supplier || b.date ? '<div class="s">'+(supplier ? esc(t("supplier"))+": "+esc(supplier.name) : "")+
               (supplier && b.date ? " · " : "")+(b.date ? esc(b.date) : "")+"</div>" : "")+
@@ -703,15 +729,29 @@ function viewStock(){
 }
 
 /* ---------------- Sell / memo ---------------- */
+function salesHistoryHtml(){
+  const list = (S.memos || []).slice(0, 30);
+  let h = '<h3 class="section-title">'+icon("history")+esc(t("salesHistory"))+"</h3>";
+  if(!list.length) return h + '<div class="empty">'+icon("cart")+"<br>"+esc(t("noSales"))+"</div>";
+  return h + '<div class="card">'+list.map(m => {
+    const c = personById(m.customerId);
+    return '<div class="row-item"><div class="avatar">'+icon("cart")+'</div><div class="grow"><div class="t">'+
+      esc(m.label)+'</div><div class="s">'+esc(m.date)+" · × "+m.qty+" · "+money(m.price)+" / "+esc(t("pcs"))+
+      (!isStaff() && c ? " · "+esc(c.name)+(c.phone ? " · "+esc(c.phone) : "") : "")+"</div>"+
+      ((m.imeis && m.imeis.length)
+        ? '<div class="s">'+icon("barcode")+" IMEI: "+esc(m.imeis.join(", "))+"</div>" : "")+
+      '</div><div class="end"><div class="amt pos">'+money(m.total)+'</div>'+
+      '<span class="pill rose">'+esc(t("sold"))+"</span></div></div>";
+  }).join("")+"</div>";
+}
 function viewSell(){
   const agg = stockAgg();
   if(!agg.length) return '<div class="empty">'+icon("cart")+"<br>"+esc(t("noStock"))+"</div>"+
-    '<button class="btn" style="margin-top:16px" data-action="open-stockin">'+icon("box")+esc(t("stockIn"))+"</button>";
+    '<button class="btn" style="margin-top:16px" data-action="open-stockin">'+icon("box")+esc(t("stockIn"))+"</button>"+
+    salesHistoryHtml();
   return '<h3 class="section-title" style="margin-top:2px">'+icon("receipt")+esc(t("newSale"))+"</h3>"+
   '<form data-form="sale" class="card" style="padding:18px">'+
-    field(t("selectStock"), '<select name="modelId" id="sale-model" required>'+
-      agg.map(x => '<option value="'+x.modelId+'" data-price="'+(x.sellPrice || 0)+'" data-qty="'+x.qty+'">'+
-        esc(modelLabel(modelById(x.modelId)))+" — "+x.qty+" "+esc(t("pcs"))+"</option>").join("")+"</select>")+
+    field(t("selectStock"), modelCombo("modelId", agg[0].modelId, { withQty:true, onlyInStock:true, onPick:"sale-model" }))+
     '<div class="field-row">'+
       field(t("qty"), numIn("qty", "1", 1))+
       field(t("sellPrice"), numIn("price", "0", agg[0].sellPrice || ""))+
@@ -720,17 +760,11 @@ function viewSell(){
     '<p class="hint ok" id="autofill-hint" style="display:none;margin:-6px 0 12px">'+esc(t("autofill"))+"</p>"+
     field(t("customerName"), textIn("cname", t("name")))+
     field(t("customerAddr"), textIn("caddr", t("address")))+
-    (isStaff() ? "" : field(t("payTo"), '<select name="source">'+sourceOptions(false)+"</select>"))+
+    (isStaff() ? "" : field(t("payTo"), sourceCombo("source", false, { label:t("payTo") })))+
     '<button type="submit" class="btn">'+icon("receipt")+esc(t("createMemo"))+"</button>"+
-  "</form>";
+  "</form>" + salesHistoryHtml();
 }
 function bindSellForm(){
-  const sel = document.getElementById("sale-model");
-  if(sel) sel.addEventListener("change", () => {
-    const opt = sel.options[sel.selectedIndex];
-    const price = document.querySelector('[name="price"]');
-    if(price && opt) price.value = opt.dataset.price || "";
-  });
   const phone = document.querySelector('[name="phone"]');
   if(phone) phone.addEventListener("input", () => {
     const p = S.people.find(x => x.phone && x.phone === phone.value.trim());
@@ -750,6 +784,8 @@ function showMemo(memo, customer){
       "<tr><td>"+esc(t("phone"))+"</td><td>"+esc(customer.phone || "—")+"</td></tr>"+
       (customer.address ? "<tr><td>"+esc(t("address"))+"</td><td>"+esc(customer.address)+"</td></tr>" : "")+
       "<tr><td>"+esc(memo.label)+" × "+memo.qty+"</td><td>"+money(memo.price)+" / "+esc(t("pcs"))+"</td></tr>"+
+      ((memo.imeis && memo.imeis.length)
+        ? "<tr><td>IMEI</td><td>"+esc(memo.imeis.join(", "))+"</td></tr>" : "")+
     "</table>"+
     '<div class="total"><span>'+esc(t("total"))+"</span><span>"+money(memo.total)+"</span></div></div>"+
     '<div class="sheet-actions"><button class="btn" data-action="close-sheet">'+icon("check")+esc(t("close"))+"</button></div>");
@@ -883,7 +919,8 @@ function globalSearchHtml(q){
         return '<button type="button" class="row-item search-row" data-action="search-stock" data-id="'+b.id+'">'+
           '<span class="avatar">'+icon("phone")+'</span><span class="grow"><span class="t">'+
           esc(modelLabel(modelById(b.modelId)))+'</span>'+
-          (b.imei ? '<span class="s">'+icon("barcode")+" IMEI: "+esc(b.imei)+"</span>" : "")+
+          (b.imei ? '<span class="s">'+icon("barcode")+" IMEI: "+esc(b.imei)+
+            (b.rebuy ? ' <span class="pill violet">'+esc(t("rebuyTag"))+"</span>" : "")+"</span>" : "")+
           '<span class="s">'+(staff ? "" : esc(t("buyPrice"))+": "+money(b.buyPrice)+" · ")+
           esc(t("sellPrice"))+": "+money(b.sellPrice)+"</span>"+
           (!staff && supplier || b.date ? '<span class="s">'+
@@ -930,7 +967,7 @@ function stockDetailSheet(b){
   openSheet(sheetHead("box", t("stockDetail"), modelLabel(modelById(b.modelId)))+
     '<div class="memo"><table>'+
       row(t("selectModel"), modelLabel(modelById(b.modelId)))+
-      row("IMEI", b.imei || "—")+
+      row("IMEI", (b.imei || "—") + (b.rebuy ? " · " + t("rebuyTag") : ""))+
       row("SKU", b.sku)+
       row(t("qty"), b.qty+" "+t("pcs"))+
       (staff ? "" : row(t("buyPrice"), money(b.buyPrice)))+
@@ -1202,13 +1239,91 @@ function resolveSupplier(get){
   return id ? personById(id) : null;
 }
 
+
+/* Generic searchable combobox — EVERY dropdown in the app uses this:
+   typing in the placeholder filters options; the full list opens only
+   from the arrow button. allowNew: a typed new value is accepted (and
+   saved as a new option by the form handler where applicable). */
+let comboSeq = 0;
+const comboRegistry = {};
+function comboMatches(options, q){
+  const query = String(q || "").trim().toLowerCase();
+  const digits = query.replace(/\D/g, "");
+  return (options || []).filter(o => {
+    if(!query) return true;
+    const hay = (String(o.label || "")+" "+String(o.sub || "")+" "+String(o.search || "")).toLowerCase();
+    if(hay.includes(query)) return true;
+    return !!digits && hay.replace(/\D/g, "").includes(digits);
+  });
+}
+function comboListHtml(id, list, selected){
+  const cfg = comboRegistry[id] || {};
+  if(!list.length)
+    return '<div class="combo-empty">'+esc(t("comboNoMatch"))+
+      (cfg.allowNew ? "<br>"+esc(t("comboNewHint")) : "")+"</div>";
+  return list.map(o =>
+    '<button type="button" class="combo-option'+(String(o.value) === String(selected) ? " selected" : "")+
+    '" data-action="combo-pick" data-combo="'+id+'" data-value="'+esc(o.value)+'">'+
+    '<span class="combo-option-name">'+esc(o.label)+"</span>"+
+    (o.sub ? '<span class="combo-option-sub">'+esc(o.sub)+"</span>" : "")+"</button>"
+  ).join("");
+}
+function comboBox(opts){
+  const id = "combo" + (++comboSeq);
+  const options = (opts.options || []).slice();
+  let selected = opts.selected == null ? "" : String(opts.selected);
+  if(selected && !options.some(o => String(o.value) === selected))
+    options.unshift({ value:selected, label:selected });
+  comboRegistry[id] = { options, allowNew:!!opts.allowNew, onPick:opts.onPick || "" };
+  const sel = options.find(o => String(o.value) === selected);
+  const ph = opts.placeholder || ((opts.label ? opts.label+" — " : "") + t("comboPh"));
+  return '<div class="combo" data-combo="'+id+'">'+
+    '<input class="combo-input" placeholder="'+esc(ph)+'" value="'+esc(sel ? sel.label : "")+'" autocomplete="off">'+
+    '<input type="hidden"'+(opts.name ? ' name="'+esc(opts.name)+'"' : "")+
+      (opts.hiddenClass ? ' class="'+esc(opts.hiddenClass)+'"' : "")+' value="'+esc(selected)+'">'+
+    '<button type="button" class="combo-arrow" data-action="combo-arrow" aria-label="'+esc(ph)+'">'+icon("chevron")+"</button>"+
+    '<div class="combo-list" hidden></div></div>';
+}
+function closeComboLists(except){
+  document.querySelectorAll(".combo-list, .supplier-list").forEach(l => { if(l !== except) l.hidden = true; });
+}
+function sourceCombo(name, includeDue, opts){
+  opts = opts || {};
+  const bal = amt => opts.hideBalances ? "" : money(amt);
+  const options = [{ value:"cash", label:t("cash"), sub:bal(S.cash), search:"cash নগদ" }];
+  S.banks.forEach(b => options.push({ value:b.id, label:b.name, sub:bal(b.balance), search:"bank ব্যাংক" }));
+  if(includeDue) options.push({ value:"due", label:t("notPaid"), search:"due বাকি" });
+  return comboBox({ name, options, label:opts.label || t("source"),
+    placeholder:opts.placeholder, hiddenClass:opts.hiddenClass,
+    selected:opts.selected != null ? opts.selected : (opts.placeholder ? "" : "cash") });
+}
+function modelCombo(name, selectedId, opts){
+  opts = opts || {};
+  const agg = opts.withQty ? stockAgg() : null;
+  const models = opts.onlyInStock
+    ? S.models.filter(m => agg.some(x => x.modelId === m.id)) : S.models;
+  const options = models.map(m => {
+    const a = agg ? agg.find(x => x.modelId === m.id) : null;
+    return { value:m.id, label:modelLabel(m),
+      sub:a ? a.qty+" "+t("pcs")+(a.sellPrice ? " · "+money(a.sellPrice) : "") : "",
+      search:(a ? a.imeis.join(" ") : ""), price:a ? (a.sellPrice || 0) : 0 };
+  });
+  const selected = selectedId || (options.length && !opts.placeholder ? options[0].value : "");
+  return comboBox({ name, options, selected, label:t("selectModel"),
+    placeholder:opts.placeholder, onPick:opts.onPick || "" });
+}
+function headCombo(name, selectedId){
+  return comboBox({ name, allowNew:true, label:t("selectHead"),
+    options:S.expenseHeads.map(x => ({ value:x.id, label:x.name })),
+    selected:selectedId || (S.expenseHeads.length ? S.expenseHeads[0].id : "") });
+}
+
 /* Split payment: multiple rows, each cash or a named bank, parts must
    add up to the total buying price. */
 function paymentRow(source, amount){
   return '<div class="pay-row">'+
-    '<select class="pay-source">'+
-      sourceOptions(false, { placeholder:t("selectPayment"), selected:source || "", hideBalances:isStaff() })+
-    "</select>"+
+    sourceCombo(null, false, { placeholder:t("selectPayment")+" — "+t("comboPh"),
+      selected:source || "", hideBalances:isStaff(), hiddenClass:"pay-source", label:t("payFrom") })+
     '<input class="pay-amount" type="number" inputmode="decimal" min="0" step="any" placeholder="'+
       esc(t("payAmount"))+'" value="'+esc(amount == null ? "" : amount)+'">'+
     '<button type="button" class="icon-act danger pay-remove" data-action="remove-payment-row" aria-label="×">'+icon("x")+"</button>"+
@@ -1261,11 +1376,12 @@ function updatePayTotal(){
 }
 
 /* ---------------- Sheets (entry forms) ---------------- */
-function optionSelect(name, options, current, allowEmpty){
+function optionSelect(name, options, current, allowEmpty, label){
   const list = options.slice();
   if(current && !list.includes(current)) list.unshift(current);   // keep legacy values selectable
-  return '<select name="'+name+'">'+(allowEmpty ? '<option value="">—</option>' : "")+
-    list.map(o => '<option'+(o === current ? " selected" : "")+">"+esc(o)+"</option>").join("")+"</select>";
+  return comboBox({ name, allowNew:true, label:label || name,
+    options:list.map(o => ({ value:o, label:o })),
+    selected:current || (allowEmpty ? "" : (list[0] || "")) });
 }
 function modelKey(f){
   return [f.brand, f.name, f.ram, f.storage, f.color, f.region]
@@ -1280,19 +1396,19 @@ function openModelSheet(model){
   openSheet(sheetHead("phone", model ? t("editModel") : t("addModel"),
       model ? t("optHint") : t("modelStayHint"))+
   '<form data-form="model"'+(model ? ' data-id="'+model.id+'"' : "")+">"+
-    '<div class="field-row">'+field(t("brand"), optionSelect("brand", S.brandOptions, m.brand, true))+
+    '<div class="field-row">'+field(t("brand"), optionSelect("brand", S.brandOptions, m.brand, true, t("brand")))+
       field(t("modelName"), textIn("name", "iPhone 16 Pro Max", m.name))+"</div>"+
     '<div class="field-row">'+
-      field(t("ram"), optionSelect("ram", S.ramOptions, m.ram, true))+
-      field(t("storage"), optionSelect("storage", S.storageOptions, m.storage))+
+      field(t("ram"), optionSelect("ram", S.ramOptions, m.ram, true, t("ram")))+
+      field(t("storage"), optionSelect("storage", S.storageOptions, m.storage, false, t("storage")))+
     "</div>"+
     '<div class="field-row">'+
-      field(t("color"), optionSelect("color", S.colorOptions, m.color))+
-      field(t("region"), optionSelect("region", S.variantOptions, m.region, true))+
+      field(t("color"), optionSelect("color", S.colorOptions, m.color, false, t("color")))+
+      field(t("region"), optionSelect("region", S.variantOptions, m.region, true, t("region")))+
     "</div>"+
     (model ? formActions()
       : '<p class="hint ok" id="model-saved-note"></p>'+
-        '<div class="sheet-actions"><button type="button" class="btn secondary" data-action="model-done">'+
+        '<div class="sheet-actions"><button type="button" class="btn purple" data-action="model-done">'+
         icon("check")+esc(t("done"))+'</button>'+
         '<button type="submit" class="btn">'+icon("check")+esc(t("save"))+"</button></div>")+
   "</form>");
@@ -1301,7 +1417,47 @@ function openModelSheet(model){
    tap + to add it to the list, then save all of them to stock at once. */
 let pendingImeis = [];
 function buzz(pattern){ try{ if(navigator.vibrate) navigator.vibrate(pattern); }catch(e){} }
-function imeiInStock(v){ return S.stock.some(b => b.qty > 0 && b.imei === v); }
+function imeiInStock(v, excludeBatchId){
+  return S.stock.some(b => b.qty > 0 && b.imei === v && b.id !== excludeBatchId);
+}
+/* Sold IMEI history is permanent: a sold phone that comes back for
+   re-buy must alert and needs the Re-buy tick before stock-in. */
+function soldImeiInfo(v){
+  const list = (S.soldImeis || []).filter(x => x.imei === v);
+  return list.length ? list[list.length - 1] : null;
+}
+function rebuyBoxHtml(excludeImei){
+  return '<div class="rebuy-box" id="rebuy-box" hidden data-exclude="'+esc(excludeImei || "")+'">'+
+    '<div class="rebuy-alert" id="rebuy-alert"></div>'+
+    '<label class="rebuy-check"><input type="checkbox" name="rebuy" id="rebuy-tick">'+
+    '<span>'+esc(t("rebuy"))+"</span></label>"+
+    '<p class="hint">'+esc(t("imeiSoldHint"))+"</p></div>";
+}
+function updateRebuyAlert(){
+  const box = document.getElementById("rebuy-box");
+  if(!box) return [];
+  const typedEl = document.getElementById("imei-input");
+  const typed = typedEl ? typedEl.value.trim() : "";
+  const all = pendingImeis.slice();
+  if(typed && !all.includes(typed)) all.push(typed);
+  const exclude = box.dataset ? box.dataset.exclude : "";
+  const sold = all.filter(v => v && v !== exclude && soldImeiInfo(v) && !imeiInStock(v));
+  const alertEl = document.getElementById("rebuy-alert");
+  if(sold.length){
+    box.hidden = false;
+    if(alertEl) alertEl.innerHTML = sold.map(v => {
+      const info = soldImeiInfo(v);
+      return "⚠ "+esc(t("imeiSold"))+": <b>"+esc(v)+"</b>"+
+        (info && info.date ? " · "+esc(t("soldOn"))+" "+esc(info.date) : "")+
+        (info && info.customerName ? " · "+esc(info.customerName) : "");
+    }).join("<br>");
+  } else {
+    box.hidden = true;
+    const tick = document.getElementById("rebuy-tick");
+    if(tick) tick.checked = false;
+  }
+  return sold;
+}
 function effectiveStockQty(){
   const typed = (document.getElementById("imei-input") || {}).value;
   const typedV = typed ? typed.trim() : "";
@@ -1321,6 +1477,7 @@ function renderImeiChips(){
     ? pendingImeis.length+" "+t("imeiAdded") : "";
   const qtyEl = document.querySelector('form[data-form="stockin"] [name="qty"]');
   if(qtyEl && pendingImeis.length) qtyEl.value = effectiveStockQty();
+  updateRebuyAlert();
   updatePayTotal();
 }
 function addPendingImei(value){
@@ -1331,6 +1488,7 @@ function addPendingImei(value){
   pendingImeis.push(v);
   buzz(90);   // feel it: IMEI added
   renderImeiChips();
+  if(soldImeiInfo(v)) toast(t("imeiSold")+": "+v+" — "+t("rebuy"));
   return true;
 }
 function imeiField(value, multi){
@@ -1343,15 +1501,15 @@ function imeiField(value, multi){
       '<p class="hint ok" id="imei-count"></p>'+
       '<p class="hint">'+esc(t("multiImeiHint"))+"</p>"+
       '<p class="hint" id="stock-total-cost"></p>'
-      : '<p class="hint">'+esc(t("scanImei"))+"</p>")+"</div>";
+      : '<p class="hint">'+esc(t("scanImei"))+"</p>")+
+    rebuyBoxHtml(multi ? "" : value)+"</div>";
 }
 function openStockInSheet(){
   if(!S.models.length){ toast(t("noModels")); stockTab = "models"; view = "stock"; render(); return; }
   pendingImeis = [];
   openSheet(sheetHead("box", t("stockIn"))+
   '<form data-form="stockin" novalidate>'+
-    field(t("selectModel"), '<select name="modelId" required>'+
-      S.models.map(m => '<option value="'+m.id+'">'+esc(modelLabel(m))+"</option>").join("")+"</select>")+
+    field(t("selectModel"), modelCombo("modelId"))+
     '<div class="field-row">'+field(t("qty"), numIn("qty", "1", 1))+
       field(t("buyPrice")+" *", numIn("buyPrice", "100000"))+"</div>"+
     imeiField("", true)+
@@ -1366,9 +1524,7 @@ function openStockInSheet(){
 function openEditStockSheet(b){
   openSheet(sheetHead("edit", t("editStock"), modelLabel(modelById(b.modelId)))+
   '<form data-form="edit-stock" data-id="'+b.id+'" novalidate>'+
-    field(t("selectModel"), '<select name="modelId" required>'+
-      S.models.map(m => '<option value="'+m.id+'"'+(m.id === b.modelId ? " selected" : "")+">"+
-        esc(modelLabel(m))+"</option>").join("")+"</select>")+
+    field(t("selectModel"), modelCombo("modelId", b.modelId))+
     '<div class="field-row">'+field(t("qty"), numIn("qty", "1", b.qty))+
       field(t("buyPrice")+" *", numIn("buyPrice", "100000", b.buyPrice))+"</div>"+
     imeiField(b.imei)+
@@ -1468,6 +1624,8 @@ async function openImeiScanner(){
             stopScanner();
             const inp = document.getElementById("imei-input");
             if(inp){ inp.value = value; inp.dispatchEvent(new Event("input", { bubbles:true })); }
+            updateRebuyAlert();
+            if(soldImeiInfo(value)) toast(t("imeiSold")+": "+value+" — "+t("rebuy"));
             toast(t("imeiScanned") + ": " + value);
           }
         }
@@ -1512,13 +1670,12 @@ function openBankBalanceSheet(b){
   "</form>");
 }
 function openExpenseSheet(){
-  if(!S.expenseHeads.length){ toast(t("headName")); moreTab = "expenses"; view = "more"; render(); return; }
+  // Head combobox is searchable and a typed new head is created on save.
   openSheet(sheetHead("receipt", t("newExpense"))+
   '<form data-form="expense">'+
-    field(t("selectHead"), '<select name="headId" required>'+
-      S.expenseHeads.map(x => '<option value="'+x.id+'">'+esc(x.name)+"</option>").join("")+"</select>")+
+    field(t("selectHead"), headCombo("headId"))+
     field(t("amount"), numIn("amount", "0"))+
-    field(t("source"), '<select name="source">'+sourceOptions(false)+"</select>")+
+    field(t("source"), sourceCombo("source", false, { label:t("source") }))+
     field(t("note"), textIn("note", t("note")))+
     formActions()+
   "</form>");
@@ -1552,6 +1709,11 @@ function handleForm(form){
     const fields = { brand:get("brand"), name:get("name"), ram:get("ram"),
       storage:get("storage"), color:get("color"), region:get("region") };
     const existing = form.dataset.id ? modelById(form.dataset.id) : null;
+    // Typed new brand/RAM/storage/color/variant becomes a saved option.
+    [["brand","brandOptions"],["ram","ramOptions"],["storage","storageOptions"],
+     ["color","colorOptions"],["region","variantOptions"]].forEach(([k,list]) => {
+      if(fields[k] && !S[list].includes(fields[k])) S[list].push(fields[k]);
+    });
     // Exact duplicate (incl. pressing Save again with no change) never creates twice.
     if(findDuplicateModel(fields, existing ? existing.id : null))
       return toast(t("modelExists"));
@@ -1589,6 +1751,13 @@ function handleForm(form){
     if(!imeis.length){ toast(t("imeiRequired")); const el = document.getElementById("imei-input"); if(el) el.focus(); return; }
     const dupInStock = imeis.find(v => imeiInStock(v));
     if(dupInStock) return toast(t("imeiInStock")+": "+dupInStock);
+    // Previously sold IMEI: alert + Re-buy tick required (current-stock
+    // duplicate above is a hard block even with the tick).
+    const soldAgain = imeis.filter(v => soldImeiInfo(v));
+    if(soldAgain.length && !fd.get("rebuy")){
+      updateRebuyAlert(); buzz([40,60,40]);
+      return toast(t("rebuyRequired")+": "+soldAgain.join(", "));
+    }
     if(buyPrice <= 0) return toast(t("buyPriceRequired"));
     const supplier = resolveSupplier(get);
     if(!supplier) return toast(t("supplierRequired"));
@@ -1602,16 +1771,17 @@ function handleForm(form){
     payments.forEach(pp => applyMoney(pp.source, -pp.amount));
     const source = payments.length === 1 ? payments[0].source : "split";
     const txn = addTxn("purchase", -totalCost, modelLabel(model),
-      { personId:supplier.id, modelId:model.id, qty, source, payments });
+      { personId:supplier.id, modelId:model.id, qty, source, payments,
+        rebuyImeis:soldAgain.slice() });
     if(multi){
       imeis.forEach((imei, i) => {
         S.stock.unshift({ id:uid(), modelId:model.id, qty:1, originalQty:1, buyPrice, sellPrice,
-          imei, sku:get("sku") ? get("sku")+"-"+(i+1) : "",
+          imei, rebuy:!!soldImeiInfo(imei), sku:get("sku") ? get("sku")+"-"+(i+1) : "",
           supplierId:supplier.id, source, payments, txnId:txn.id, date:today() });
       });
     } else {
       S.stock.unshift({ id:uid(), modelId:model.id, qty, originalQty:qty, buyPrice, sellPrice,
-        imei:imeis[0], sku:get("sku"),
+        imei:imeis[0], rebuy:!!soldImeiInfo(imeis[0]), sku:get("sku"),
         supplierId:supplier.id, source, payments, txnId:txn.id, date:today() });
     }
     pendingImeis = [];
@@ -1624,6 +1794,11 @@ function handleForm(form){
     const qty = Math.max(1, Math.round(num(get("qty"))));
     const buyPrice = num(get("buyPrice"));
     if(!get("imei")){ toast(t("imeiRequired")); const el = document.getElementById("imei-input"); if(el) el.focus(); return; }
+    if(imeiInStock(get("imei"), b.id)) return toast(t("imeiInStock")+": "+get("imei"));
+    if(get("imei") !== b.imei && soldImeiInfo(get("imei")) && !fd.get("rebuy")){
+      updateRebuyAlert(); buzz([40,60,40]);
+      return toast(t("rebuyRequired")+": "+get("imei"));
+    }
     if(buyPrice <= 0) return toast(t("buyPriceRequired"));
     const supplier = resolveSupplier(get);
     if(!supplier) return toast(t("supplierRequired"));
@@ -1646,7 +1821,9 @@ function handleForm(form){
     if(txn){ txn.amount = -newCost; txn.qty = newOriginalQty; txn.label = modelLabel(model);
       txn.modelId = model.id; txn.personId = supplier.id; txn.source = source; txn.payments = payments; }
     b.modelId = model.id; b.qty = qty; b.originalQty = newOriginalQty; b.buyPrice = buyPrice;
-    b.sellPrice = num(get("sellPrice")); b.imei = get("imei"); b.sku = get("sku");
+    b.sellPrice = num(get("sellPrice"));
+    if(get("imei") !== b.imei) b.rebuy = !!soldImeiInfo(get("imei"));
+    b.imei = get("imei"); b.sku = get("sku");
     b.supplierId = supplier.id; b.source = source; b.payments = payments;
     save(); closeSheet(); stockTab = "stock"; view = "stock"; render(); toast(t("stockUpdated"));
   }
@@ -1660,11 +1837,15 @@ function handleForm(form){
     if(!available || available.qty < qty) return toast(t("notEnough"));
     // Deduct FIFO from batches, tracking cost for profit report.
     let left = qty, cost = 0;
+    const soldUnits = [];
     const batches = S.stock.filter(b => b.modelId === modelId && b.qty > 0).reverse();
     for(const b of batches){
       if(left <= 0) break;
       const take = Math.min(b.qty, left);
       b.qty -= take; left -= take; cost += take * (b.buyPrice || 0);
+      // Sold unit leaves current stock (qty 0 batches never show) and its
+      // IMEI is remembered forever for the re-buy alert.
+      if(b.imei) for(let i = 0; i < take; i++) soldUnits.push(b.imei);
     }
     // Customer: auto-save / auto-fill by mobile number.
     let customer = S.people.find(p => p.phone && p.phone === get("phone"));
@@ -1681,9 +1862,15 @@ function handleForm(form){
     const source = get("source") || "cash";
     if(!isStaff()) applyMoney(source, total);
     const memo = { id:uid(), date:today(), customerId:customer.id,
-      label:modelLabel(model), qty, price, total, cost, source };
+      label:modelLabel(model), qty, price, total, cost, source, imeis:soldUnits.slice() };
     S.memos.unshift(memo);
-    addTxn("sale", total, modelLabel(model), { personId:customer.id, modelId, qty, source });
+    if(!Array.isArray(S.soldImeis)) S.soldImeis = [];
+    soldUnits.forEach(imei => S.soldImeis.push({
+      imei, modelId, label:modelLabel(model), customerId:customer.id,
+      customerName:customer.name || "", date:today(), price, memoId:memo.id
+    }));
+    addTxn("sale", total, modelLabel(model),
+      { personId:customer.id, modelId, qty, source, imeis:soldUnits.slice() });
     save(); render(); showMemo(memo, customer); toast(t("saleDone"));
   }
   else if(kind === "person"){
@@ -1734,10 +1921,15 @@ function handleForm(form){
   else if(kind === "expense"){
     const amount = num(get("amount"));
     if(amount <= 0) return toast(t("required"));
-    const head = S.expenseHeads.find(x => x.id === get("headId"));
+    let head = S.expenseHeads.find(x => x.id === get("headId"));
+    if(!head && get("headId")){
+      head = S.expenseHeads.find(x => x.name.toLowerCase() === get("headId").toLowerCase());
+      if(!head){ head = { id:uid(), name:get("headId") }; S.expenseHeads.unshift(head); }
+    }
+    if(!head) return toast(t("required"));
     const source = get("source") || "cash";
     if(source !== "cash" && !bankById(source)) return toast(t("required"));
-    S.expenses.unshift({ id:uid(), headId:get("headId"), amount, source, date:today(), note:get("note") });
+    S.expenses.unshift({ id:uid(), headId:head.id, amount, source, date:today(), note:get("note") });
     applyMoney(source, -amount);
     addTxn("expense", -amount, head ? head.name : t("expense"), { source });
     save(); closeSheet(); render(); toast(t("expenseDone"));
@@ -1790,7 +1982,7 @@ document.addEventListener("click", e => {
     holdFired = false;
     return;
   }
-  if(!(e.target.closest && e.target.closest(".supplier-combo"))) closeSupplierLists();
+  if(!(e.target.closest && e.target.closest(".supplier-combo, .combo"))) closeComboLists();
   const btn = e.target.closest("button");
   if(btn){ btn.classList.remove("clicked"); void btn.offsetWidth; btn.classList.add("clicked"); }
   const el = e.target.closest("[data-action]");
@@ -1832,12 +2024,41 @@ document.addEventListener("click", e => {
   else if(a === "remove-imei"){
     pendingImeis.splice(Number(id), 1); renderImeiChips();
   }
+  else if(a === "combo-arrow"){
+    const combo = el.closest(".combo");
+    const list = combo && combo.querySelector(".combo-list");
+    if(list){
+      const opening = list.hidden;
+      closeComboLists();
+      if(opening){
+        const cfg = comboRegistry[combo.dataset.combo] || { options:[] };
+        const hidden = combo.querySelector('input[type="hidden"]');
+        list.innerHTML = comboListHtml(combo.dataset.combo, cfg.options, hidden ? hidden.value : "");
+        list.hidden = false;
+      }
+    }
+  }
+  else if(a === "combo-pick"){
+    const combo = el.closest(".combo");
+    const cfg = comboRegistry[el.dataset.combo] || { options:[] };
+    const opt = cfg.options.find(o => String(o.value) === String(el.dataset.value));
+    if(combo && opt){
+      combo.querySelector(".combo-input").value = opt.label;
+      combo.querySelector('input[type="hidden"]').value = opt.value;
+      combo.querySelector(".combo-list").hidden = true;
+      if(cfg.onPick === "sale-model"){
+        const price = document.querySelector('[name="price"]');
+        if(price) price.value = opt.price || "";
+      }
+      updatePayTotal();
+    }
+  }
   else if(a === "supplier-arrow"){
     const combo = el.closest(".supplier-combo");
     const list = combo && combo.querySelector(".supplier-list");
     if(list){
       const opening = list.hidden;
-      closeSupplierLists();
+      closeComboLists();
       if(opening){ list.innerHTML = supplierListHtml(supplierMatches("")); list.hidden = false; }
     }
   }
@@ -1866,6 +2087,22 @@ document.addEventListener("input", e => {
     const host = document.getElementById("global-results");
     if(host) host.innerHTML = globalSearchHtml(e.target.value);
   }
+  if(e.target.classList && e.target.classList.contains("combo-input")){
+    const combo = e.target.closest(".combo");
+    const cfg = combo ? (comboRegistry[combo.dataset.combo] || { options:[] }) : { options:[] };
+    const hidden = combo && combo.querySelector('input[type="hidden"]');
+    const typed = e.target.value.trim();
+    const exact = cfg.options.find(o => o.label.toLowerCase() === typed.toLowerCase());
+    if(hidden) hidden.value = exact ? exact.value : (cfg.allowNew ? typed : "");
+    const list = combo && combo.querySelector(".combo-list");
+    if(list){
+      if(typed){
+        list.innerHTML = comboListHtml(combo.dataset.combo,
+          comboMatches(cfg.options, typed), hidden ? hidden.value : "");
+        list.hidden = false;
+      } else list.hidden = true;
+    }
+  }
   if(e.target.classList && e.target.classList.contains("supplier-input")){
     const combo = e.target.closest(".supplier-combo");
     const list = combo && combo.querySelector(".supplier-list");
@@ -1876,6 +2113,7 @@ document.addEventListener("input", e => {
       } else list.hidden = true;
     }
   }
+  if(e.target.name === "imei") updateRebuyAlert();
   if(e.target.closest && (e.target.closest(".pay-row") ||
      e.target.name === "qty" || e.target.name === "buyPrice" || e.target.name === "imei")) updatePayTotal();
 });
