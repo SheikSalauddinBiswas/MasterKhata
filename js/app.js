@@ -70,7 +70,7 @@ const T = {
     noStock:'স্টকে এখনো কিছু নেই। মডেল সিলেক্ট করে স্টকে তুলুন।',
     selectModel:'মডেল/ভেরিয়েন্ট সিলেক্ট করুন', qty:'পরিমাণ', buyPrice:'কেনা দাম (প্রতি পিস)', sellPrice:'বিক্রির দাম (প্রতি পিস)',
     supplier:'সাপ্লায়ার', searchSupplier:'সাপ্লায়ার সার্চ করুন…', supplierSearchPh:'Supplier-এর নাম / মোবাইল নম্বর লিখে সার্চ করুন', noSupplierMatch:'কোনো সাপ্লায়ার মিললো না—নতুন নাম লিখলে নতুন সাপ্লায়ার যোগ হবে', payFrom:'টাকা দেওয়া হলো', notPaid:'বাকি (পরে দেব)',
-    stockInDone:'স্টকে যোগ হয়েছে', modelSaved:'মডেল সেভ হয়েছে', imei:'IMEI নম্বর', sku:'SKU কোড', scanImei:'ক্যামেরা দিয়ে IMEI বারকোড স্ক্যান করুন', imeiPh:'IMEI লিখুন বা স্ক্যান করুন', skuPh:'SKU কোড (ঐচ্ছিক)', scanTitle:'IMEI বারকোড স্ক্যান', scanAim:'IMEI বারকোডটা window-র ভিতরে ধরুন—window-র বাইরের বারকোড স্ক্যান হবে না', scanUnsupported:'এই ব্রাউজারে বারকোড স্ক্যান সাপোর্ট করে না—IMEI ম্যানুয়ালি লিখুন।', scanDenied:'ক্যামেরা খোলা যায়নি (permission/HTTPS দরকার)—IMEI ম্যানুয়ালি লিখুন।', imeiScanned:'IMEI স্ক্যান হয়েছে',
+    stockInDone:'স্টকে যোগ হয়েছে', modelSaved:'মডেল সেভ হয়েছে', imei:'IMEI নম্বর', sku:'SKU কোড', scanImei:'ক্যামেরা দিয়ে IMEI বারকোড স্ক্যান করুন', imeiPh:'IMEI লিখুন বা স্ক্যান করুন', skuPh:'SKU কোড (ঐচ্ছিক)', scanTitle:'IMEI বারকোড স্ক্যান', scanAim:'ক্যামেরা zoom করা আছে—বারকোডটা চিকন strip-এর ভিতরে সোজা করে ধরুন; strip-এর বাইরের বারকোড স্ক্যান হবে না', scanUnsupported:'এই ব্রাউজারে বারকোড স্ক্যান সাপোর্ট করে না—IMEI ম্যানুয়ালি লিখুন।', scanDenied:'ক্যামেরা খোলা যায়নি (permission/HTTPS দরকার)—IMEI ম্যানুয়ালি লিখুন।', imeiScanned:'IMEI স্ক্যান হয়েছে',
     customers:'কাস্টমার', suppliers:'সাপ্লায়ার', all:'সবাই', addPerson:'মানুষ যোগ করুন',
     addCustomer:'কাস্টমার যোগ করুন', addSupplier:'সাপ্লায়ার যোগ করুন', editCustomer:'কাস্টমার এডিট করুন', editSupplier:'সাপ্লায়ার এডিট করুন',
     supplierOnlyHint:'তিনি শুধু সাপ্লায়ার হিসেবেই যোগ হবেন।',
@@ -191,7 +191,7 @@ const T = {
     noStock:'Nothing in stock yet. Select a model and stock it in.',
     selectModel:'Select model/variant', qty:'Quantity', buyPrice:'Buy price (each)', sellPrice:'Sell price (each)',
     supplier:'Supplier', searchSupplier:'Search supplier…', supplierSearchPh:'Type supplier name / mobile number to search', noSupplierMatch:'No supplier matched — a new name will add a new supplier', payFrom:'Paid from', notPaid:'Due (pay later)',
-    stockInDone:'Added to stock', modelSaved:'Model saved', imei:'IMEI number', sku:'SKU code', scanImei:'Scan IMEI barcode with camera', imeiPh:'Type IMEI or scan it', skuPh:'SKU code (optional)', scanTitle:'Scan IMEI barcode', scanAim:'Hold the IMEI barcode inside the window — barcodes outside the window will not scan', scanUnsupported:'Barcode scanning is not supported in this browser — please type the IMEI manually.', scanDenied:'Could not open the camera (permission/HTTPS needed) — please type the IMEI manually.', imeiScanned:'IMEI scanned',
+    stockInDone:'Added to stock', modelSaved:'Model saved', imei:'IMEI number', sku:'SKU code', scanImei:'Scan IMEI barcode with camera', imeiPh:'Type IMEI or scan it', skuPh:'SKU code (optional)', scanTitle:'Scan IMEI barcode', scanAim:'Camera is zoomed in — hold the barcode straight inside the thin strip; barcodes outside the strip will not scan', scanUnsupported:'Barcode scanning is not supported in this browser — please type the IMEI manually.', scanDenied:'Could not open the camera (permission/HTTPS needed) — please type the IMEI manually.', imeiScanned:'IMEI scanned',
     customers:'Customers', suppliers:'Suppliers', all:'Everyone', addPerson:'Add person',
     addCustomer:'Add customer', addSupplier:'Add supplier', editCustomer:'Edit customer', editSupplier:'Edit supplier',
     supplierOnlyHint:'They will be added as a supplier only.',
@@ -2095,11 +2095,64 @@ function stopScanner(){
   const ov = document.getElementById("scanner-overlay");
   if(ov) ov.remove();
 }
-/* Map the on-screen scan window to video pixels (video is object-fit:cover).
-   Only this cropped region is sent to BarcodeDetector, so barcodes outside
-   the window can never be scanned. */
-function scanWindowCrop(vw, vh, dispW, dispH, win){
-  const scale = Math.max(dispW / vw, dispH / vh);
+/* Zoomed scanner: small barcodes were hard to read zoomed-out, so every
+   scanner (stock-in / Sell IMEI / edit-stock / memo verify / Quick Access)
+   runs at ~2x total zoom with a wide, THIN horizontal strip as the scan
+   window. Hardware zoom (MediaStreamTrack zoom constraint) is used when
+   the camera supports it; the preview is digitally scaled for the rest,
+   so the barcode looks bigger either way. Only the thin strip region is
+   cropped, upscaled, and sent to BarcodeDetector — barcodes outside the
+   strip can never be scanned. */
+const SCAN_ZOOM = 2;            // target total zoom (hardware x preview)
+const SCAN_DECODE_MAX_W = 1920; // cap on the upscaled decode canvas width
+/* Decide hardware vs digital zoom from track capabilities (pure/testable).
+   No zoom support -> hardware 1x, preview scaled 2x (digital zoom). */
+function scannerZoomPlan(caps){
+  let hardwareZoom = 1;
+  const z = caps && caps.zoom;
+  if(z && typeof z.max === "number" && z.max > 1){
+    const min = typeof z.min === "number" ? z.min : 1;
+    hardwareZoom = Math.max(min, Math.min(SCAN_ZOOM, z.max));
+  }
+  const previewScale = Math.max(1, Math.min(SCAN_ZOOM, SCAN_ZOOM / hardwareZoom));
+  return { hardwareZoom, previewScale, totalZoom: hardwareZoom * previewScale };
+}
+/* Apply hardware zoom (+ continuous focus) when supported; never throws.
+   Returns the actual plan so the preview scale can top up to ~2x total. */
+async function applyScannerZoom(track){
+  let caps = null;
+  try{ caps = track && track.getCapabilities ? track.getCapabilities() : null; }catch(e){}
+  let plan = scannerZoomPlan(caps);
+  if(track && plan.hardwareZoom > 1){
+    try{
+      await track.applyConstraints({ advanced:[{ zoom:plan.hardwareZoom }] });
+      const set = track.getSettings ? track.getSettings() : null;
+      const applied = set && typeof set.zoom === "number" && set.zoom > 0
+        ? set.zoom : plan.hardwareZoom;
+      const previewScale = Math.max(1, Math.min(SCAN_ZOOM, SCAN_ZOOM / applied));
+      plan = { hardwareZoom:applied, previewScale, totalZoom:applied * previewScale };
+    }catch(e){
+      plan = { hardwareZoom:1, previewScale:SCAN_ZOOM, totalZoom:SCAN_ZOOM };
+    }
+  }
+  try{
+    if(track && caps && Array.isArray(caps.focusMode) && caps.focusMode.includes("continuous"))
+      await track.applyConstraints({ advanced:[{ focusMode:"continuous" }] });
+  }catch(e){ /* focus is best-effort */ }
+  return plan;
+}
+/* Upscale the thin-strip crop before decoding so small barcodes get big,
+   crisp bars for the detector (pure/testable). */
+function decodeCanvasSize(crop){
+  const scale = Math.max(1, Math.min(3, SCAN_DECODE_MAX_W / Math.max(1, crop.w)));
+  return { w:Math.max(1, Math.round(crop.w * scale)),
+           h:Math.max(1, Math.round(crop.h * scale)), scale };
+}
+/* Map the on-screen thin strip to video pixels (video is object-fit:cover
+   and preview-scaled by `zoom` around the centre). Only this cropped
+   region is sent to BarcodeDetector. */
+function scanWindowCrop(vw, vh, dispW, dispH, win, zoom){
+  const scale = Math.max(dispW / vw, dispH / vh) * (zoom || 1);
   const offX = (dispW - vw * scale) / 2, offY = (dispH - vh * scale) / 2;
   const x = Math.max(0, (win.left - offX) / scale);
   const y = Math.max(0, (win.top - offY) / scale);
@@ -2196,17 +2249,33 @@ async function openImeiScanner(purpose){
   ov.innerHTML = '<div class="scanner-box"><h2>'+icon("barcode")+
     esc(t(scanPurpose === "memo" ? "scanMemo" : "scanTitle"))+"</h2>"+
     '<p class="sub">'+esc(t("scanAim"))+(scanPurpose === "memo" ? "" : " "+esc(t("scanOneHint")))+'</p><div class="scanner-frame" id="scanner-frame"><video id="scanner-video" playsinline muted></video>'+
-    '<div class="scan-window" id="scan-window"><span class="sw-corner tl"></span><span class="sw-corner tr"></span><span class="sw-corner bl"></span><span class="sw-corner br"></span><div class="scan-line"></div></div></div>'+
+    '<div class="scan-window" id="scan-window"><span class="sw-corner tl"></span><span class="sw-corner tr"></span><span class="sw-corner bl"></span><span class="sw-corner br"></span><div class="scan-line"></div></div>'+
+    '<span class="scanner-zoom-badge" id="scanner-zoom-badge">'+SCAN_ZOOM+'×</span></div>'+
     '<p class="hint ok" id="scanner-status">'+(multi && pendingImeis.length ? pendingImeis.length+" "+esc(t("imeiAdded")) : "")+'</p>'+
     '<div class="sheet-actions"><button type="button" class="btn secondary" data-action="close-scanner">'+esc(t("cancel"))+"</button></div></div>";
   document.body.appendChild(ov);
   const status = document.getElementById("scanner-status");
   try{
-    scanStream = await navigator.mediaDevices.getUserMedia({ video:{ facingMode:"environment" }, audio:false });
+    /* High resolution = more pixels on a small barcode; zoom tops it up. */
+    scanStream = await navigator.mediaDevices.getUserMedia({
+      video:{ facingMode:"environment",
+              width:{ ideal:1920 }, height:{ ideal:1080 } },
+      audio:false });
     const video = document.getElementById("scanner-video");
     if(!video){ stopScanner(); return; }
     video.srcObject = scanStream;
     await video.play();
+    /* ~2x zoom: hardware zoom when the camera supports it, digital
+       preview scale for the remainder (full 2x digital if unsupported). */
+    let previewScale = SCAN_ZOOM;
+    const track = scanStream.getVideoTracks ? scanStream.getVideoTracks()[0] : null;
+    const plan = await applyScannerZoom(track);
+    previewScale = plan.previewScale;
+    if(!document.getElementById("scanner-video")){ stopScanner(); return; }
+    video.style.transform = "scale(" + previewScale + ")";
+    const badge = document.getElementById("scanner-zoom-badge");
+    if(badge) badge.textContent =
+      (Math.round(plan.totalZoom * 10) / 10) + "×";
     let formats = ["code_128","code_39","ean_13","ean_8","upc_a","upc_e","itf","qr_code"];
     try{
       const supported = await window.BarcodeDetector.getSupportedFormats();
@@ -2222,10 +2291,17 @@ async function openImeiScanner(purpose){
         const winEl = document.getElementById("scan-window");
         if(!video.videoWidth || !frame || !winEl) return;
         const fr = frame.getBoundingClientRect(), wr = winEl.getBoundingClientRect();
+        /* Decode ONLY the thin strip, upscaled — small barcodes get big
+           bars; anything outside the strip is never sent to the detector. */
         const crop = scanWindowCrop(video.videoWidth, video.videoHeight, fr.width, fr.height,
-          { left:wr.left - fr.left, top:wr.top - fr.top, width:wr.width, height:wr.height });
-        cropCanvas.width = crop.w; cropCanvas.height = crop.h;
-        cropCanvas.getContext("2d").drawImage(video, crop.x, crop.y, crop.w, crop.h, 0, 0, crop.w, crop.h);
+          { left:wr.left - fr.left, top:wr.top - fr.top, width:wr.width, height:wr.height },
+          previewScale);
+        const out = decodeCanvasSize(crop);
+        cropCanvas.width = out.w; cropCanvas.height = out.h;
+        const ctx = cropCanvas.getContext("2d");
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = "high";
+        ctx.drawImage(video, crop.x, crop.y, crop.w, crop.h, 0, 0, out.w, out.h);
         const codes = await detector.detect(cropCanvas);
         if(codes && codes.length && codes[0].rawValue){
           handleScannedValue(codes[0].rawValue);   // adds/selects, then exits camera

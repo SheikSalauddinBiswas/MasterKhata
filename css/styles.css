@@ -402,7 +402,14 @@ html[data-theme="dark"] .row-actions .icon-act{color:var(--teal-2)}
 html[data-theme="dark"] .scanner-box h2{color:#a5b4fc}
 .scanner-box .sub{font-size:13px;color:var(--muted);margin:6px 0 14px;line-height:1.55}
 .scanner-frame{position:relative;border-radius:18px;overflow:hidden;background:#000;aspect-ratio:4/3}
-.scanner-frame video{width:100%;height:100%;object-fit:cover;display:block}
+/* Zoomed preview (~2x): JS sets the exact scale — hardware zoom covers
+   part of it when supported, this digital scale covers the rest, so a
+   small barcode looks big enough to aim at. */
+.scanner-frame video{width:100%;height:100%;object-fit:cover;display:block;transform:scale(2);transform-origin:center}
+.scanner-zoom-badge{
+  position:absolute;right:10px;bottom:10px;z-index:2;padding:3px 9px;border-radius:99px;
+  background:rgba(0,0,0,.55);color:#5eead4;font-size:12px;font-weight:800;letter-spacing:.4px;
+}
 .scan-line{
   position:absolute;left:8%;right:8%;height:3px;border-radius:99px;top:50%;
   background:linear-gradient(90deg,transparent,#f43f5e,transparent);
@@ -473,18 +480,21 @@ html[data-theme="dark"] .report-card .tap-hint{color:var(--teal-2)}
   display:grid;place-items:center;
 }
 
-/* ---------- Scan window: only barcodes inside it are detected ---------- */
+/* ---------- Scan window: wide THIN strip, only barcodes inside it are
+   detected. Barcode-shaped (full-ish width, short height) so a small
+   barcode is easy to align and neighbouring barcodes stay excluded. --- */
 .scan-window{
-  position:absolute;left:7%;right:7%;top:27%;height:46%;
-  border:2px solid rgba(20,184,166,.9);border-radius:14px;
-  box-shadow:0 0 0 999px rgba(0,0,0,.55);
+  position:absolute;left:4%;right:4%;top:50%;height:19%;min-height:52px;
+  transform:translateY(-50%);
+  border:2px solid rgba(20,184,166,.95);border-radius:10px;
+  box-shadow:0 0 0 999px rgba(0,0,0,.62);
 }
-.scan-window .scan-line{left:4%;right:4%}
-.sw-corner{position:absolute;width:26px;height:26px;border:4px solid #2dd4bf}
-.sw-corner.tl{top:-4px;left:-4px;border-right:none;border-bottom:none;border-radius:14px 0 0 0}
-.sw-corner.tr{top:-4px;right:-4px;border-left:none;border-bottom:none;border-radius:0 14px 0 0}
-.sw-corner.bl{bottom:-4px;left:-4px;border-right:none;border-top:none;border-radius:0 0 0 14px}
-.sw-corner.br{bottom:-4px;right:-4px;border-left:none;border-top:none;border-radius:0 0 14px 0}
+.scan-window .scan-line{left:3%;right:3%}
+.sw-corner{position:absolute;width:18px;height:18px;border:3.5px solid #2dd4bf}
+.sw-corner.tl{top:-3.5px;left:-3.5px;border-right:none;border-bottom:none;border-radius:9px 0 0 0}
+.sw-corner.tr{top:-3.5px;right:-3.5px;border-left:none;border-bottom:none;border-radius:0 9px 0 0}
+.sw-corner.bl{bottom:-3.5px;left:-3.5px;border-right:none;border-top:none;border-radius:0 0 0 9px}
+.sw-corner.br{bottom:-3.5px;right:-3.5px;border-left:none;border-top:none;border-radius:0 0 9px 0}
 @keyframes scanMoveWin{from{top:8%}to{top:88%}}
 .scan-window .scan-line{animation:scanMoveWin 1.6s ease-in-out infinite alternate}
 
