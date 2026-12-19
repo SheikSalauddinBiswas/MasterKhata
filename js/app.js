@@ -131,6 +131,9 @@ const T = {
     payAmount:'পরিমাণ', payTotal:'Payment মোট', mustEqual:'কেনা দামের সমান হতে হবে',
     splitMismatch:'Payment-এর যোগফল কেনা দামের সমান হতে হবে', split:'ভাগে ভাগে (split)',
     addImei:'IMEI যোগ করুন', imeiAdded:'টি IMEI যোগ হয়েছে', imeiDup:'এই IMEI আগেই যোগ করা হয়েছে',
+    modelRequired:'মডেল সিলেক্ট করুন — নাম লিখে সার্চ করুন বা arrow চাপ দিয়ে list থেকে বেছে নিন',
+    dupImeiTitle:'Duplicate IMEI', dupImeiStock:'এই IMEI আগেই stock-এ আছে (IMEI already exists) — একই IMEI আবার stock-এ যোগ করা যাবে না।',
+    dupImeiList:'এই IMEI আগেই list-এ যোগ করা হয়েছে (IMEI already exists) — একই IMEI দুইবার যোগ করা যাবে না।', ok:'ঠিক আছে (OK)',
     imeiInStock:'এই IMEI আগেই স্টকে আছে', totalCost:'মোট কেনা খরচ',
     multiImeiHint:'একই মডেলের একাধিক মোবাইল হলে IMEI লিখে/স্ক্যান করে + চাপুন—পর পর সব IMEI যোগ করে একসাথে স্টকে তুলুন।',
     scanDone:'শেষ', scanNext:'স্ক্যান হয়েছে—পরেরটা ধরুন',
@@ -240,6 +243,9 @@ const T = {
     payAmount:'Amount', payTotal:'Payment total', mustEqual:'must equal the buying price',
     splitMismatch:'Payment parts must add up to the buying price', split:'Split payment',
     addImei:'Add IMEI', imeiAdded:'IMEI(s) added', imeiDup:'This IMEI is already added',
+    modelRequired:'Select a model — type to search or tap the arrow for the full list',
+    dupImeiTitle:'Duplicate IMEI', dupImeiStock:'এই IMEI আগেই stock-এ আছে (IMEI already exists) — the same IMEI cannot be added to stock again.',
+    dupImeiList:'এই IMEI আগেই list-এ যোগ করা হয়েছে (IMEI already exists) — the same IMEI cannot be added twice.', ok:'OK',
     imeiInStock:'This IMEI is already in stock', totalCost:'Total buying cost',
     multiImeiHint:'For multiple phones of the same model, type/scan each IMEI and tap + — add them one after another and stock them all together.',
     scanDone:'Done', scanNext:'Scanned — hold the next one',
@@ -379,7 +385,7 @@ function restoreBinItem(binId){
     if(d.model && !modelById(d.model.id)) S.models.unshift(d.model);
     (d.batches || []).forEach(b => {
       if(S.stock.some(x => x.id === b.id)) return;
-      if(b.qty > 0 && b.imei && imeiInStock(b.imei)) return;   // never duplicate an IMEI in stock
+      if(b.qty > 0 && b.imei && imeiInStock(b.imei)){ showDuplicateImeiPopup(b.imei, "stock"); return; }   // never duplicate an IMEI in stock
       S.stock.unshift(b);
     });
   }
@@ -432,6 +438,36 @@ function toast(msg){
   const host = document.getElementById("toast-host");
   host.innerHTML = '<div class="toast">'+icon("check")+"<span>"+esc(msg)+"</span></div>";
   setTimeout(() => { host.innerHTML = ""; }, 2600);
+}
+/* Duplicate IMEI = clear centered POPUP (modal). It stays until OK is
+   tapped — a toast alone is too easy to miss. While it is open the
+   scanner detection pauses; after OK the form/scanner carries on. */
+let dupPopupOpen = false, lastDupPopup = null;
+function showDuplicateImeiPopup(imei, kind){
+  const v = String(imei || "").trim();
+  if(!v || dupPopupOpen) return false;
+  dupPopupOpen = true;
+  lastDupPopup = { imei:v, kind:kind || "stock" };
+  const batch = S.stock.find(b => b.qty > 0 && b.imei === v);
+  const model = batch ? modelLabel(modelById(batch.modelId)) : "";
+  const ov = document.createElement("div");
+  ov.id = "dup-imei-popup"; ov.className = "dup-popup-overlay";
+  ov.innerHTML = '<div class="dup-popup" role="alertdialog" aria-modal="true" aria-labelledby="dup-popup-title">' +
+    '<div class="dup-popup-icon">'+icon("alert")+"</div>" +
+    '<h2 id="dup-popup-title">'+esc(t("dupImeiTitle"))+"</h2>" +
+    '<p class="dup-popup-body">'+esc(t(kind === "list" ? "dupImeiList" : "dupImeiStock"))+"</p>" +
+    '<p class="dup-popup-imei">'+esc(v)+"</p>" +
+    (model && model !== "—" ? '<p class="dup-popup-model">'+esc(model)+"</p>" : "") +
+    '<button type="button" class="btn dup-popup-ok" data-action="close-dup-popup">'+esc(t("ok"))+"</button></div>";
+  document.body.appendChild(ov);
+  const ok = ov.querySelector(".dup-popup-ok");
+  if(ok && ok.focus) ok.focus();
+  return true;
+}
+function closeDuplicateImeiPopup(){
+  const ov = document.getElementById("dup-imei-popup");
+  if(ov) ov.remove();
+  dupPopupOpen = false;
 }
 
 /* Delete = press & hold 2 seconds (a normal tap never deletes).
@@ -1698,8 +1734,8 @@ function renderImeiChips(){
 function addPendingImei(value){
   const v = String(value || "").trim();
   if(!v) return false;
-  if(pendingImeis.includes(v)){ buzz([40,60,40]); toast(t("imeiDup")+": "+v); return false; }
-  if(imeiInStock(v)){ buzz([40,60,40]); toast(t("imeiInStock")+": "+v); return false; }
+  if(pendingImeis.includes(v)){ buzz([40,60,40]); showDuplicateImeiPopup(v, "list"); return false; }
+  if(imeiInStock(v)){ buzz([40,60,40]); showDuplicateImeiPopup(v, "stock"); return false; }
   pendingImeis.push(v);
   buzz(90);   // feel it: IMEI added
   renderImeiChips();
@@ -1724,7 +1760,7 @@ function openStockInSheet(){
   pendingImeis = [];
   openSheet(sheetHead("box", t("stockIn"))+
   '<form data-form="stockin" novalidate>'+
-    field(t("selectModel"), modelCombo("modelId"))+
+    field(t("selectModel")+" *", modelCombo("modelId", "", { placeholder:t("selectModel")+" — "+t("comboPh") }))+
     '<div class="field-row">'+field(t("qty"), numIn("qty", "1", 1))+
       field(t("buyPrice")+" *", numIn("buyPrice", "100000"))+"</div>"+
     imeiField("", true)+
@@ -1763,7 +1799,7 @@ function openDeleteStockSheet(b){
     "</div>");
 }
 /* IMEI barcode scanner: native BarcodeDetector + camera, manual entry fallback. */
-let scanStream = null, scanTimer = null, lastScanned = "", lastScanAt = 0;
+let scanStream = null, scanTimer = null, lastScanned = "", lastScanAt = 0, lastDupScan = "";
 function stopScanner(){
   if(scanTimer){ clearInterval(scanTimer); scanTimer = null; }
   if(scanStream){ scanStream.getTracks().forEach(tr => tr.stop()); scanStream = null; }
@@ -1813,6 +1849,7 @@ async function openImeiScanner(){
     const detector = new window.BarcodeDetector(formats.length ? { formats } : undefined);
     const cropCanvas = document.createElement("canvas");
     scanTimer = setInterval(async () => {
+      if(dupPopupOpen) return;   // popup open: pause detection, camera stays on
       if(!document.getElementById("scanner-video")){ stopScanner(); return; }
       try{
         const frame = document.getElementById("scanner-frame");
@@ -1844,14 +1881,26 @@ async function openImeiScanner(){
             }
           } else if(document.querySelector('form[data-form="stockin"]')){
             // Multi-IMEI: keep the camera open, add each scan to the list.
+            if(value === lastDupScan) return;   // same rejected code still in window
             if(value === lastScanned && Date.now() - lastScanAt < 2500) return;
             lastScanned = value; lastScanAt = Date.now();
             if(addPendingImei(value)){
+              lastDupScan = "";
               const st = document.getElementById("scanner-status");
               if(st) st.textContent = pendingImeis.length+" "+t("imeiAdded")+" — "+t("scanNext");
               toast(t("imeiScanned") + ": " + value);
+            } else {
+              lastDupScan = value;   // duplicate popup shown; don't re-trigger on same code
+            }
+          } else if(imeiInStock(value, (document.querySelector('form[data-form="edit-stock"]') || {}).dataset
+              ? document.querySelector('form[data-form="edit-stock"]').dataset.id : null)){
+            if(value !== lastDupScan){
+              lastDupScan = value;
+              buzz([40,60,40]);
+              showDuplicateImeiPopup(value, "stock");   // scanner stays open after OK
             }
           } else {
+            lastDupScan = "";
             buzz(90);   // feel it: IMEI scanned
             stopScanner();
             const inp = document.getElementById("imei-input");
@@ -1972,17 +2021,17 @@ function handleForm(form){
   else if(kind === "stockin"){
     const model = modelById(get("modelId"));
     const buyPrice = num(get("buyPrice")), sellPrice = num(get("sellPrice"));
-    // Required: IMEI, supplier name, buying price, payment method (cash / which bank).
-    if(!model) return toast(t("required"));
+    // Required: model, IMEI, supplier name, buying price, payment method (cash / which bank).
+    if(!model) return toast(t("modelRequired"));
     const typedImei = get("imei");
     const imeis = pendingImeis.slice();
     if(typedImei){
-      if(imeis.includes(typedImei)) return toast(t("imeiDup")+": "+typedImei);
+      if(imeis.includes(typedImei)){ buzz([40,60,40]); showDuplicateImeiPopup(typedImei, "list"); return; }
       imeis.push(typedImei);
     }
     if(!imeis.length){ toast(t("imeiRequired")); const el = document.getElementById("imei-input"); if(el) el.focus(); return; }
     const dupInStock = imeis.find(v => imeiInStock(v));
-    if(dupInStock) return toast(t("imeiInStock")+": "+dupInStock);
+    if(dupInStock){ buzz([40,60,40]); showDuplicateImeiPopup(dupInStock, "stock"); return; }
     // Previously sold IMEI: alert + Re-buy tick required (current-stock
     // duplicate above is a hard block even with the tick).
     const soldAgain = imeis.filter(v => soldImeiInfo(v));
@@ -2022,11 +2071,12 @@ function handleForm(form){
   else if(kind === "edit-stock"){
     const b = S.stock.find(x => x.id === form.dataset.id);
     const model = modelById(get("modelId"));
-    if(!b || !model) return toast(t("required"));
+    if(!b) return toast(t("required"));
+    if(!model) return toast(t("modelRequired"));
     const qty = Math.max(1, Math.round(num(get("qty"))));
     const buyPrice = num(get("buyPrice"));
     if(!get("imei")){ toast(t("imeiRequired")); const el = document.getElementById("imei-input"); if(el) el.focus(); return; }
-    if(imeiInStock(get("imei"), b.id)) return toast(t("imeiInStock")+": "+get("imei"));
+    if(imeiInStock(get("imei"), b.id)){ buzz([40,60,40]); showDuplicateImeiPopup(get("imei"), "stock"); return; }
     if(get("imei") !== b.imei && soldImeiInfo(get("imei")) && !fd.get("rebuy")){
       updateRebuyAlert(); buzz([40,60,40]);
       return toast(t("rebuyRequired")+": "+get("imei"));
@@ -2301,6 +2351,7 @@ document.addEventListener("click", e => {
   else if(a === "people-tab"){ peopleTab = el.dataset.v; render(); bindPeopleSearch(); }
   else if(a === "more-tab"){ moreTab = el.dataset.v; render(); }
   else if(a === "close-sheet") closeSheet();
+  else if(a === "close-dup-popup") closeDuplicateImeiPopup();
   else if(a === "open-model") openModelSheet();
   else if(a === "model-done"){ closeSheet(); stockTab = "models"; view = "stock"; render(); }
   else if(a === "open-search") openGlobalSearch();
