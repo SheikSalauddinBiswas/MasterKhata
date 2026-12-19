@@ -70,7 +70,7 @@ const T = {
     noStock:'স্টকে এখনো কিছু নেই। মডেল সিলেক্ট করে স্টকে তুলুন।',
     selectModel:'মডেল/ভেরিয়েন্ট সিলেক্ট করুন', qty:'পরিমাণ', buyPrice:'কেনা দাম (প্রতি পিস)', sellPrice:'বিক্রির দাম (প্রতি পিস)',
     supplier:'সাপ্লায়ার', searchSupplier:'সাপ্লায়ার সার্চ করুন…', supplierSearchPh:'Supplier-এর নাম / মোবাইল নম্বর লিখে সার্চ করুন', noSupplierMatch:'কোনো সাপ্লায়ার মিললো না—নতুন নাম লিখলে নতুন সাপ্লায়ার যোগ হবে', payFrom:'টাকা দেওয়া হলো', notPaid:'বাকি (পরে দেব)',
-    stockInDone:'স্টকে যোগ হয়েছে', modelSaved:'মডেল সেভ হয়েছে', imei:'IMEI নম্বর', sku:'SKU কোড', scanImei:'ক্যামেরা দিয়ে IMEI বারকোড স্ক্যান করুন', imeiPh:'IMEI লিখুন বা স্ক্যান করুন', skuPh:'SKU কোড (ঐচ্ছিক)', scanTitle:'IMEI বারকোড স্ক্যান', scanAim:'ক্যামেরা zoom করা আছে—বারকোডটা চিকন strip-এর ভিতরে সোজা করে ধরুন; strip-এর বাইরের বারকোড স্ক্যান হবে না', scanUnsupported:'এই ব্রাউজারে বারকোড স্ক্যান সাপোর্ট করে না—IMEI ম্যানুয়ালি লিখুন।', scanDenied:'ক্যামেরা খোলা যায়নি (permission/HTTPS দরকার)—IMEI ম্যানুয়ালি লিখুন।', imeiScanned:'IMEI স্ক্যান হয়েছে',
+    stockInDone:'স্টকে যোগ হয়েছে', modelSaved:'মডেল সেভ হয়েছে', imei:'IMEI নম্বর', sku:'SKU কোড', scanImei:'ক্যামেরা দিয়ে IMEI বারকোড স্ক্যান করুন', imeiPh:'IMEI লিখুন বা স্ক্যান করুন', skuPh:'SKU কোড (ঐচ্ছিক)', scanTitle:'IMEI বারকোড স্ক্যান', scanAim:'ক্যামেরা zoom করা আছে—বারকোডটা চিকন strip-এর ভিতরে সোজা করে ধরুন; strip-এর বাইরের বারকোড স্ক্যান হবে না', scanFocusTap:'ঝাপসা লাগলে বারকোডের উপর tap করুন—focus নেবে', scanFocusManual:'এই ফোনে autofocus নেই—ফোনটা একটু পিছনে সরিয়ে ধরুন, ঝাপসা লাগলে tap করুন', scanUnsupported:'এই ব্রাউজারে বারকোড স্ক্যান সাপোর্ট করে না—IMEI ম্যানুয়ালি লিখুন।', scanDenied:'ক্যামেরা খোলা যায়নি (permission/HTTPS দরকার)—IMEI ম্যানুয়ালি লিখুন।', imeiScanned:'IMEI স্ক্যান হয়েছে',
     customers:'কাস্টমার', suppliers:'সাপ্লায়ার', all:'সবাই', addPerson:'মানুষ যোগ করুন',
     addCustomer:'কাস্টমার যোগ করুন', addSupplier:'সাপ্লায়ার যোগ করুন', editCustomer:'কাস্টমার এডিট করুন', editSupplier:'সাপ্লায়ার এডিট করুন',
     supplierOnlyHint:'তিনি শুধু সাপ্লায়ার হিসেবেই যোগ হবেন।',
@@ -196,7 +196,7 @@ const T = {
     noStock:'Nothing in stock yet. Select a model and stock it in.',
     selectModel:'Select model/variant', qty:'Quantity', buyPrice:'Buy price (each)', sellPrice:'Sell price (each)',
     supplier:'Supplier', searchSupplier:'Search supplier…', supplierSearchPh:'Type supplier name / mobile number to search', noSupplierMatch:'No supplier matched — a new name will add a new supplier', payFrom:'Paid from', notPaid:'Due (pay later)',
-    stockInDone:'Added to stock', modelSaved:'Model saved', imei:'IMEI number', sku:'SKU code', scanImei:'Scan IMEI barcode with camera', imeiPh:'Type IMEI or scan it', skuPh:'SKU code (optional)', scanTitle:'Scan IMEI barcode', scanAim:'Camera is zoomed in — hold the barcode straight inside the thin strip; barcodes outside the strip will not scan. Tap the screen if it is out of focus', scanUnsupported:'Barcode scanning is not supported in this browser — please type the IMEI manually.', scanDenied:'Could not open the camera (permission/HTTPS needed) — please type the IMEI manually.', imeiScanned:'IMEI scanned',
+    stockInDone:'Added to stock', modelSaved:'Model saved', imei:'IMEI number', sku:'SKU code', scanImei:'Scan IMEI barcode with camera', imeiPh:'Type IMEI or scan it', skuPh:'SKU code (optional)', scanTitle:'Scan IMEI barcode', scanAim:'Camera is zoomed in — hold the barcode straight inside the thin strip; barcodes outside the strip will not scan', scanFocusTap:'If it looks blurry, tap on the barcode to focus', scanFocusManual:'No autofocus on this phone — hold it a little further back, tap if blurry', scanUnsupported:'Barcode scanning is not supported in this browser — please type the IMEI manually.', scanDenied:'Could not open the camera (permission/HTTPS needed) — please type the IMEI manually.', imeiScanned:'IMEI scanned',
     customers:'Customers', suppliers:'Suppliers', all:'Everyone', addPerson:'Add person',
     addCustomer:'Add customer', addSupplier:'Add supplier', editCustomer:'Edit customer', editSupplier:'Edit supplier',
     supplierOnlyHint:'They will be added as a supplier only.',
@@ -2199,9 +2199,11 @@ function openDeleteStockSheet(b){
 let scanStream = null, scanTimer = null, scanHandled = true;
 let scanPurpose = "imei";   // "imei" | "memo" (verify) | "quick" (Quick Access search)
 let scanTrack = null, scanZoomValue = 1, scanFocusTimer = null;
+let scanLoopToken = 0, scanFocusSweep = 0;
 function stopScanner(){
   scanHandled = true;   // ignore any decode still in flight after close
-  if(scanTimer){ clearInterval(scanTimer); scanTimer = null; }
+  scanLoopToken++;   // stops the sequential decode loop
+  if(scanTimer){ clearTimeout(scanTimer); scanTimer = null; }
   if(scanFocusTimer){ clearInterval(scanFocusTimer); scanFocusTimer = null; }
   scanTrack = null; scanZoomValue = 1;
   if(scanStream){ scanStream.getTracks().forEach(tr => tr.stop()); scanStream = null; }
@@ -2230,26 +2232,32 @@ function scannerZoomPlan(caps){
   const previewScale = Math.max(1, Math.min(SCAN_ZOOM, SCAN_ZOOM / hardwareZoom));
   return { hardwareZoom, previewScale, totalZoom: hardwareZoom * previewScale };
 }
-/* Apply hardware zoom (+ continuous focus) when supported; never throws.
-   Returns the actual plan so the preview scale can top up to ~2x total. */
+/* Apply ONE advanced constraint set; resolves true/false, never throws.
+   Zoom and focus are applied in SEPARATE calls: previously they shared
+   one advanced set, so a single rejected member (e.g. focusMode on a
+   phone that lists it but rejects it, or a zoom step the camera
+   refuses) rejected the WHOLE set — autofocus silently never engaged
+   and scanning stayed soft/slow. Separate calls isolate failures. */
+async function applyAdvanced(track, adv){
+  if(!track || !track.applyConstraints) return false;
+  try{ await track.applyConstraints({ advanced:[adv] }); return true; }
+  catch(e){ return false; }
+}
+/* Apply hardware zoom when supported; never throws. Returns the actual
+   plan so the preview scale can top up to ~2x total. Focus is applied
+   separately afterwards (see applyScannerFocus). */
 async function applyScannerZoom(track){
   let caps = null;
   try{ caps = track && track.getCapabilities ? track.getCapabilities() : null; }catch(e){}
   let plan = scannerZoomPlan(caps);
   if(track && plan.hardwareZoom > 1){
-    try{
-      /* Zoom + continuous autofocus in ONE constraint set, so applying
-         focus afterwards can never reset the (perfect) zoom. */
-      const adv = { zoom:plan.hardwareZoom };
-      if(caps && Array.isArray(caps.focusMode) && caps.focusMode.includes("continuous"))
-        adv.focusMode = "continuous";
-      await track.applyConstraints({ advanced:[adv] });
+    if(await applyAdvanced(track, { zoom:plan.hardwareZoom })){
       const set = track.getSettings ? track.getSettings() : null;
       const applied = set && typeof set.zoom === "number" && set.zoom > 0
         ? set.zoom : plan.hardwareZoom;
       const previewScale = Math.max(1, Math.min(SCAN_ZOOM, SCAN_ZOOM / applied));
       plan = { hardwareZoom:applied, previewScale, totalZoom:applied * previewScale };
-    }catch(e){
+    }else{
       plan = { hardwareZoom:1, previewScale:SCAN_ZOOM, totalZoom:SCAN_ZOOM };
     }
   }
@@ -2257,17 +2265,50 @@ async function applyScannerZoom(track){
   await applyScannerFocus(track);   // sharp focus from the first frame
   return plan;
 }
-/* ---- Scanner focus: zoom was perfect, focus sometimes drifted soft.
-   Continuous autofocus when supported, tap-to-focus at the tapped point
-   (pointsOfInterest + single-shot, then back to continuous), and a
-   periodic refocus while scanning. Every step is best-effort and the
-   current zoom is always re-sent so focus never disturbs it. ---- */
+/* ---- Scanner focus (bug fix: autofocus was not engaging, scans slow).
+   Root causes fixed: (1) zoom+focus shared one constraint set, so one
+   rejection killed both; (2) every focus call re-sent zoom, so a zoom
+   rejection also killed focus; (3) tap points were raw frame fractions,
+   wrong under the 2x preview scale + object-fit:cover crop; (4) the
+   periodic timer re-applied "continuous" every 3s, restarting AF
+   hunting on some phones; (5) getUserMedia asked for focusMode in the
+   basic constraints, which some Android browsers mishandle.
+   Now: focus applied separately with fallbacks, continuous AF is set
+   ONCE and left alone, single-shot/manual devices get a ~2s refocus,
+   tap points are mapped into real video-frame coordinates. ---- */
 function scannerFocusPlan(caps){
   const modes = caps && Array.isArray(caps.focusMode) ? caps.focusMode : [];
+  const fd = caps && caps.focusDistance;
   return {
     continuous: modes.includes("continuous"),
     singleShot: modes.includes("single-shot"),
-    pointsOfInterest: !!(caps && caps.pointsOfInterest)
+    manual: modes.includes("manual"),
+    pointsOfInterest: !!(caps && caps.pointsOfInterest),
+    focusDistance: (fd && typeof fd.max === "number" && fd.max > (fd.min || 0))
+      ? { min:fd.min || 0, max:fd.max } : null
+  };
+}
+/* Manual-focus assist value: sweep the near end of the focusDistance
+   range (barcode distance), one step per refocus tick (pure/testable). */
+function focusDistanceSweepValue(caps, step){
+  const plan = scannerFocusPlan(caps);
+  if(!plan.focusDistance) return null;
+  const fracs = [0.03, 0.08, 0.15, 0.25, 0.4];
+  const f = fracs[Math.abs(step || 0) % fracs.length];
+  const { min, max } = plan.focusDistance;
+  return min + (max - min) * f;
+}
+/* Map a tap (fractions of the preview frame) to normalized video-frame
+   coordinates, undoing object-fit:cover cropping and the preview
+   scale(zoom) transform around the centre (pure/testable). */
+function tapFocusPoint(px, py, vw, vh, dispW, dispH, previewScale){
+  if(!vw || !vh || !dispW || !dispH) return { x:0.5, y:0.5 };
+  const cover = Math.max(dispW / vw, dispH / vh);
+  const ps = previewScale || 1;
+  const clamp01 = v => Math.min(1, Math.max(0, v));
+  return {
+    x: clamp01(0.5 + (px - 0.5) * dispW / (ps * vw * cover)),
+    y: clamp01(0.5 + (py - 0.5) * dispH / (ps * vh * cover))
   };
 }
 async function applyScannerFocus(track, point){
@@ -2275,44 +2316,54 @@ async function applyScannerFocus(track, point){
   let caps = null;
   try{ caps = track.getCapabilities ? track.getCapabilities() : null; }catch(e){}
   const plan = scannerFocusPlan(caps);
-  const withZoom = adv => {
-    if(scanZoomValue > 1) adv.zoom = scanZoomValue;
-    return { advanced:[adv] };
-  };
-  try{
-    if(point && plan.singleShot){
-      const adv = { focusMode:"single-shot" };
-      if(plan.pointsOfInterest) adv.pointsOfInterest = [point];
-      await track.applyConstraints(withZoom(adv));
-      if(plan.continuous){
-        /* Let the single-shot settle on the tapped barcode, then hand
-           back to continuous autofocus for tracking. */
-        setTimeout(() => {
-          if(scanTrack === track)
-            track.applyConstraints(withZoom({ focusMode:"continuous" })).catch(() => {});
-        }, 700);
-      }
-      return true;
+  const poi = point && plan.pointsOfInterest ? [point] : null;
+  if(point && plan.singleShot){
+    /* Tap: single-shot at the tapped barcode; if pointsOfInterest is
+       rejected, retry the mode alone; then hand back to continuous. */
+    let ok = await applyAdvanced(track,
+      poi ? { focusMode:"single-shot", pointsOfInterest:poi }
+          : { focusMode:"single-shot" });
+    if(!ok && poi) ok = await applyAdvanced(track, { focusMode:"single-shot" });
+    if(ok && plan.continuous){
+      setTimeout(() => {
+        if(scanTrack === track) applyAdvanced(track, { focusMode:"continuous" });
+      }, 700);
     }
-    if(plan.continuous){
-      const adv = { focusMode:"continuous" };
-      if(point && plan.pointsOfInterest) adv.pointsOfInterest = [point];
-      await track.applyConstraints(withZoom(adv));
-      return true;
-    }
-    if(plan.singleShot){
-      const adv = { focusMode:"single-shot" };
-      if(plan.pointsOfInterest) adv.pointsOfInterest = [point || { x:0.5, y:0.5 }];
-      await track.applyConstraints(withZoom(adv));
-      return true;
-    }
-  }catch(e){ /* focus unsupported/rejected — scanning continues as before */ }
+    if(ok) return true;
+  }
+  if(plan.continuous){
+    let ok = await applyAdvanced(track,
+      poi ? { focusMode:"continuous", pointsOfInterest:poi }
+          : { focusMode:"continuous" });
+    if(!ok && poi) ok = await applyAdvanced(track, { focusMode:"continuous" });
+    if(ok) return true;
+    /* Continuous listed but rejected: fall through to single-shot. */
+  }
+  if(plan.singleShot){
+    let ok = await applyAdvanced(track,
+      plan.pointsOfInterest
+        ? { focusMode:"single-shot", pointsOfInterest:[point || { x:0.5, y:0.5 }] }
+        : { focusMode:"single-shot" });
+    if(!ok && plan.pointsOfInterest)
+      ok = await applyAdvanced(track, { focusMode:"single-shot" });
+    if(ok) return true;
+  }
+  if(plan.manual && plan.focusDistance){
+    const dist = focusDistanceSweepValue(caps, scanFocusSweep++);
+    if(dist != null)
+      return applyAdvanced(track, { focusMode:"manual", focusDistance:dist });
+  }
   return false;
 }
 function refocusScanner(point){
-  /* Tap passes a point (single-shot there); the periodic refocus passes
-     none, re-asserting continuous autofocus without focus hunting. */
   if(scanTrack) applyScannerFocus(scanTrack, point || null);
+}
+/* Periodic refocus ONLY when continuous AF is unavailable: re-applying
+   "continuous" on a timer restarts AF hunting and keeps the image
+   soft. Single-shot/manual cameras get a fresh focus every ~2s. */
+function scannerNeedsPeriodicRefocus(caps){
+  const plan = scannerFocusPlan(caps);
+  return !plan.continuous && (plan.singleShot || (plan.manual && !!plan.focusDistance));
 }
 /* Upscale the thin-strip crop before decoding so small barcodes get big,
    crisp bars for the detector (pure/testable). */
@@ -2447,16 +2498,18 @@ async function openImeiScanner(purpose){
     '<p class="sub">'+esc(t("scanAim"))+(scanPurpose === "memo" ? "" : " "+esc(t("scanOneHint")))+'</p><div class="scanner-frame" id="scanner-frame"><video id="scanner-video" playsinline muted></video>'+
     '<div class="scan-window" id="scan-window"><span class="sw-corner tl"></span><span class="sw-corner tr"></span><span class="sw-corner bl"></span><span class="sw-corner br"></span><div class="scan-line"></div></div>'+
     '<span class="scanner-zoom-badge" id="scanner-zoom-badge">'+SCAN_ZOOM+'×</span></div>'+
-    '<p class="hint ok" id="scanner-status">'+(multi && pendingImeis.length ? pendingImeis.length+" "+esc(t("imeiAdded")) : "")+'</p>'+
+    '<p class="hint" id="scanner-focus-hint"></p>'+'<p class="hint ok" id="scanner-status">'+(multi && pendingImeis.length ? pendingImeis.length+" "+esc(t("imeiAdded")) : "")+'</p>'+
     '<div class="sheet-actions"><button type="button" class="btn secondary" data-action="close-scanner">'+esc(t("cancel"))+"</button></div></div>";
   document.body.appendChild(ov);
   const status = document.getElementById("scanner-status");
   try{
     /* High resolution = more pixels on a small barcode; zoom tops it up. */
+    /* No focusMode here: asking for it in the basic constraints makes
+       some Android browsers ignore/mishandle the request. Focus is set
+       via applyConstraints once the track (and its capabilities) exist. */
     scanStream = await navigator.mediaDevices.getUserMedia({
-      video:{ facingMode:"environment",
-              width:{ ideal:1920 }, height:{ ideal:1080 },
-              focusMode:{ ideal:"continuous" } },
+      video:{ facingMode:{ ideal:"environment" },
+              width:{ ideal:1920 }, height:{ ideal:1080 } },
       audio:false });
     const video = document.getElementById("scanner-video");
     if(!video){ stopScanner(); return; }
@@ -2474,9 +2527,9 @@ async function openImeiScanner(purpose){
     const badge = document.getElementById("scanner-zoom-badge");
     if(badge) badge.textContent =
       (Math.round(plan.totalZoom * 10) / 10) + "×";
-    /* Tap-to-focus: tap the barcode on the preview to focus sharply
-       there (ring shows where); periodic refocus keeps it sharp if the
-       camera drifts soft while aiming. */
+    /* Tap-to-focus: tap the barcode to focus sharply there (ring shows
+       where). The tap is mapped through the cover crop + preview zoom
+       into real video-frame coordinates for pointsOfInterest. */
     const frameEl = document.getElementById("scanner-frame");
     if(frameEl) frameEl.addEventListener("pointerdown", ev => {
       const r = frameEl.getBoundingClientRect();
@@ -2488,44 +2541,68 @@ async function openImeiScanner(purpose){
       ring.style.left = (px * 100) + "%"; ring.style.top = (py * 100) + "%";
       frameEl.appendChild(ring);
       setTimeout(() => ring.remove(), 950);
-      refocusScanner({ x:px, y:py });
+      refocusScanner(tapFocusPoint(px, py, video.videoWidth, video.videoHeight,
+        r.width, r.height, previewScale));
     });
+    /* Focus hint + refocus strategy from actual capabilities. */
+    let caps = null;
+    try{ caps = track && track.getCapabilities ? track.getCapabilities() : null; }catch(e){}
+    const focusPlan = scannerFocusPlan(caps);
+    const hintEl = document.getElementById("scanner-focus-hint");
+    if(hintEl) hintEl.textContent = t(
+      (focusPlan.continuous || focusPlan.singleShot) ? "scanFocusTap" : "scanFocusManual");
     if(scanFocusTimer) clearInterval(scanFocusTimer);
-    scanFocusTimer = setInterval(() => {
-      if(!scanHandled && document.getElementById("scanner-video")) refocusScanner();
-    }, 3000);
+    if(scannerNeedsPeriodicRefocus(caps)){
+      scanFocusTimer = setInterval(() => {
+        if(!scanHandled && document.getElementById("scanner-video")) refocusScanner();
+      }, 2000);
+    }
     let formats = ["code_128","code_39","ean_13","ean_8","upc_a","upc_e","itf","qr_code"];
     try{
       const supported = await window.BarcodeDetector.getSupportedFormats();
       formats = formats.filter(f => supported.includes(f));
     }catch(e){}
     const detector = new window.BarcodeDetector(formats.length ? { formats } : undefined);
+    /* Fast decode loop: SEQUENTIAL (never pile up overlapping detect()
+       calls like the old 250ms interval could), tight cadence, reused
+       canvases/contexts (resized only when the crop size changes), and
+       rotating strategies so a slightly soft barcode still reads:
+       0 = raw strip crop, 1 = upscaled strip, 2 = upscaled +
+       grayscale/contrast boost. Only the thin strip is ever decoded. */
     const cropCanvas = document.createElement("canvas");
-    scanTimer = setInterval(async () => {
-      if(scanHandled) return;   // already scanned once — camera is closing
+    const cropCtx = cropCanvas.getContext("2d");
+    const token = ++scanLoopToken;
+    let strategy = 0;
+    const sleep = ms => new Promise(r => { scanTimer = setTimeout(r, ms); });
+    while(token === scanLoopToken && !scanHandled){
+      const frame = document.getElementById("scanner-frame");
+      const winEl = document.getElementById("scan-window");
       if(!document.getElementById("scanner-video")){ stopScanner(); return; }
-      try{
-        const frame = document.getElementById("scanner-frame");
-        const winEl = document.getElementById("scan-window");
-        if(!video.videoWidth || !frame || !winEl) return;
-        const fr = frame.getBoundingClientRect(), wr = winEl.getBoundingClientRect();
-        /* Decode ONLY the thin strip, upscaled — small barcodes get big
-           bars; anything outside the strip is never sent to the detector. */
-        const crop = scanWindowCrop(video.videoWidth, video.videoHeight, fr.width, fr.height,
-          { left:wr.left - fr.left, top:wr.top - fr.top, width:wr.width, height:wr.height },
-          previewScale);
-        const out = decodeCanvasSize(crop);
-        cropCanvas.width = out.w; cropCanvas.height = out.h;
-        const ctx = cropCanvas.getContext("2d");
-        ctx.imageSmoothingEnabled = true;
-        ctx.imageSmoothingQuality = "high";
-        ctx.drawImage(video, crop.x, crop.y, crop.w, crop.h, 0, 0, out.w, out.h);
-        const codes = await detector.detect(cropCanvas);
-        if(codes && codes.length && codes[0].rawValue){
-          handleScannedValue(codes[0].rawValue);   // adds/selects, then exits camera
-        }
-      }catch(e){ /* keep scanning until one IMEI is read */ }
-    }, 250);
+      if(video.videoWidth && frame && winEl){
+        try{
+          const fr = frame.getBoundingClientRect(), wr = winEl.getBoundingClientRect();
+          const crop = scanWindowCrop(video.videoWidth, video.videoHeight, fr.width, fr.height,
+            { left:wr.left - fr.left, top:wr.top - fr.top, width:wr.width, height:wr.height },
+            previewScale);
+          const mode = strategy++ % 3;
+          const out = mode === 0 ? { w:crop.w, h:crop.h } : decodeCanvasSize(crop);
+          if(cropCanvas.width !== out.w || cropCanvas.height !== out.h){
+            cropCanvas.width = out.w; cropCanvas.height = out.h;
+          }
+          cropCtx.imageSmoothingEnabled = mode !== 0;
+          cropCtx.imageSmoothingQuality = "high";
+          cropCtx.filter = mode === 2 ? "grayscale(1) contrast(1.7) brightness(1.06)" : "none";
+          cropCtx.drawImage(video, crop.x, crop.y, crop.w, crop.h, 0, 0, out.w, out.h);
+          cropCtx.filter = "none";
+          const codes = await detector.detect(cropCanvas);
+          if(codes && codes.length && codes[0].rawValue){
+            handleScannedValue(codes[0].rawValue);   // adds/selects, then exits camera
+            return;
+          }
+        }catch(e){ /* keep scanning until one barcode is read */ }
+      }
+      await sleep(40);
+    }
   }catch(e){
     if(status) status.textContent = t("scanDenied");
     toast(t("scanDenied"));
