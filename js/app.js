@@ -813,7 +813,7 @@ function render(){
   document.getElementById("app").innerHTML =
     '<header class="header">' +
       '<div class="logo"><img src="'+LOGO+'" alt="MasterKhata logo" /></div>' +
-      '<div class="titles"><div class="app-name">MasterKhata</div><div class="app-sub">'+esc(t("sub"))+"</div>"+syncStatusHtml()+"</div>" +
+      '<div class="titles"><div class="app-name">Master<span>Khata</span></div><div class="app-sub">'+esc(t("sub"))+"</div>"+syncStatusHtml()+"</div>" +
       (isStaff() ? '<span class="staff-chip">'+esc(t("staff"))+"</span>" : "") +
       '<button class="icon-btn" id="lang-btn" aria-label="'+esc(t("language"))+'">'+icon("globe")+
         '<span class="badge">'+(S.lang === "bn" ? "অ" : "A")+"</span></button>" +
@@ -822,7 +822,7 @@ function render(){
     "</header>" +
     '<main class="main"><div class="view" id="view">'+renderView()+"</div></main>" +
     '<nav class="tabbar">' + tabs.map(([v,ic]) =>
-      '<button data-action="tab" data-view="'+v+'" class="'+(view === v ? "active" : "")+'">'+icon(ic)+"<span>"+esc(t(v))+"</span></button>"
+      '<button data-action="tab" data-view="'+v+'" class="'+(view === v ? "active" : "")+'"><span class="tab-ic">'+icon(ic)+'</span><span class="tab-label">'+esc(t(v))+"</span></button>"
     ).join("") + "</nav>";
 
   scrollActiveSeg();
@@ -886,12 +886,13 @@ function viewHome(){
       '<button type="button" class="quick-scan-btn" data-action="scan-quick-search" aria-label="'+
         esc(t("scanImei"))+'" title="'+esc(t("scanImei"))+'">'+icon("barcode")+"</button></div>"+
     '<div class="quick">'+
-    '<button data-action="open-stockin"><span class="qic q-teal">'+icon("box")+"</span>"+esc(t("stockIn"))+"</button>"+
-    '<button data-action="tab" data-view="sell"><span class="qic q-indigo">'+icon("cart")+"</span>"+esc(t("sale"))+"</button>"+
-    '<button data-action="open-model"><span class="qic q-blue">'+icon("phone")+"</span>"+esc(t("newModel"))+"</button>"+
+    '<button data-action="tab" data-view="sell"><span class="qic q-green">'+icon("cart")+"</span>"+esc(t("sale"))+"</button>"+
+    '<button data-action="open-stockin"><span class="qic q-blue">'+icon("box")+"</span>"+esc(t("stockIn"))+"</button>"+
     (isStaff()
-      ? '<button data-action="exit-staff"><span class="qic q-amber">'+icon("logout")+"</span>"+esc(t("exitStaff"))+"</button>"
-      : '<button data-action="open-expense"><span class="qic q-rose">'+icon("receipt")+"</span>"+esc(t("expense"))+"</button>")+
+      ? '<button data-action="open-model"><span class="qic q-violet">'+icon("phone")+"</span>"+esc(t("newModel"))+"</button>"+
+        '<button data-action="exit-staff"><span class="qic q-amber">'+icon("logout")+"</span>"+esc(t("exitStaff"))+"</button>"
+      : '<button data-action="open-expense"><span class="qic q-pink">'+icon("receipt")+"</span>"+esc(t("expense"))+"</button>"+
+        '<button data-action="open-model"><span class="qic q-violet">'+icon("phone")+"</span>"+esc(t("newModel"))+"</button>")+
     "</div>";
 
   if(isEmpty && !isStaff()){
@@ -1853,9 +1854,9 @@ function viewPeople(){
   if(!isStaff() && inTab.length){
     const totPawa = inTab.reduce((a,p) => a + personPawa(p), 0);
     const totDena = inTab.reduce((a,p) => a + personDena(p), 0);
-    const pawaCard = '<div class="stat people-due-total"><div class="k">'+icon("users")+
+    const pawaCard = '<div class="stat people-due-total pawa-hero"><div class="k">'+icon("users")+
       esc(t("totalPawa"))+'</div><div class="v due-text">'+money(totPawa)+"</div></div>";
-    const denaCard = '<div class="stat people-due-total"><div class="k">'+icon("truck")+
+    const denaCard = '<div class="stat people-due-total dena-hero"><div class="k">'+icon("truck")+
       esc(t("totalDena"))+'</div><div class="v due-text">'+money(totDena)+"</div></div>";
     h += peopleTab === "customers" ? pawaCard
       : peopleTab === "suppliers" ? denaCard

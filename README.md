@@ -73,7 +73,8 @@ npx serve .
 
 ```
 MasterKhata/
-├── index.html        # App shell
+├── index.html        # App shell (PWA meta: standalone, theme-color, safe-area)
+├── manifest.webmanifest # PWA manifest — installable, pure-app feel (icon embedded)
 ├── css/
 │   └── styles.css    # Mobile-first styles, Day/Night themes, animations
 ├── js/
@@ -88,7 +89,8 @@ MasterKhata/
 
 ## Roadmap / পরবর্তী পরিকল্পনা
 
-- [ ] মোবাইল অ্যাপ (PWA / React Native / Flutter) — একই ডিজাইন ও ফ্লো
+- [x] PWA shell — manifest + standalone display, Muse app-এর premium design-এর সাথে exact visual parity (Day/Night tokens, bottom nav pill, hero gradient)
+- [ ] মোবাইল অ্যাপ (React Native / Flutter / APK wrap) — একই ডিজাইন ও ফ্লো
 - [x] ব্যাকএন্ড + ডেটাবেস (Vercel serverless API + Neon Postgres, localStorage fallback)
 - [ ] মালিক/স্টাফের আসল লগইন ও সার্ভার-সাইড পারমিশন
 - [x] স্টক এন্ট্রিতে IMEI (ম্যানুয়াল + ক্যামেরা বারকোড স্ক্যান) ও SKU
