@@ -385,9 +385,10 @@ html[data-theme="dark"] .row-actions .icon-act{color:var(--teal-2)}
   display:grid;place-items:center;box-shadow:0 10px 20px rgba(13,148,136,.35);
 }
 .add-imei-btn svg{width:26px;height:26px}
-.imei-chips{margin-top:10px}
+.imei-chips{margin-top:10px;max-width:100%}
 .imei-chips:empty{margin-top:0}
-.imei-chip{gap:6px;letter-spacing:.3px}
+.imei-chip{gap:6px;letter-spacing:.3px;max-width:100%;min-width:0;overflow-wrap:anywhere}
+.imei-chip button{flex:none}
 .imei-chip>svg{width:15px;height:15px;color:var(--teal)}
 .row-item .s svg{width:14px;height:14px;vertical-align:-2px}
 .scanner-overlay{
@@ -462,7 +463,7 @@ html[data-theme="dark"] .report-card .tap-hint{color:var(--teal-2)}
 .hold-delete.btn-danger-hold .hold-fill{background:rgba(255,255,255,.35)}
 
 /* ---------- Split payment rows ---------- */
-.pay-row{display:flex;gap:9px;margin-bottom:9px;align-items:stretch}
+.pay-row{display:flex;gap:9px;margin-bottom:9px;align-items:stretch;width:100%;max-width:100%;min-width:0;box-sizing:border-box}
 .pay-row .pay-source{
   flex:1.2 1 0;min-width:0;padding:12px 36px 12px 13px;border-radius:13px;
   border:1.5px solid var(--border);background:var(--surface-2);font-size:14.5px;
@@ -659,6 +660,7 @@ html[data-theme="dark"] .rebuy-alert{color:#fcd34d}
 .sale-items-empty{margin:2px 0 0}
 .sale-item-row{
   display:flex;align-items:center;gap:9px;padding:8px 10px;margin-top:7px;
+  width:100%;max-width:100%;min-width:0;box-sizing:border-box;overflow:hidden;
   border:1.5px solid var(--border);border-radius:13px;background:var(--surface-2);
 }
 .sale-item-row.just-added{
@@ -675,24 +677,45 @@ html[data-theme="dark"] .rebuy-alert{color:#fcd34d}
   background:var(--grad-soft);color:var(--teal);font-weight:800;font-size:12.5px;
 }
 html[data-theme="dark"] .sale-item-no{color:var(--teal-2)}
-.sale-item-row .grow{flex:1;min-width:0}
-.sale-item-row .t{display:block;font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sale-item-row .s{display:block;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sale-item-row .s svg{width:13px;height:13px;vertical-align:-2px}
-.sale-item-price{
-  flex:none;width:104px;min-height:42px;padding:9px 10px;border-radius:11px;
+.sale-item-row .grow{flex:1 1 auto;min-width:0;overflow:hidden}
+.sale-item-row .t{
+  display:block;font-weight:700;font-size:14px;line-height:1.35;
+  white-space:normal;overflow:visible;overflow-wrap:anywhere;word-break:break-word;
+}
+.sale-item-row .s{
+  display:block;margin-top:2px;font-size:12px;line-height:1.4;color:var(--muted);
+  white-space:normal;overflow:visible;overflow-wrap:anywhere;word-break:break-word;
+}
+.sale-item-row .s svg{width:13px;height:13px;vertical-align:-2px;flex:none}
+/* The row lives inside .field, whose `.field input{width:100%}` would
+   otherwise override a plain .sale-item-price width (higher specificity),
+   stretching the price box across the row, crushing model/IMEI to zero
+   and pushing price/remove off-screen. Scope it to the row so the fixed
+   price width always wins. */
+.sale-item-row .sale-item-price{
+  flex:0 0 104px;width:104px;max-width:104px;min-width:0;min-height:42px;
+  padding:9px 10px;border-radius:11px;box-sizing:border-box;
   border:1.5px solid var(--border);background:var(--surface);font-size:15px;
   font-weight:700;text-align:right;outline:none;
 }
+.sale-item-row>.icon-act{
+  flex:0 0 40px;width:40px;height:42px;min-width:40px;padding:8px;
+  display:grid;place-items:center;border-radius:11px;color:var(--rose);
+}
 .sale-item-price:focus{border-color:var(--teal-2);box-shadow:0 0 0 3px rgba(20,184,166,.22)}
 .sale-items-total{
-  display:flex;justify-content:space-between;align-items:center;gap:10px;
+  display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;
+  width:100%;max-width:100%;min-width:0;box-sizing:border-box;
   margin-top:9px;padding:10px 12px;border-radius:13px;
   background:var(--grad-soft);border:1px solid var(--border);font-size:13.5px;
 }
-.sale-items-total b{font-size:15.5px;color:var(--teal)}
+.sale-items-total b{font-size:15.5px;color:var(--teal);min-width:0;overflow-wrap:anywhere;text-align:right}
 html[data-theme="dark"] .sale-items-total b{color:var(--teal-2)}
-@media(max-width:360px){.sale-item-price{width:88px}}
+@media(max-width:360px){
+  .sale-item-row{gap:7px;padding:8px}
+  .sale-item-row .sale-item-price{flex-basis:84px;width:84px;max-width:84px;padding:8px}
+  .sale-item-row>.icon-act{flex-basis:36px;width:36px;min-width:36px}
+}
 .hint.due-red{color:#dc2626;font-weight:800;font-size:14px}
 html[data-theme="dark"] .hint.due-red{color:#f87171}
 .due-text{color:#dc2626!important;font-weight:800}
