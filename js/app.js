@@ -186,7 +186,11 @@ const T = {
     saleSearchNoResult:'কোনো sale পাওয়া যায়নি—IMEI/মেমো নং ঠিক করে আবার দেখুন',
     salesFound:'টা sale পাওয়া গেছে', showingFirst50:'প্রথম ৫০টা দেখাচ্ছে',
     scanSaleSearch:'IMEI scan করে sale খুঁজুন',
-    fakeMemoTitle:'ভুয়া মেমো! (FAKE)', fakeMemoBody:'এই ID-র কোনো মেমো আমাদের record-এ নেই — এই মেমোটা আসল নয়।'
+    fakeMemoTitle:'ভুয়া মেমো! (FAKE)', fakeMemoBody:'এই ID-র কোনো মেমো আমাদের record-এ নেই — এই মেমোটা আসল নয়।',
+    stockCamera:'Stock camera', liveCamera:'Live camera',
+    stockCameraHint:'Live scan-এ কষ্ট হলে Stock camera দিয়ে ছবি তুলুন—ফোনের নিজের camera app-এর autofocus সবচেয়ে sharp হবে',
+    photoReading:'ছবি থেকে barcode পড়া হচ্ছে…',
+    photoFailed:'ছবি থেকে barcode পড়া যায়নি—আরেকটু কাছে থেকে সোজা করে আবার ছবি তুলুন, অথবা manually লিখুন'
   },
   en:{
     sub:'Mobile/gadget shop accounts', home:'Home', stock:'Stock', sell:'Sell', people:'People', more:'More',
@@ -322,7 +326,11 @@ const T = {
     saleSearchNoResult:'No sale found — check the IMEI / memo no and try again',
     salesFound:'sale(s) found', showingFirst50:'showing first 50',
     scanSaleSearch:'Scan IMEI to find the sale',
-    fakeMemoTitle:'FAKE memo!', fakeMemoBody:'No memo with this ID exists in our records — this memo is not authentic.'
+    fakeMemoTitle:'FAKE memo!', fakeMemoBody:'No memo with this ID exists in our records — this memo is not authentic.',
+    stockCamera:'Stock camera', liveCamera:'Live camera',
+    stockCameraHint:'If live scan struggles, take a photo with Stock camera — your phone camera app focuses sharpest',
+    photoReading:'Reading barcode from photo…',
+    photoFailed:'Could not read a barcode from the photo — retake it closer and straight, or type it manually'
   }
 };
 
@@ -2398,13 +2406,19 @@ let scanStream = null, scanTimer = null, scanHandled = true;
 let scanPurpose = "imei";   // "imei" | "memo" (verify) | "quick" | "sale-search"
 let scanTrack = null, scanZoomValue = 1, scanFocusTimer = null;
 let scanLoopToken = 0, scanFocusSweep = 0;
-function stopScanner(){
-  scanHandled = true;   // ignore any decode still in flight after close
+/* Stop only the live camera stream, keeping the overlay + purpose
+   (stock-camera photo flow needs the hardware free, then routes the
+   decoded value exactly like a live scan). */
+function stopLiveStream(){
   scanLoopToken++;   // stops the sequential decode loop
   if(scanTimer){ clearTimeout(scanTimer); scanTimer = null; }
   if(scanFocusTimer){ clearInterval(scanFocusTimer); scanFocusTimer = null; }
   scanTrack = null; scanZoomValue = 1;
   if(scanStream){ scanStream.getTracks().forEach(tr => tr.stop()); scanStream = null; }
+}
+function stopScanner(){
+  scanHandled = true;   // ignore any decode still in flight after close
+  stopLiveStream();
   const ov = document.getElementById("scanner-overlay");
   if(ov) ov.remove();
 }
@@ -2687,6 +2701,400 @@ function handleScannedValue(rawValue){
   }
   return true;
 }
+/* ---- Stock camera app scan + photo barcode decode ----
+   Printed memo barcodes were hard for the live scanner (short bars,
+   browser autofocus limits). The web way to use the device's stock
+   camera app is <input type=file capture=environment>: the native
+   camera (full autofocus/HDR) takes the photo, then we decode the
+   barcode from the photo here. Decode is layered so a printed
+   Code 128 reads from a normal phone photo:
+   1) native BarcodeDetector on the full photo,
+   2) built-in 1D scanline decoder (Code 128 / Code 39 / EAN-13 /
+      UPC-A / EAN-8) over many rows+columns — works even where
+      BarcodeDetector does not exist,
+   3) BarcodeDetector + scanline over variants: centre crops,
+      downscales, rotations, grayscale/contrast/threshold. */
+const PHOTO_1D_FORMATS = ["code_128","code_39","ean_13","ean_8","upc_a","upc_e","itf"];
+let photoDetectorPromise = null;
+function getPhotoDetector(){
+  if(!("BarcodeDetector" in window)) return Promise.resolve(null);
+  if(!photoDetectorPromise){
+    photoDetectorPromise = (async () => {
+      let formats = PHOTO_1D_FORMATS.slice();
+      try{
+        const supported = await window.BarcodeDetector.getSupportedFormats();
+        formats = formats.filter(f => supported.includes(f));
+      }catch(e){}
+      try{ return new window.BarcodeDetector(formats.length ? { formats } : undefined); }
+      catch(e){ return null; }
+    })();
+  }
+  return photoDetectorPromise;
+}
+/* Variant specs for photo decode (pure/testable). crop = fractions of
+   the photo; rotate = degrees; maxW caps the long side; filter is a
+   canvas filter string. Ordered most-likely-first. */
+function photoDecodeVariants(w, h){
+  const full = { x:0, y:0, w:1, h:1 };
+  return [
+    { name:"full",            rotate:0,   crop:full,                              maxW:2400, filter:"none" },
+    { name:"full-contrast",   rotate:0,   crop:full,                              maxW:2400, filter:"grayscale(1) contrast(1.8) brightness(1.05)" },
+    { name:"center-band",     rotate:0,   crop:{ x:.02, y:.22, w:.96, h:.56 },   maxW:2400, filter:"none" },
+    { name:"center-tight",    rotate:0,   crop:{ x:.12, y:.34, w:.76, h:.32 },   maxW:2400, filter:"grayscale(1) contrast(1.6)" },
+    { name:"full-down",       rotate:0,   crop:full,                              maxW:1200, filter:"none" },
+    { name:"full-threshold",  rotate:0,   crop:full,                              maxW:2000, filter:"grayscale(1) contrast(3) brightness(1.1)" },
+    { name:"rotate-90",       rotate:90,  crop:full,                              maxW:2400, filter:"none" },
+    { name:"rotate-270",      rotate:270, crop:full,                              maxW:2400, filter:"none" },
+    { name:"rotate-180",      rotate:180, crop:full,                              maxW:2400, filter:"none" },
+    { name:"center-contrast", rotate:0,   crop:{ x:.02, y:.22, w:.96, h:.56 },   maxW:2000, filter:"grayscale(1) contrast(2.2)" }
+  ];
+}
+/* --- Built-in 1D scanline decoder (fallback, no library) --- */
+const CODE128_BY_PATTERN = (() => {
+  const map = {};
+  CODE128_PATTERNS.forEach((pat, v) => { map[pat] = v; });
+  return map;
+})();
+function otsuThreshold(values){
+  const hist = new Array(256).fill(0);
+  let min = 255, max = 0;
+  for(const v of values){ hist[v]++; if(v < min) min = v; if(v > max) max = v; }
+  if(max - min < 24) return null;   // flat line: no barcode here
+  const total = values.length;
+  let sum = 0; for(let i = 0; i < 256; i++) sum += i * hist[i];
+  let sumB = 0, wB = 0, best = -1, thr = (min + max) / 2;
+  for(let i = 0; i < 256; i++){
+    wB += hist[i]; if(!wB) continue;
+    const wF = total - wB; if(!wF) break;
+    sumB += i * hist[i];
+    const mB = sumB / wB, mF = (sum - sumB) / wF;
+    const between = wB * wF * (mB - mF) * (mB - mF);
+    if(between > best){ best = between; thr = i + 0.5; }
+  }
+  return thr;
+}
+/* Grayscale line -> alternating runs [{black,len}], starting anywhere. */
+function grayRuns(gray, thr){
+  const runs = [];
+  let black = gray[0] < thr, len = 1;
+  for(let i = 1; i < gray.length; i++){
+    const b = gray[i] < thr;
+    if(b === black) len++;
+    else { runs.push({ black, len }); black = b; len = 1; }
+  }
+  runs.push({ black, len });
+  return runs;
+}
+/* One Code 128 symbol from 6 runs: widths normalised to 11 modules. */
+function code128Symbol(runs, at){
+  if(at + 6 > runs.length) return null;
+  let total = 0;
+  for(let i = 0; i < 6; i++) total += runs[at + i].len;
+  if(total < 6) return null;
+  let pat = "";
+  for(let i = 0; i < 6; i++){
+    const w = Math.round(runs[at + i].len * 11 / total);
+    if(w < 1 || w > 4) return null;
+    pat += w;
+  }
+  const v = CODE128_BY_PATTERN[pat];
+  return v == null ? null : v;
+}
+function decodeCode128Runs(runs){
+  for(let start = 0; start + 12 < runs.length; start++){
+    if(!runs[start].black) continue;
+    const startVal = code128Symbol(runs, start);
+    if(startVal !== 103 && startVal !== 104 && startVal !== 105) continue;
+    /* Collect symbol values up to the stop pattern first: the symbol
+       right before stop is the checksum, not data. */
+    const values = [startVal];
+    let at = start + 6, stopped = false;
+    while(values.length <= 80){
+      if(at + 7 <= runs.length){
+        let tot = 0; for(let i = 0; i < 7; i++) tot += runs[at + i].len;
+        let pat = "";
+        for(let i = 0; i < 7; i++) pat += Math.round(runs[at + i].len * 13 / tot);
+        if(pat === "2331112"){ stopped = true; break; }
+      }
+      const v = code128Symbol(runs, at);
+      if(v == null || v === 106) break;
+      values.push(v); at += 6;
+    }
+    if(!stopped || values.length < 3) continue;
+    let sum = values[0];
+    for(let i = 1; i < values.length - 1; i++) sum += values[i] * i;
+    if(sum % 103 !== values[values.length - 1]) continue;
+    let subset = startVal === 103 ? "A" : startVal === 104 ? "B" : "C";
+    let text = "", ok = true;
+    for(let i = 1; i < values.length - 1 && ok; i++){
+      const v = values[i];
+      if(v === 99) subset = "C";
+      else if(v === 100) subset = "B";
+      else if(v === 101) subset = "A";
+      else if(v === 98 || v === 96 || v === 97) { /* shift/FNC: skip */ }
+      else if(subset === "C"){ if(v > 99) ok = false; else text += String(v).padStart(2, "0"); }
+      else if(subset === "B"){ if(v > 95) ok = false; else text += String.fromCharCode(v + 32); }
+      else text += v < 64 ? String.fromCharCode(v + 32) : String.fromCharCode(v - 64);
+    }
+    if(ok && text) return text;
+  }
+  return null;
+}
+const CODE39_PATTERNS = {
+  "0":"nnnwwnwnn","1":"wnnwnnnnw","2":"nnwwnnnnw","3":"wnwwnnnnn","4":"nnnwwnnnw",
+  "5":"wnnwwnnnn","6":"nnwwwnnnn","7":"nnnwnnwnw","8":"wnnwnnwnn","9":"nnwwnnwnn",
+  "A":"wnnnnwnnw","B":"nnwnnwnnw","C":"wnwnnwnnn","D":"nnnnwwnnw","E":"wnnnwwnnn",
+  "F":"nnwnwwnnn","G":"nnnnnwwnw","H":"wnnnnwwnn","I":"nnwnnwwnn","J":"nnnnwwwnn",
+  "K":"wnnnnnnww","L":"nnwnnnnww","M":"wnwnnnnwn","N":"nnnnwnnww","O":"wnnnwnnwn",
+  "P":"nnwnwnnwn","Q":"nnnnnnwww","R":"wnnnnnwwn","S":"nnwnnnwwn","T":"nnnnwnwwn",
+  "U":"wwnnnnnnw","V":"nwwnnnnnw","W":"wwwnnnnnn","X":"nwnnwnnnw","Y":"wwnnwnnnn",
+  "Z":"nwwnwnnnn","-":"nwnnnnwnw",".":"wwnnnnwnn"," ":"nwwnnnwnn","$":"nwnwnwnnn",
+  "/":"nwnwnnnwn","+":"nwnnnwnwn","%":"nnnwnwnwn","*":"nwnnwnwnn"
+};
+const CODE39_BY_PATTERN = (() => {
+  const map = {};
+  for(const ch in CODE39_PATTERNS) map[CODE39_PATTERNS[ch]] = ch;
+  return map;
+})();
+function decodeCode39Runs(runs){
+  for(let start = 0; start + 9 <= runs.length; start++){
+    if(!runs[start].black) continue;
+    let at = start, text = "", guard = 0;
+    while(at + 9 <= runs.length && guard++ < 60){
+      const seg = runs.slice(at, at + 9).map(r => r.len);
+      const sorted = seg.slice().sort((a, b) => a - b);
+      const narrow = sorted[4];               // median-ish narrow width
+      if(!narrow) break;
+      const pat = seg.map(len => len > narrow * 1.6 ? "w" : "n").join("");
+      const ch = CODE39_BY_PATTERN[pat];
+      if(!ch) break;
+      if(ch === "*"){
+        if(text) return text;
+      } else text += ch;
+      at += 10;                                // 9 elements + inter-char gap
+      if(at - 1 < runs.length && runs[at - 1].black) break;
+    }
+  }
+  return null;
+}
+const EAN_L = ["0001101","0011001","0010011","0111101","0100011","0110001","0101111","0111011","0110111","0001011"];
+const EAN_G = ["0100111","0110011","0011011","0100001","0011101","0111001","0000101","0010001","0001001","0010111"];
+const EAN_R = ["1110010","1100110","1101100","1000010","1011100","1001110","1010000","1000100","1001000","1110100"];
+const EAN_PARITY = ["LLLLLL","LLGLGG","LLGGLG","LLGGGL","LGLLGG","LGGLLG","LGGGLL","LGLGLG","LGLGGL","LGGLGL"];
+function eanDigit(bits, tables){
+  for(const [name, table] of tables){
+    const d = table.indexOf(bits);
+    if(d >= 0) return { d, name };
+  }
+  return null;
+}
+function decodeEanBits(bits){
+  /* EAN-13 / UPC-A: 95 modules. */
+  if(bits.length >= 95){
+    for(let off = 0; off + 95 <= bits.length; off++){
+      const b = bits.slice(off, off + 95);
+      if(b.slice(0, 3) !== "101" || b.slice(45, 50) !== "01010" || b.slice(92) !== "101") continue;
+      let left = "", parity = "", right = "", ok = true;
+      for(let i = 0; i < 6 && ok; i++){
+        const hit = eanDigit(b.slice(3 + i * 7, 10 + i * 7), [["L", EAN_L], ["G", EAN_G]]);
+        if(!hit) ok = false; else { left += hit.d; parity += hit.name; }
+      }
+      for(let i = 0; i < 6 && ok; i++){
+        const hit = eanDigit(b.slice(50 + i * 7, 57 + i * 7), [["R", EAN_R]]);
+        if(!hit) ok = false; else right += hit.d;
+      }
+      if(!ok) continue;
+      const first = EAN_PARITY.indexOf(parity);
+      if(first < 0) continue;
+      const digits = String(first) + left + right;
+      let sum = 0;
+      for(let i = 0; i < 12; i++) sum += Number(digits[i]) * (i % 2 ? 3 : 1);
+      if((10 - sum % 10) % 10 !== Number(digits[12])) continue;
+      return digits;
+    }
+  }
+  /* EAN-8: 67 modules. */
+  if(bits.length >= 67){
+    for(let off = 0; off + 67 <= bits.length; off++){
+      const b = bits.slice(off, off + 67);
+      if(b.slice(0, 3) !== "101" || b.slice(31, 36) !== "01010" || b.slice(64) !== "101") continue;
+      let digits = "", ok = true;
+      for(let i = 0; i < 4 && ok; i++){
+        const hit = eanDigit(b.slice(3 + i * 7, 10 + i * 7), [["L", EAN_L]]);
+        if(!hit) ok = false; else digits += hit.d;
+      }
+      for(let i = 0; i < 4 && ok; i++){
+        const hit = eanDigit(b.slice(36 + i * 7, 43 + i * 7), [["R", EAN_R]]);
+        if(!hit) ok = false; else digits += hit.d;
+      }
+      if(!ok) continue;
+      let sum = 0;
+      for(let i = 0; i < 7; i++) sum += Number(digits[i]) * (i % 2 ? 1 : 3);
+      if((10 - sum % 10) % 10 !== Number(digits[7])) continue;
+      return digits;
+    }
+  }
+  return null;
+}
+function decodeEanRuns(runs){
+  /* Module width from the left guard bars (3 runs x 1 module each),
+     tried at a few scales to tolerate print/photo blur. */
+  for(let start = 0; start + 3 < runs.length; start++){
+    if(!runs[start].black) continue;
+    const guardMod = (runs[start].len + runs[start+1].len + runs[start+2].len) / 3;
+    if(guardMod < 0.8) return null;
+    for(const modules of [95, 67]){
+      for(const factor of [1, 0.92, 1.08, 0.85, 1.16]){
+        const mod = guardMod * factor;
+        let bits = "", pos = 0, ri = start;
+        for(let m = 0; m < modules; m++){
+          const centre = (m + 0.5) * mod;
+          while(ri < runs.length && pos + runs[ri].len <= centre){ pos += runs[ri].len; ri++; }
+          if(ri >= runs.length) { bits = ""; break; }
+          bits += runs[ri].black ? "1" : "0";
+        }
+        const hit = bits && decodeEanBits(bits);
+        if(hit) return hit;
+      }
+    }
+    return null;   // only the first black run can be the left guard
+  }
+  return null;
+}
+/* Decode one grayscale scanline (both directions). */
+function decodeScanline(gray){
+  if(!gray || gray.length < 40) return null;
+  const thr = otsuThreshold(gray);
+  if(thr == null) return null;
+  for(const line of [gray, Array.from(gray).reverse()]){
+    const runs = grayRuns(line, thr);
+    const hit = decodeCode128Runs(runs) || decodeEanRuns(runs) || decodeCode39Runs(runs);
+    if(hit) return hit;
+  }
+  return null;
+}
+/* Decode a grayscale image: many rows + columns (rotated codes). */
+function decodeGrayImage(gray, w, h){
+  if(!gray || w < 40 || h < 8) return null;
+  const rowFracs = [0.5,0.42,0.58,0.34,0.66,0.26,0.74,0.18,0.82,0.1,0.9,0.46,0.54,0.38,0.62];
+  for(const f of rowFracs){
+    const y = Math.min(h - 1, Math.max(0, Math.floor(h * f)));
+    const hit = decodeScanline(gray.subarray(y * w, y * w + w));
+    if(hit) return hit;
+  }
+  const col = new Uint8Array(h);
+  for(const f of rowFracs){
+    const x = Math.min(w - 1, Math.max(0, Math.floor(w * f)));
+    for(let y = 0; y < h; y++) col[y] = gray[y * w + x];
+    const hit = decodeScanline(col);
+    if(hit) return hit;
+  }
+  return null;
+}
+function canvasToGray(canvas){
+  const ctx = canvas.getContext("2d", { willReadFrequently:true });
+  const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+  const gray = new Uint8Array(canvas.width * canvas.height);
+  for(let i = 0, j = 0; i < data.length; i += 4, j++)
+    gray[j] = (data[i] * 299 + data[i + 1] * 587 + data[i + 2] * 114) / 1000;
+  return gray;
+}
+function makeVariantCanvas(bitmap, spec){
+  const bw = bitmap.width, bh = bitmap.height;
+  const sx = Math.floor(bw * spec.crop.x), sy = Math.floor(bh * spec.crop.y);
+  const sw = Math.max(1, Math.floor(bw * spec.crop.w));
+  const sh = Math.max(1, Math.floor(bh * spec.crop.h));
+  const scale = Math.min(1, spec.maxW / Math.max(sw, sh));
+  const dw = Math.max(1, Math.round(sw * scale));
+  const dh = Math.max(1, Math.round(sh * scale));
+  const swap = spec.rotate === 90 || spec.rotate === 270;
+  const canvas = document.createElement("canvas");
+  canvas.width = swap ? dh : dw;
+  canvas.height = swap ? dw : dh;
+  const ctx = canvas.getContext("2d", { willReadFrequently:true });
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.translate(canvas.width / 2, canvas.height / 2);
+  ctx.rotate(spec.rotate * Math.PI / 180);
+  ctx.filter = spec.filter || "none";
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(bitmap, sx, sy, sw, sh, -dw / 2, -dh / 2, dw, dh);
+  ctx.filter = "none";
+  return canvas;
+}
+async function loadPhotoBitmap(file){
+  if(window.createImageBitmap){
+    try{ return await createImageBitmap(file, { imageOrientation:"from-image" }); }
+    catch(e){ try{ return await createImageBitmap(file); }catch(e2){} }
+  }
+  return await new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+    img.onerror = e => { URL.revokeObjectURL(url); reject(e); };
+    img.src = url;
+  });
+}
+/* Decode a barcode from a stock-camera photo. Returns value or null. */
+async function decodeBarcodePhoto(file){
+  const bitmap = await loadPhotoBitmap(file);
+  const detector = await getPhotoDetector();
+  const variants = photoDecodeVariants(bitmap.width, bitmap.height);
+  /* Fast path: native detector + scanline on the full photo first. */
+  for(let i = 0; i < variants.length; i++){
+    const spec = variants[i];
+    let canvas = null;
+    try{
+      if(detector){
+        const source = i === 0 ? bitmap : (canvas = makeVariantCanvas(bitmap, spec));
+        const codes = await detector.detect(source);
+        if(codes && codes.length && codes[0].rawValue) return codes[0].rawValue;
+      }
+    }catch(e){ /* try scanline / next variant */ }
+    try{
+      if(!canvas) canvas = makeVariantCanvas(bitmap, spec);
+      const hit = decodeGrayImage(canvasToGray(canvas), canvas.width, canvas.height);
+      if(hit) return hit;
+    }catch(e){ /* next variant */ }
+    /* Yield so the "reading…" status can paint between heavy variants. */
+    await new Promise(r => setTimeout(r, 0));
+  }
+  if(bitmap.close) bitmap.close();
+  return null;
+}
+function setScannerStatus(text, isError){
+  const el = document.getElementById("scanner-status");
+  if(el){ el.textContent = text || ""; el.className = "hint" + (isError ? " err" : " ok"); }
+}
+/* Stock camera button: stop the live stream (native camera needs the
+   hardware), keep the overlay + purpose, open the device camera app
+   through the capture file input. */
+function openStockCamera(){
+  stopLiveStream();
+  const liveBtn = document.getElementById("scanner-live-btn");
+  if(liveBtn) liveBtn.hidden = false;
+  setScannerStatus(t("stockCameraHint"));
+  const input = document.getElementById("stock-camera-input");
+  if(input){ input.value = ""; input.click(); }
+}
+async function handleStockCameraPhoto(file){
+  if(!file) return;
+  setScannerStatus(t("photoReading"));
+  let value = null;
+  try{ value = await decodeBarcodePhoto(file); }catch(e){ value = null; }
+  if(!document.getElementById("scanner-overlay")) return;   // user cancelled meanwhile
+  if(value){
+    scanHandled = false;            // route exactly like a live scan
+    handleScannedValue(value);
+    return;
+  }
+  buzz([40,60,40]);
+  setScannerStatus(t("photoFailed"), true);
+  toast(t("photoFailed"));
+  const liveBtn = document.getElementById("scanner-live-btn");
+  if(liveBtn) liveBtn.hidden = false;
+}
 async function openImeiScanner(purpose){
   scanPurpose = purpose === "memo" || purpose === "quick" ||
                 purpose === "sale-search" ? purpose : "imei";
@@ -2698,9 +3106,8 @@ async function openImeiScanner(purpose){
         ? document.getElementById("sale-search-input")
         : document.getElementById("imei-input") ||
           document.querySelector(".sale-imei-input");
-  if(!("BarcodeDetector" in window) || !(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)){
-    toast(t("scanUnsupported")); if(input) input.focus(); return;
-  }
+  const liveSupported = ("BarcodeDetector" in window) &&
+    !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
   stopScanner();
   scanHandled = false;   // fresh camera open = one new scan allowed
   const ov = document.createElement("div");
@@ -2713,9 +3120,22 @@ async function openImeiScanner(purpose){
     '<div class="scan-window" id="scan-window"><span class="sw-corner tl"></span><span class="sw-corner tr"></span><span class="sw-corner bl"></span><span class="sw-corner br"></span><div class="scan-line"></div></div>'+
     '<span class="scanner-zoom-badge" id="scanner-zoom-badge">'+SCAN_ZOOM+'×</span></div>'+
     '<p class="hint" id="scanner-focus-hint"></p>'+'<p class="hint ok" id="scanner-status">'+(multi && pendingImeis.length ? pendingImeis.length+" "+esc(t("imeiAdded")) : "")+'</p>'+
-    '<div class="sheet-actions"><button type="button" class="btn secondary" data-action="close-scanner">'+esc(t("cancel"))+"</button></div></div>";
+    '<p class="hint">'+esc(t("stockCameraHint"))+'</p>'+
+    '<div class="sheet-actions scanner-actions">'+
+      '<button type="button" class="btn purple" data-action="stock-camera">'+icon("camera")+esc(t("stockCamera"))+"</button>"+
+      '<button type="button" class="btn secondary" id="scanner-live-btn" data-action="live-camera" hidden>'+icon("barcode")+esc(t("liveCamera"))+"</button>"+
+      '<button type="button" class="btn secondary" data-action="close-scanner">'+esc(t("cancel"))+"</button></div>"+
+    '<input type="file" id="stock-camera-input" accept="image/*" capture="environment" hidden /></div>';
   document.body.appendChild(ov);
   const status = document.getElementById("scanner-status");
+  if(!liveSupported){
+    /* No live scanner in this browser: stock camera photo + manual
+       entry still work — keep the overlay with the Stock camera button. */
+    if(status){ status.textContent = t("scanUnsupported"); status.className = "hint err"; }
+    const frameEl0 = document.getElementById("scanner-frame");
+    if(frameEl0) frameEl0.hidden = true;
+    return;
+  }
   try{
     /* High resolution = more pixels on a small barcode; zoom tops it up. */
     /* No focusMode here: asking for it in the basic constraints makes
@@ -2771,12 +3191,10 @@ async function openImeiScanner(purpose){
         if(!scanHandled && document.getElementById("scanner-video")) refocusScanner();
       }, 2000);
     }
-    let formats = ["code_128","code_39","ean_13","ean_8","upc_a","upc_e","itf","qr_code"];
-    try{
-      const supported = await window.BarcodeDetector.getSupportedFormats();
-      formats = formats.filter(f => supported.includes(f));
-    }catch(e){}
-    const detector = new window.BarcodeDetector(formats.length ? { formats } : undefined);
+    /* 1D formats only (IMEI/memo barcodes) + cached detector: faster
+       decode loop, no QR work per frame. */
+    const detector = await getPhotoDetector();
+    if(!detector){ setScannerStatus(t("scanUnsupported"), true); return; }
     /* Fast decode loop: SEQUENTIAL (never pile up overlapping detect()
        calls like the old 250ms interval could), tight cadence, reused
        canvases/contexts (resized only when the crop size changes), and
@@ -2792,7 +3210,7 @@ async function openImeiScanner(purpose){
       const frame = document.getElementById("scanner-frame");
       const winEl = document.getElementById("scan-window");
       if(!document.getElementById("scanner-video")){ stopScanner(); return; }
-      if(video.videoWidth && frame && winEl){
+      if(video.videoWidth && video.readyState >= 2 && frame && winEl){
         try{
           const fr = frame.getBoundingClientRect(), wr = winEl.getBoundingClientRect();
           const crop = scanWindowCrop(video.videoWidth, video.videoHeight, fr.width, fr.height,
@@ -3542,6 +3960,8 @@ document.addEventListener("click", e => {
   }
   else if(a === "close-memo-result") closeMemoResultPopup();
   else if(a === "close-scanner") stopScanner();
+  else if(a === "stock-camera") openStockCamera();
+  else if(a === "live-camera") openImeiScanner(scanPurpose);
   else if(a === "open-bank") openBankSheet();
   else if(a === "open-bank-balance"){ const b = bankById(id); if(b) openBankBalanceSheet(b); }
   else if(a === "open-expense") openExpenseSheet();
@@ -3622,6 +4042,12 @@ document.addEventListener("input", e => {
                    e.target.name === "imei");
 });
 document.addEventListener("change", e => {
+  if(e.target.id === "stock-camera-input"){
+    const file = e.target.files && e.target.files[0];
+    e.target.value = "";
+    if(file) handleStockCameraPhoto(file);
+    return;
+  }
   const el = e.target.closest('[data-action-change="toggle-supplier"]');
   if(!el) return;
   const p = personById(el.dataset.id);

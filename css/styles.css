@@ -401,6 +401,10 @@ html[data-theme="dark"] .row-actions .icon-act{color:var(--teal-2)}
 .scanner-box h2{font-size:18px;font-weight:800;display:flex;align-items:center;gap:9px;color:var(--indigo)}
 html[data-theme="dark"] .scanner-box h2{color:#a5b4fc}
 .scanner-box .sub{font-size:13px;color:var(--muted);margin:6px 0 14px;line-height:1.55}
+.scanner-actions{flex-wrap:wrap}
+.scanner-actions .btn{flex:1 1 auto;min-height:48px}
+#stock-camera-input{display:none}
+.hint.err{color:#dc2626;font-weight:700}
 .scanner-frame{position:relative;border-radius:18px;overflow:hidden;background:#000;aspect-ratio:4/3}
 /* Zoomed preview (~2x): JS sets the exact scale — hardware zoom covers
    part of it when supported, this digital scale covers the rest, so a
@@ -756,7 +760,7 @@ html[data-theme="dark"] .dup-popup.supplier-due h2{color:#fbbf24}
   font-size:1.82cqw;line-height:1.22;
   -webkit-print-color-adjust:exact;print-color-adjust:exact;
 }
-.a4-section{position:relative;display:flex;flex-direction:column;padding:1.3cqw 2.4cqw;min-height:0}
+.a4-section{position:relative;display:flex;flex-direction:column;padding:1cqw 2.4cqw;min-height:0}
 .a4-section>:not(.a4-watermark):not(.a4-cut){position:relative;z-index:1}
 .a4-customer{flex:2 1 0;border-bottom:2px dashed #94a3b8}
 .a4-shop{flex:1 1 0;background:rgba(251,253,253,.65);overflow:hidden}
@@ -787,8 +791,8 @@ html[data-theme="dark"] .dup-popup.supplier-due h2{color:#fbbf24}
   font-size:1.82cqw;color:#334155;padding:.4cqw 0}
 /* Unique-ID barcode inside the meta row (both sections), white-backed so
    the watermark never affects scanning. */
-.a4-barcode{flex:none;text-align:center;line-height:1.1;background:#fff;padding:.2cqw .6cqw;border-radius:.8cqw}
-.a4-barcode-svg{display:block;width:28cqw;height:2.4cqw;background:#fff}
+.a4-barcode{flex:none;text-align:center;line-height:1.1;background:#fff;padding:.35cqw .8cqw;border-radius:.8cqw}
+.a4-barcode-svg{display:block;width:33cqw;height:4.7cqw;background:#fff}
 .a4-barcode-id{font-size:1.64cqw;font-weight:700;letter-spacing:.12em;color:#0b2e2a;margin-top:.12cqw;white-space:nowrap}
 .a4-box{border:1.5px solid #cfe3de;border-radius:1.5cqw;padding:1cqw 1.6cqw;background:rgba(246,251,250,.82)}
 .a4-box-title{font-size:2cqw;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:#0f766e;margin-bottom:.45cqw}
@@ -827,14 +831,14 @@ html[data-theme="dark"] .dup-popup.supplier-due h2{color:#fbbf24}
 .a4-head-sm{padding-bottom:.55cqw}
 .a4-head-sm .a4-logo{width:3.8cqw;height:3.8cqw;border-radius:.9cqw}
 /* Shop 1/3: customer strip, 2-column compact item lines, payment strip */
-.a4-grid-shop{grid-template-columns:1fr 1fr 1.3fr;gap:.35cqw 3cqw}
+.a4-grid-shop{grid-template-columns:1fr 1fr 1.3fr;gap:.3cqw 3cqw;line-height:1.14}
 .a4-shop-items{
   display:grid;grid-template-columns:1fr 1fr;gap:0 4cqw;
   margin-top:.7cqw;border-top:1.2px solid #d7e3e0;padding-top:.5cqw;
 }
 .a4-shop-item{
   display:flex;justify-content:space-between;gap:2cqw;
-  font-size:1.82cqw;line-height:1.2;padding:.16cqw 0;
+  font-size:1.82cqw;line-height:1.13;padding:.1cqw 0;
   border-bottom:1px dotted #d7e3e0;
 }
 .a4-shop-item>span{min-width:0;overflow-wrap:anywhere}
@@ -867,40 +871,46 @@ html[data-theme="dark"] .dup-popup.supplier-due h2{color:#fbbf24}
   body.printing-memo .a4-shop{flex:none;height:92.9mm}
   /* Exact print spacing in mm (mirrors the compact cqw preview).
      10-item fit math (10pt lh1.22 line = 4.31mm; worst case 3 payment
-     rows + due, long labels wrapping to 2 lines):
-     customer ~ padding 4.4 + head 10 + meta 8.4 + customer box 15 +
+     rows + due, long labels wrapping to 2 lines). Barcode is now
+     64x9mm (meta ~13.3mm, +4.9 vs old 54x4.2mm), reclaimed from
+     section/head/meta padding, shop line-heights and payment spacing:
+     customer ~ padding 2.8 + head 9.7 + meta 13.3 + customer box 15 +
      table head 5.5 + 10 rows x 9.4 (label+IMEI 2 lines) 94 +
-     payment (2-col entries) 25.5 + foot 15 = ~178mm < 185.8mm.
-     shop ~ padding 4.4 + head 8.5 + meta 8.4 + customer strip 8.6 +
-     items 5 row-pairs x 8.8 = 44 + payment strip 19.4
-     = ~93mm, ~92.9mm allocated (typical labels fit with headroom;
-     section is overflow-hidden so nothing spills to a 2nd page). */
-  body.printing-memo .a4-section{padding:1.9mm 4.6mm}
-  body.printing-memo .a4-head{padding-bottom:1.2mm}
-  body.printing-memo .a4-head-sm{padding-bottom:1.1mm}
+     payment (2-col entries) 25 + foot 14.2 = ~179.5mm < 185.8mm.
+     shop ~ padding 2 + head 8.1 + meta 13.3 + customer strip 8 +
+     items 5 row-pairs x 8.1 = 40.5 + payment strip 18.3
+     = ~90.2mm < 92.9mm allocated (section is overflow-hidden so
+     nothing spills to a 2nd page). */
+  body.printing-memo .a4-section{padding:1.4mm 4.6mm}
+  body.printing-memo .a4-shop{padding-top:1mm;padding-bottom:1mm}
+  body.printing-memo .a4-head{padding-bottom:.9mm}
+  body.printing-memo .a4-head-sm{padding-bottom:.7mm}
   body.printing-memo .a4-logo{width:8.8mm;height:8.8mm;max-width:none;max-height:none;border-radius:2mm}
   body.printing-memo .a4-head-sm .a4-logo{width:6.8mm;height:6.8mm;border-radius:1.7mm}
   body.printing-memo .a4-copy-badge{padding:1mm 3.4mm}
-  body.printing-memo .a4-meta{padding:.8mm 0}
-  body.printing-memo .a4-barcode-svg{width:54mm;height:4.2mm}
-  body.printing-memo .a4-barcode-id{font-size:9pt;margin-top:.25mm}
+  body.printing-memo .a4-meta{padding:.45mm 0}
+  /* Printed barcode: 64 x 9mm (was 54 x 4.2mm — too short/thin for the
+     live scanner; module now ~0.31mm with 10-module quiet zones). */
+  body.printing-memo .a4-barcode{padding:.5mm 1mm}
+  body.printing-memo .a4-barcode-svg{width:64mm;height:9mm}
+  body.printing-memo .a4-barcode-id{font-size:9pt;margin-top:.2mm}
   body.printing-memo .a4-box{padding:1.6mm 3mm;border-radius:2.8mm}
   body.printing-memo .a4-box-title{margin-bottom:.9mm}
   body.printing-memo .a4-grid{gap:.9mm 5.8mm}
-  body.printing-memo .a4-grid-shop{gap:.7mm}
+  body.printing-memo .a4-grid-shop{gap:.5mm 5.8mm;line-height:1.14}
   body.printing-memo .a4-shop-body{gap:5.8mm}
-  body.printing-memo .a4-shop-items{margin-top:.9mm;padding-top:.7mm}
-  body.printing-memo .a4-shop-item{padding:.2mm 0}
+  body.printing-memo .a4-shop-items{margin-top:.6mm;padding-top:.5mm}
+  body.printing-memo .a4-shop-item{padding:.1mm 0;line-height:1.12}
   body.printing-memo .a4-table{margin-top:1.9mm}
   body.printing-memo .a4-table th{padding:.9mm 1.5mm}
   body.printing-memo .a4-table td{padding:.6mm 1.5mm}
   body.printing-memo .a4-imei{margin-top:.3mm}
   body.printing-memo .a4-pay{margin-top:1.7mm;padding:1.6mm 3mm;border-radius:2.8mm}
-  body.printing-memo .a4-pay-shop{margin-top:1mm;padding:1.2mm 2.7mm}
-  body.printing-memo .a4-row{padding:.4mm 0}
+  body.printing-memo .a4-pay-shop{margin-top:.7mm;padding:.9mm 2.7mm}
+  body.printing-memo .a4-row{padding:.3mm 0}
   body.printing-memo .a4-grand{margin-top:.8mm;padding-top:1.1mm}
   body.printing-memo .a4-foot{padding-top:1.5mm}
-  body.printing-memo .a4-thanks{margin-bottom:3.4mm}
+  body.printing-memo .a4-thanks{margin-bottom:2.6mm}
   body.printing-memo .a4-signs i{margin-bottom:.9mm}
   body.printing-memo .a4-cut{padding:.5mm 3.4mm}
   body.printing-memo .a4-cut svg{width:4.2mm;height:4.2mm}
