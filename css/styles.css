@@ -743,6 +743,24 @@ html[data-theme="dark"] .hint.due-red{color:#f87171}
 html[data-theme="dark"] .due-text{color:#f87171!important}
 .pill.due-pill{background:rgba(220,38,38,.14);color:#dc2626}
 html[data-theme="dark"] .pill.due-pill{color:#f87171}
+/* People due: customer pawa taka (receivable) / supplier dena taka
+   (payable) chips in each row; tap opens the due report sheet. */
+.people-due-total{margin-top:12px}
+.people-due-totals{margin-top:0}
+.people-due-totals .people-due-total{margin-top:12px;min-width:0}
+.people-due-total .v{overflow-wrap:anywhere}
+.due-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
+.due-chip{display:inline-flex;align-items:center;gap:6px;max-width:100%;
+  padding:6px 10px;border-radius:99px;border:1px solid;font:inherit;
+  font-size:12.5px;font-weight:700;cursor:pointer;text-align:left}
+.due-chip svg{width:14px;height:14px;flex:none}
+.due-chip span{white-space:nowrap}
+.due-chip b{font-size:13.5px;font-weight:800;overflow-wrap:anywhere}
+.due-chip.pawa{background:rgba(220,38,38,.12);border-color:rgba(220,38,38,.45);color:#b91c1c}
+.due-chip.dena{background:rgba(217,119,6,.14);border-color:rgba(217,119,6,.5);color:#b45309}
+html[data-theme="dark"] .due-chip.pawa{color:#fca5a5}
+html[data-theme="dark"] .due-chip.dena{color:#fcd34d}
+.due-entry .due-entry-sub{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
 .sale-pay-row .combo{flex:1.2 1 0;min-width:0}
 
 /* ---------- Duplicate IMEI popup (modal, OK to close) ----------

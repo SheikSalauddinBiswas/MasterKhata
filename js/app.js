@@ -129,6 +129,11 @@ const T = {
     topSuppliers:'বেশি কেনা supplier', topCustomers:'বেশি কেনা customer',
     generated:'তৈরি করা হয়েছে', month:'মাস', model:'মডেল', customer:'Customer',
     dueDetails:'Due-এর বিস্তারিত', noDue:'কোনো due নেই।',
+    pawaTaka:'পাওনা টাকা', denaTaka:'দেনা টাকা',
+    totalPawa:'মোট পাওনা টাকা', totalDena:'মোট দেনা টাকা',
+    pawaReport:'পাওনা টাকার রিপোর্ট', denaReport:'দেনা টাকার রিপোর্ট',
+    noPawa:'কোনো পাওনা টাকা নেই।', noDena:'কোনো দেনা টাকা নেই।',
+    pawaHint:'Customer-এর কাছে পাবেন', denaHint:'Supplier-কে দিতে হবে',
     editStock:'স্টক এডিট করুন', deleteStock:'স্টক মুছুন', stockUpdated:'স্টক update হয়েছে',
     stockDeleted:'স্টক মুছে Deleted Stock archive-এ রাখা হয়েছে',
     deleteReason:'কেন মুছছেন? কারণের note (বাধ্যতামূলক)',
@@ -281,6 +286,11 @@ const T = {
     topSuppliers:'Top suppliers', topCustomers:'Top customers',
     generated:'Generated', month:'Month', model:'Model', customer:'Customer',
     dueDetails:'Due details', noDue:'No due outstanding.',
+    pawaTaka:'Pawa taka', denaTaka:'Dena taka',
+    totalPawa:'Total pawa taka', totalDena:'Total dena taka',
+    pawaReport:'Pawa taka report', denaReport:'Dena taka report',
+    noPawa:'No pawa taka outstanding.', noDena:'No dena taka outstanding.',
+    pawaHint:'Receivable from customer', denaHint:'Payable to supplier',
     editStock:'Edit stock', deleteStock:'Delete stock', stockUpdated:'Stock updated',
     stockDeleted:'Stock deleted and kept in the Deleted Stock archive',
     deleteReason:'Why are you deleting? Reason note (required)',
@@ -1618,7 +1628,92 @@ function printMemo(){
   setTimeout(done, 60000);
 }
 
-/* ---------------- People: customers / suppliers ---------------- */
+/* ---------------- People: customers / suppliers ----------------
+   Due in People: customer due = PAWA taka (পাওনা টাকা, receivable —
+   money the shop will get), supplier due = DENA taka (দেনা টাকা,
+   payable — money the shop must pay). A person who is both shows
+   pawa and dena separately, never netted. Owner only: staff never
+   see people amounts. */
+function customerDueEntries(p){
+  return (S.memos || []).filter(m => m.customerId === p.id && memoDue(m) > 0);
+}
+function supplierDueEntries(p){
+  return (S.transactions || []).filter(x =>
+    x.type === "purchase" && x.personId === p.id && purchaseDue(x) > 0);
+}
+const personPawa = p => p.isCustomer
+  ? customerDueEntries(p).reduce((a,m) => a + memoDue(m), 0) : 0;
+const personDena = p => p.isSupplier
+  ? supplierDueEntries(p).reduce((a,x) => a + purchaseDue(x), 0) : 0;
+function personDueChips(p){
+  if(isStaff()) return "";
+  const pawa = personPawa(p), dena = personDena(p);
+  if(pawa <= 0 && dena <= 0) return "";
+  return '<div class="due-chips">'+
+    (pawa > 0
+      ? '<button type="button" class="due-chip pawa" data-action="person-due" data-kind="pawa" data-id="'+p.id+'" aria-label="'+esc(t("pawaReport"))+'">'+
+        icon("alert")+"<span>"+esc(t("pawaTaka"))+"</span><b>"+money(pawa)+"</b></button>"
+      : "")+
+    (dena > 0
+      ? '<button type="button" class="due-chip dena" data-action="person-due" data-kind="dena" data-id="'+p.id+'" aria-label="'+esc(t("denaReport"))+'">'+
+        icon("alert")+"<span>"+esc(t("denaTaka"))+"</span><b>"+money(dena)+"</b></button>"
+      : "")+
+    "</div>";
+}
+/* Tap a due amount in People -> report-style sheet: who, total due
+   big, then every due entry (memo/purchase date, model/IMEI, total,
+   received/paid, due). Entry tap opens the memo (pawa) or the
+   supplier report (dena). */
+function personDueSheet(p, kind){
+  if(isStaff() || !p) return;
+  const isPawa = kind !== "dena";
+  const entries = isPawa ? customerDueEntries(p) : supplierDueEntries(p);
+  const total = entries.reduce((a,x) => a + (isPawa ? memoDue(x) : purchaseDue(x)), 0);
+  const sub = p.name + (p.phone ? " · " + p.phone : "") + (p.address ? " · " + p.address : "");
+  let h = sheetHead(isPawa ? "users" : "truck",
+    t(isPawa ? "pawaReport" : "denaReport"), sub);
+  h += '<div class="stat warn"><div class="k">'+icon("alert")+
+    esc(t(isPawa ? "pawaTaka" : "denaTaka"))+" · "+
+    esc(t(isPawa ? "pawaHint" : "denaHint"))+
+    '</div><div class="v due-text">'+money(total)+"</div></div>";
+  h += '<h3 class="section-title">'+icon("receipt")+
+    esc(t(isPawa ? "pawaTaka" : "denaTaka"))+" ("+entries.length+")</h3>";
+  if(isPawa){
+    h += entries.length
+      ? '<div class="card">'+entries.map(m => {
+          const imeis = memoItems(m).map(x => x.imei).filter(Boolean);
+          return '<button type="button" class="row-item due-entry" data-action="open-memo" data-id="'+m.id+'">'+
+            '<div class="avatar">'+icon("receipt")+'</div><div class="grow">'+
+            '<div class="t">'+esc(memoNumber(m))+" · "+esc(m.date || "")+"</div>"+
+            '<div class="s due-entry-sub">'+esc(m.label)+
+            (imeis.length ? " · IMEI: "+esc(imeis.join(", ")) : "")+"</div>"+
+            '<div class="s due-entry-sub">'+esc(t("total"))+": "+money(m.total)+
+            " · "+esc(t("paidAmount"))+": "+
+            money(m.paid != null ? m.paid : Math.max(0, (m.total || 0) - memoDue(m)))+
+            ' · <span class="due-text">'+esc(t("pawaTaka"))+": "+money(memoDue(m))+"</span></div>"+
+            '</div><div class="end"><div class="amt due-text">'+money(memoDue(m))+"</div></div></button>";
+        }).join("")+"</div>"
+      : '<div class="empty">'+icon("check")+"<br>"+esc(t("noPawa"))+"</div>";
+  } else {
+    h += entries.length
+      ? '<div class="card">'+entries.map(x => {
+          const imeis = purchaseImeis(x);
+          return '<button type="button" class="row-item due-entry" data-action="person-report" data-id="'+p.id+'">'+
+            '<div class="avatar">'+icon("truck")+'</div><div class="grow">'+
+            '<div class="t">'+esc(x.date || "")+" · "+esc(x.label)+"</div>"+
+            '<div class="s due-entry-sub">'+(x.qty ? "× "+x.qty+" · " : "")+
+            (imeis.length ? "IMEI: "+esc(imeis.join(", ")) : esc(t("paymentMethod"))+": "+esc(paymentsLabel(x.payments, x.source)))+"</div>"+
+            '<div class="s due-entry-sub">'+esc(t("total"))+": "+money(Math.abs(x.amount))+
+            " · "+esc(t("paidToSupplier"))+": "+money(purchasePaid(x))+
+            ' · <span class="due-text">'+esc(t("denaTaka"))+": "+money(purchaseDue(x))+"</span></div>"+
+            '</div><div class="end"><div class="amt due-text">'+money(purchaseDue(x))+"</div></div></button>";
+        }).join("")+"</div>"
+      : '<div class="empty">'+icon("check")+"<br>"+esc(t("noDena"))+"</div>";
+  }
+  h += '<div class="sheet-actions"><button class="btn" data-action="close-sheet">'+
+    icon("check")+esc(t("close"))+"</button></div>";
+  openSheet(h);
+}
 function rolePill(p){
   if(p.isCustomer && p.isSupplier) return '<span class="pill amber">'+esc(t("dualRole"))+"</span>";
   if(p.isSupplier) return '<span class="pill indigo">'+esc(t("supplierOnly"))+"</span>";
@@ -1629,15 +1724,30 @@ function viewPeople(){
     ["customers","users",t("customers")], ["suppliers","truck",t("suppliers")], ["all","grid",t("all")]
   ], "people-tab");
   h += '<div class="search-box">'+icon("search")+'<input id="people-search" placeholder="'+esc(t("search"))+'" value="'+esc(searchQ)+'"></div>';
-  let list = S.people.filter(p =>
+  const inTab = S.people.filter(p =>
     peopleTab === "all" ? true : peopleTab === "customers" ? p.isCustomer : p.isSupplier);
+  /* Section totals: total pawa (customers) / total dena (suppliers),
+     over the whole section, not just the search-filtered rows. */
+  if(!isStaff() && inTab.length){
+    const totPawa = inTab.reduce((a,p) => a + personPawa(p), 0);
+    const totDena = inTab.reduce((a,p) => a + personDena(p), 0);
+    const pawaCard = '<div class="stat people-due-total"><div class="k">'+icon("users")+
+      esc(t("totalPawa"))+'</div><div class="v due-text">'+money(totPawa)+"</div></div>";
+    const denaCard = '<div class="stat people-due-total"><div class="k">'+icon("truck")+
+      esc(t("totalDena"))+'</div><div class="v due-text">'+money(totDena)+"</div></div>";
+    h += peopleTab === "customers" ? pawaCard
+      : peopleTab === "suppliers" ? denaCard
+      : '<div class="grid2 people-due-totals">'+pawaCard+denaCard+"</div>";
+  }
+  let list = inTab;
   if(searchQ) list = list.filter(p =>
     (p.name + " " + (p.phone || "")).toLowerCase().includes(searchQ.toLowerCase()));
   h += list.length
     ? '<div class="card">'+list.map(p =>
         '<div class="row-item"><div class="avatar">'+esc((p.name || "?").trim().charAt(0).toUpperCase())+
         '</div><div class="grow"><div class="t">'+esc(p.name)+'</div><div class="s">'+esc(p.phone || "")+
-        (p.address ? " · "+esc(p.address) : "")+'</div><div style="margin-top:5px">'+rolePill(p)+"</div></div>"+
+        (p.address ? " · "+esc(p.address) : "")+'</div><div style="margin-top:5px">'+rolePill(p)+"</div>"+
+        personDueChips(p)+"</div>"+
         '<div class="end" style="display:flex;flex-direction:column;align-items:flex-end;gap:7px">'+
           (p.isCustomer
             ? '<label class="switch" title="'+esc(t("asSupplier"))+'"><input type="checkbox" data-action-change="toggle-supplier" data-id="'+p.id+'" '+(p.isSupplier ? "checked" : "")+'><span class="track"></span></label>'+
@@ -4464,7 +4574,8 @@ document.addEventListener("click", e => {
   else if(a === "open-expense") openExpenseSheet();
   else if(a === "open-staff") openStaffSheet();
   else if(a === "open-staff-login") openStaffLoginSheet();
-  else if(a === "person-report"){ const p = personById(id); if(p) personReportSheet(p); }
+  else if(a === "person-report"){ const p = personById(id); if(p && !isStaff()) personReportSheet(p); }
+  else if(a === "person-due"){ const p = personById(id); if(p) personDueSheet(p, el.dataset.kind); }
   else if(a === "restore-bin") restoreBinItem(id);
   else if(a === "exit-staff"){ S.role = "owner"; S.currentStaff = null; save(); view = "home"; render(); }
 });
