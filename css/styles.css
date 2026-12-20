@@ -1623,3 +1623,55 @@ button.mini.due-mini:active{background:rgba(198,40,40,.5)}
   body.printing-report .report-contact{font-size:8.5pt}
   body.printing-report .report-powered{font-size:7.5pt}
 }
+
+/* ---------- First-run setup / login / Settings hub ---------- */
+@media screen{
+.seg button:nth-child(7){--seg-c:var(--expense);--seg-c2:var(--expense)}
+.auth-screen{max-width:540px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 16px calc(20px + env(safe-area-inset-bottom));min-height:100dvh;display:flex;flex-direction:column}
+.auth-top{display:flex;align-items:center;gap:10px;margin-bottom:18px}
+.auth-top .titles{flex:1;min-width:0}
+.auth-top .app-name{font-size:17px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.auth-top .app-sub{font-size:12px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.auth-logo{flex:none}
+.auth-card{background:var(--surface);border:1px solid var(--border);border-radius:24px;box-shadow:var(--shadow);padding:20px 16px;animation:fadeRise .35s ease}
+.auth-card h1{display:flex;align-items:center;gap:9px;font-size:22px;font-weight:700;margin:0 0 8px}
+.auth-card h1 svg{width:24px;height:24px;color:var(--accent)}
+.auth-hint{line-height:1.6;margin:0 0 14px}
+.auth-step-title{font-size:17px;font-weight:700;margin:14px 0 12px}
+.auth-error{display:flex;gap:8px;align-items:center;background:var(--expense-bg);color:var(--expense);border-radius:16px;padding:11px 14px;font-weight:700;font-size:14px;margin-bottom:14px}
+.auth-error svg{width:19px;height:19px;flex:none}
+.setup-steps{display:flex;align-items:center;gap:8px;margin:4px 0 6px}
+.setup-steps span{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:800;background:var(--surface-alt);color:var(--dim)}
+.setup-steps span.active{background:var(--accent);color:var(--on-accent)}
+.setup-steps span.done{background:var(--income-bg);color:var(--income)}
+.setup-steps i{flex:1;height:3px;border-radius:99px;background:var(--border)}
+.auth-seg{margin-bottom:16px}
+.auth-seg .seg-item{flex:1;justify-content:center}
+.password-wrap{position:relative}
+.password-wrap input{width:100%;padding-right:52px}
+.password-eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:var(--dim);background:var(--surface-alt)}
+.password-eye svg{width:20px;height:20px}
+.login-users{display:grid;gap:9px}
+.login-user{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--bg);border:2px solid var(--border);border-radius:18px;padding:10px 12px;color:var(--text)}
+.login-user.active{border-color:var(--accent);background:var(--teal-bg)}
+.login-user span{flex:1;min-width:0;display:flex;flex-direction:column}
+.login-user b{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.login-user small{font-size:13px;color:var(--dim)}
+.login-user>svg{width:21px;height:21px;color:var(--accent);flex:none}
+.auth-loading{text-align:center;padding:34px 16px}
+.auth-loading img{width:112px;height:112px;object-fit:contain;border-radius:24px}
+.auth-footer{margin-top:auto;padding-top:18px}
+.chip-edit{color:var(--violet)!important}
+.settings-shortcuts{display:flex;gap:10px;padding:14px;flex-wrap:wrap}
+.settings-shortcuts .btn{flex:1;min-width:150px}
+.danger-title{color:var(--expense)}
+.danger-zone{border-color:var(--expense);padding:6px 16px}
+.danger-row{display:flex;gap:14px;align-items:center;padding:14px 0;border-bottom:1px solid var(--border)}
+.danger-row:last-child{border-bottom:none}
+.danger-row .grow{flex:1;min-width:0}
+.danger-row .t{font-weight:700;font-size:16px}
+.danger-row .s{font-size:13.5px;color:var(--dim);line-height:1.5;margin-top:2px}
+.danger-row .btn{flex:none;max-width:46%}
+.hold-delete.wide.danger-hold{background:var(--expense);color:#fff;border-radius:99px;min-height:54px;flex:1;padding:12px 16px;font-weight:700}
+@media(max-width:430px){.danger-row{flex-direction:column;align-items:stretch}.danger-row .btn{max-width:none;width:100%}}
+}

@@ -48,6 +48,8 @@ const ICONS = {
   printer:'<path d="M7 8V3.5h10V8"/><rect x="3.5" y="8" width="17" height="8" rx="2"/><path d="M7 13.5h10v7H7z"/><path d="M17.5 11h.01"/>',
   store:'<path d="M4 10.5 5.2 4h13.6L20 10.5a3.2 3.2 0 0 1-6.4 0 3.2 3.2 0 0 1-6.4 0A3.2 3.2 0 0 1 4 10.5Z"/><path d="M5.5 13.5V20h13v-6.5M9.5 20v-5h5v5"/>',
   image:'<rect x="3" y="4.5" width="18" height="15" rx="2.5"/><circle cx="8.5" cy="9.5" r="1.8"/><path d="m4.5 18 5-5 3.5 3.5 3-3 3.5 3.5"/>',
+  gear:'<circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/>',
+  eyeOff:'<path d="M3 3l18 18"/><path d="M10.6 6.1A9.8 9.8 0 0 1 12 6c6 0 9.5 6 9.5 6a17 17 0 0 1-3.3 3.7M6.6 6.9A16.6 16.6 0 0 0 2.5 12S6 18 12 18c1.5 0 2.9-.4 4.1-1"/>',
   scissors:'<circle cx="6" cy="6.5" r="2.8"/><circle cx="6" cy="17.5" r="2.8"/><path d="M8.2 8.2 20 19M8.2 15.8 20 5"/>'
 };
 function icon(name, cls){
@@ -63,7 +65,7 @@ const T = {
     stockIn:'স্টকে তুলুন', newModel:'মডেল এন্ট্রি', expense:'খরচ', sale:'বিক্রি করুন',
     guide:'শুরু করার গাইড',
     g1t:'১. মডেল/ভেরিয়েন্ট এন্ট্রি দিন', g1s:'স্টক ট্যাবে মডেল প্যানেলে iPhone 16 Pro Max-এর মতো মডেল, স্টোরেজ, কালার ও variant (USA/Global) ড্রপডাউন থেকে সিলেক্ট করে আলাদা আলাদা এন্ট্রি করুন।',
-    g2t:'২. ক্যাশ ও ব্যাংক সেট করুন', g2s:'আরও → টাকা-পয়সা থেকে ক্যাশের পরিমাণ লিখুন, ব্যাংকের নাম যোগ করে ব্যালেন্স বসান।',
+    g2t:'২. ক্যাশ ও ব্যাংক সেট করুন', g2s:'আরও → সেটিংস থেকে দোকান, user, bank, master option সব সেট করুন; টাকা-পয়সা থেকে ক্যাশের পরিমাণ লিখুন।',
     g3t:'৩. স্টকে তুলুন ও বিক্রি করুন', g3s:'সাপ্লায়ার সিলেক্ট করে স্টকে তুলুন; বিক্রির সময় মেমো তৈরি হবে আর কাস্টমার সেভ হয়ে যাবে।',
     models:'মডেল প্যানেল', inStock:'বর্তমান স্টক', options:'ব্র্যান্ড, RAM, স্টোরেজ, কালার ও ভেরিয়েন্ট',
     addModel:'নতুন মডেল/ভেরিয়েন্ট', editModel:'মডেল এডিট করুন', brand:'ব্র্যান্ড', modelName:'মডেলের নাম', ram:'RAM', storage:'স্টোরেজ', color:'কালার', region:'ভেরিয়েন্ট',
@@ -223,7 +225,29 @@ const T = {
     adminOwner:'Main Admin (Owner)', adminNoPhoto:'Main admin user-এর ছবি লাগবে না',
     photoHint:'ছবি auto ছোট/compress হয়ে save হবে—cloud database-এ জায়গা কম লাগবে।',
     photoTooLarge:'ছবিটা অনেক বড়—আরেকটা ছোট ছবি দিন', photoBad:'এই file-টা ছবি হিসেবে পড়া যায়নি',
-    shopSaved:'দোকানের সেটিংস save হয়েছে', about:'About'
+    shopSaved:'দোকানের সেটিংস save হয়েছে', about:'About',
+    setupTitle:'প্রথম সেটআপ', setupShopStep:'ধাপ ১ — দোকানের তথ্য', setupAdminStep:'ধাপ ২ — Admin password সেট করুন',
+    setupHint:'প্রথমবার app খুললে দোকানের নাম/logo আর admin password সেট করতে হবে। এরপর প্রতিবার login page আসবে।',
+    setupExistingHint:'আগের data মুছবে না — শুধু দোকানের তথ্য আর admin password সেট করে নিন, তারপর login করুন।',
+    next:'পরের ধাপ', back:'পেছনে', finishSetup:'সেটআপ শেষ করুন', adminPassword:'Admin password',
+    confirmPassword:'Password আবার লিখুন', passwordMin:'Password কমপক্ষে ৪ অক্ষরের হতে হবে',
+    passwordMismatch:'দুইটা password মিলছে না', wrongPassword:'Password ভুল!',
+    login:'Login', loginTitle:'Login করুন', adminLogin:'Admin login', staffLogin:'User / Staff login',
+    selectUser:'User select করুন', userPassword:'User password / PIN', logout:'Logout',
+    welcomeAdmin:'স্বাগতম, Admin', setupDone:'সেটআপ হয়ে গেছে — এখন admin password দিয়ে login করুন',
+    settingsHub:'সেটিংস', settingsHint:'দোকান, user, master option, bank, খরচের খাত — সব manual জিনিস এখান থেকে add/edit করুন।',
+    users:'User / Staff', masterOptions:'Master options (Brand, RAM, Storage, Color, Variant)',
+    changeAdminPassword:'Admin password বদলান', currentPassword:'বর্তমান password', newPassword:'নতুন password',
+    passwordChanged:'Admin password বদলানো হয়েছে', editBank:'Bank edit করুন', editHead:'খাত edit করুন', editOption:'Option edit করুন',
+    dangerZone:'Danger zone — data clean', resetBusiness:'শুধু business data clean করুন',
+    resetBusinessHint:'Stock, sale, customer/supplier, টাকা-পয়সা, model সব মুছে যাবে। দোকানের নাম/logo, admin password আর user থেকে যাবে।',
+    factoryReset:'Full factory reset', factoryResetHint:'সবকিছু মুছে যাবে — দোকানের তথ্য, admin password, user সহ। App আবার প্রথম সেটআপ থেকে শুরু হবে।',
+    resetConfirmHint:'নিশ্চিত করতে admin password দিন, RESET লিখুন, তারপর বাটনটা ২ সেকেন্ড চেপে ধরে রাখুন।',
+    typeReset:'নিশ্চিত করতে RESET লিখুন', resetDone:'Business data clean হয়ে গেছে', factoryDone:'Factory reset হয়ে গেছে — নতুন সেটআপ করুন',
+    showPassword:'Password দেখুন', hidePassword:'Password লুকান', loading:'Loading…',
+    staffPasswordHint:'User-এর password/PIN admin-ই সেট করে দেবে। User শুধু stock add আর sell করতে পারবে।',
+    duplicateStaffId:'এই Staff ID আগেই আছে — অন্য ID দিন'
+
   },
   en:{
     sub:'Mobile/gadget shop accounts', home:'Home', stock:'Stock', sell:'Sell', people:'People', more:'More',
@@ -232,7 +256,7 @@ const T = {
     stockIn:'Stock in', newModel:'Add model', expense:'Expense', sale:'New sale',
     guide:'Getting started',
     g1t:'1. Enter models/variants', g1s:'In the Stock tab model panel, enter models like iPhone 16 Pro Max with storage, color and variant (USA/Global) picked from dropdowns, as separate entries.',
-    g2t:'2. Set cash & banks', g2s:'From More → Money, type your cash amount, add bank names and set their balances.',
+    g2t:'2. Set cash & banks', g2s:'From More → Settings set shop, users, banks and master options; set cash from Money.',
     g3t:'3. Stock in & sell', g3s:'Select a supplier to stock in; selling creates a memo and saves the customer.',
     models:'Model panel', inStock:'Current stock', options:'Brand, RAM, storage, color & variant',
     addModel:'New model/variant', editModel:'Edit model', brand:'Brand', modelName:'Model name', ram:'RAM', storage:'Storage', color:'Color', region:'Variant',
@@ -392,7 +416,29 @@ const T = {
     adminOwner:'Main Admin (Owner)', adminNoPhoto:'The main admin user needs no photo',
     photoHint:'The photo is auto-resized/compressed before saving, so it takes little cloud database space.',
     photoTooLarge:'That photo is too large — please pick a smaller one', photoBad:'Could not read that file as a photo',
-    shopSaved:'Shop settings saved', about:'About'
+    shopSaved:'Shop settings saved', about:'About',
+    setupTitle:'First-time setup', setupShopStep:'Step 1 — Shop details', setupAdminStep:'Step 2 — Set admin password',
+    setupHint:'On first open, set your shop name/logo and an admin password. After that, a login page appears every time.',
+    setupExistingHint:'Your existing data will not be deleted — just set the shop details and admin password, then log in.',
+    next:'Next', back:'Back', finishSetup:'Finish setup', adminPassword:'Admin password',
+    confirmPassword:'Type the password again', passwordMin:'Password must be at least 4 characters',
+    passwordMismatch:'The two passwords do not match', wrongPassword:'Wrong password!',
+    login:'Login', loginTitle:'Please log in', adminLogin:'Admin login', staffLogin:'User / Staff login',
+    selectUser:'Select user', userPassword:'User password / PIN', logout:'Logout',
+    welcomeAdmin:'Welcome, Admin', setupDone:'Setup complete — now log in with your admin password',
+    settingsHub:'Settings', settingsHint:'Shop, users, master options, banks and expense heads — add/edit every manual item from here.',
+    users:'Users / Staff', masterOptions:'Master options (Brand, RAM, Storage, Color, Variant)',
+    changeAdminPassword:'Change admin password', currentPassword:'Current password', newPassword:'New password',
+    passwordChanged:'Admin password changed', editBank:'Edit bank', editHead:'Edit expense head', editOption:'Edit option',
+    dangerZone:'Danger zone — clean data', resetBusiness:'Clean business data only',
+    resetBusinessHint:'Stock, sales, customers/suppliers, money and models are cleared. Shop name/logo, admin password and users stay.',
+    factoryReset:'Full factory reset', factoryResetHint:'Everything is cleared — shop details, admin password and users too. The app starts again from first-time setup.',
+    resetConfirmHint:'To confirm, enter the admin password, type RESET, then hold the button for 2 seconds.',
+    typeReset:'Type RESET to confirm', resetDone:'Business data cleaned', factoryDone:'Factory reset done — please set up again',
+    showPassword:'Show password', hidePassword:'Hide password', loading:'Loading…',
+    staffPasswordHint:'The admin sets each user password/PIN. Users can only add stock and sell.',
+    duplicateStaffId:'This Staff ID already exists — use another ID'
+
   }
 };
 
@@ -406,6 +452,7 @@ function defaultState(){
     lang:"en",
     theme:"light",
     role:"owner", currentStaff:null,
+    adminPassword:"",               // set in first-run setup; login required every session
     cash:0,
     banks:[],                       // {id,name,balance}
     brandOptions:["Apple","Samsung","Xiaomi","Vivo","Oppo","Realme","OnePlus","Google","Honor","Infinix"],
@@ -444,6 +491,7 @@ let cloudAvailable = null;       // null = unknown yet, true/false after first c
 let cloudSaveTimer = null;
 let cloudSavePending = false;
 let applyingRemote = false;
+let cloudCheckPending = /^https?:$/.test(location.protocol);
 
 function syncHeaders(){
   const h = { "Content-Type": "application/json" };
@@ -472,7 +520,7 @@ function hasMeaningfulData(s){
   return !!(s && (s.cash || (s.banks||[]).length || (s.models||[]).length ||
     (s.stock||[]).length || (s.people||[]).length || (s.memos||[]).length ||
     (s.transactions||[]).length || (s.expenses||[]).length || (s.staff||[]).length ||
-    (s.shop && (s.shop.name || s.shop.logo))));
+    (s.shop && (s.shop.name || s.shop.logo)) || s.adminPassword));
 }
 function scheduleCloudSave(){
   if(applyingRemote || cloudAvailable === false) return;
@@ -510,6 +558,9 @@ async function askApiKey(){
   }catch(e){ return false; }
 }
 async function initCloudSync(){
+  try{ await initCloudSyncInner(); }finally{ cloudCheckPending = false; render(); }
+}
+async function initCloudSyncInner(){
   if(location.protocol === "file:"){ setSyncStatus("local"); return; }
   try{
     let res = await fetch("/api/state", { headers: syncHeaders() });
@@ -693,6 +744,111 @@ const totalBalance = () => S.cash + bankTotal();
 const stockQtyTotal = () => stockAgg().reduce((a,x) => a + x.qty, 0);
 const stockValueTotal = () => stockAgg().reduce((a,x) => a + x.value, 0);
 const isStaff = () => S.role === "staff";
+
+/* ---------------- Login session (per browser session) ---------------- */
+const SESSION_KEY = "masterkhata_session";
+function getSession(){ try{ return JSON.parse(sessionStorage.getItem(SESSION_KEY) || "null"); }catch(e){ return null; } }
+function setSession(sess){
+  try{ if(sess) sessionStorage.setItem(SESSION_KEY, JSON.stringify(sess)); else sessionStorage.removeItem(SESSION_KEY); }catch(e){}
+  applySession();
+}
+function applySession(){
+  const sess = getSession();
+  if(sess && sess.role === "staff"){
+    const me = (S.staff || []).find(x => x.id === sess.staffId);
+    if(me){ S.role = "staff"; S.currentStaff = me.id; return sess; }
+    try{ sessionStorage.removeItem(SESSION_KEY); }catch(e){}
+  }
+  if(sess && sess.role === "admin"){ S.role = "owner"; S.currentStaff = null; return sess; }
+  S.role = "owner"; S.currentStaff = null; return null;
+}
+const isLoggedIn = () => !!applySession();
+function logout(){ setSession(null); closeSheet(); view = "home"; moreTab = "money"; saleItems = []; resetSaleDraft(); authError = ""; render(); }
+let setupStep = 1, setupDraft = null, loginMode = "admin", loginStaffId = "", authError = "";
+function passwordField(name, label, ph){
+  return field(label, '<div class="password-wrap"><input name="'+name+'" type="password" placeholder="'+esc(ph || "••••")+'" autocomplete="off">' +
+    '<button type="button" class="password-eye" data-action="toggle-password" aria-label="'+esc(t("showPassword"))+'">'+icon("eye")+"</button></div>");
+}
+function authShell(inner){
+  return '<div class="auth-screen"><div class="auth-top">' +
+    '<div class="logo auth-logo"><img src="'+shopLogo()+'" alt="'+esc(shopName())+' logo" /></div>' +
+    '<div class="titles"><div class="app-name">'+esc(shopName())+'</div>' +
+    '<div class="app-sub">'+esc(shopContact() || t("sub"))+"</div>"+syncStatusHtml()+"</div>" +
+    '<button class="icon-btn" data-action="toggle-lang" aria-label="'+esc(t("language"))+'">'+icon("globe")+'<span class="badge">'+(S.lang === "bn" ? "অ" : "A")+"</span></button>" +
+    '<button class="icon-btn" data-action="toggle-theme" aria-label="'+esc(t("theme"))+'">'+icon(S.theme === "dark" ? "sun" : "moon")+"</button></div>" +
+    inner + '<footer class="app-footer auth-footer">'+creditHtml()+"</footer></div>";
+}
+function renderSetup(){
+  const shop = setupDraft || shopInfo();
+  let inner = '<div class="auth-card"><h1>'+icon("gear")+esc(t("setupTitle"))+"</h1>" +
+    '<p class="muted auth-hint">'+esc(hasMeaningfulData(S) ? t("setupExistingHint") : t("setupHint"))+"</p>" +
+    '<div class="setup-steps"><span class="'+(setupStep === 1 ? "active" : "done")+'">1</span><i></i><span class="'+(setupStep === 2 ? "active" : "")+'">2</span></div>';
+  if(authError) inner += '<div class="auth-error">'+icon("alert")+esc(authError)+"</div>";
+  if(setupStep === 1){
+    inner += '<h2 class="auth-step-title">'+esc(t("setupShopStep"))+"</h2>" +
+      '<form data-form="setup-shop">' +
+      field(t("shopLogo"), photoFieldHtml("shop-logo", shop.logo, '<img src="'+LOGO+'" alt="MasterKhata logo" />')) +
+      field(t("shopName"), textIn("shopName", t("shopNamePh"), shop.name)) +
+      field(t("shopPhone"), textIn("shopPhone", "01XXXXXXXXX", shop.phone, "tel")) +
+      field(t("shopAddress"), textIn("shopAddress", t("address"), shop.address)) +
+      '<button type="submit" class="btn">'+esc(t("next"))+"</button></form>";
+  } else {
+    inner += '<h2 class="auth-step-title">'+esc(t("setupAdminStep"))+"</h2>" +
+      '<form data-form="setup-admin">' +
+      passwordField("adminPassword", t("adminPassword")) +
+      passwordField("confirmPassword", t("confirmPassword")) +
+      '<div class="sheet-actions"><button type="button" class="btn secondary" data-action="setup-back">'+esc(t("back"))+
+      '</button><button type="submit" class="btn">'+icon("check")+esc(t("finishSetup"))+"</button></div></form>";
+  }
+  return authShell(inner + "</div>");
+}
+function renderLogin(){
+  let inner = '<div class="auth-card"><h1>'+icon("lock")+esc(t("loginTitle"))+"</h1>";
+  if(authError) inner += '<div class="auth-error">'+icon("alert")+esc(authError)+"</div>";
+  inner += '<div class="seg auth-seg">' +
+    '<button type="button" data-action="login-mode" data-v="admin" class="seg-item'+(loginMode === "admin" ? " active" : "")+'">'+icon("lock")+"<span>"+esc(t("adminLogin"))+"</span></button>" +
+    '<button type="button" data-action="login-mode" data-v="staff" class="seg-item'+(loginMode === "staff" ? " active" : "")+'">'+icon("id")+"<span>"+esc(t("staffLogin"))+"</span></button></div>";
+  if(loginMode === "admin"){
+    inner += '<form data-form="admin-login">' + passwordField("password", t("adminPassword")) +
+      '<button type="submit" class="btn">'+icon("lock")+esc(t("login"))+"</button></form>";
+  } else if(!S.staff.length){
+    inner += '<div class="empty">'+icon("id")+"<br>"+esc(t("noStaff"))+"</div>";
+  } else {
+    if(!S.staff.some(x => x.id === loginStaffId)) loginStaffId = S.staff[0].id;
+    inner += '<form data-form="staff-login-page">' +
+      field(t("selectUser"), '<div class="login-users">' + S.staff.map(x =>
+        '<button type="button" class="login-user'+(x.id === loginStaffId ? " active" : "")+'" data-action="login-user" data-id="'+x.id+'">'+
+        staffAvatarHtml(x)+'<span><b>'+esc(x.name)+'</b><small>'+esc(t("staffId"))+": "+esc(x.staffId)+"</small></span>"+
+        (x.id === loginStaffId ? icon("check") : "")+"</button>").join("") + "</div>") +
+      passwordField("pin", t("userPassword")) +
+      '<button type="submit" class="btn">'+icon("lock")+esc(t("login"))+"</button></form>";
+  }
+  return authShell(inner + "</div>");
+}
+function renderLoading(){
+  return authShell('<div class="auth-card auth-loading"><img src="'+LOGO+'" alt="MasterKhata" /><p class="muted">'+esc(t("loading"))+"</p></div>");
+}
+/* Clean-data resets (Settings danger zone, admin password + RESET + hold). */
+function resetBusinessData(){
+  const keep = { lang:S.lang, theme:S.theme, shop:S.shop, adminPassword:S.adminPassword, staff:S.staff,
+    brandOptions:S.brandOptions, ramOptions:S.ramOptions, storageOptions:S.storageOptions,
+    colorOptions:S.colorOptions, variantOptions:S.variantOptions,
+    banks:(S.banks || []).map(b => ({ id:b.id, name:b.name, balance:0 })),
+    expenseHeads:S.expenseHeads };
+  S = Object.assign(defaultState(), keep);
+  applySession(); saleItems = []; resetSaleDraft(); searchQ = ""; saleSearchQ = "";
+  save(); flushCloudSave();
+}
+function factoryResetData(){
+  S = defaultState(); setSession(null);
+  setupStep = 1; setupDraft = null; loginMode = "admin"; loginStaffId = ""; authError = "";
+  saleItems = []; resetSaleDraft(); searchQ = ""; saleSearchQ = ""; view = "home"; moreTab = "money";
+  save(); flushCloudSave();
+}
+function flushCloudSave(){
+  if(location.protocol === "file:" || cloudAvailable === false) return;
+  cloudSavePending = true; clearTimeout(cloudSaveTimer); pushCloudState();
+}
 function sourceLabel(source){
   if(!source) return "—";
   if(source === "cash") return t("cash");
@@ -828,6 +984,20 @@ function holdBtn(action, id, opts){
 }
 function performHoldDelete(el){
   const a = el.dataset.hold, id = el.dataset.id;
+  if(a === "reset-business" || a === "reset-factory"){
+    if(isStaff()) return;
+    const form = el.closest('form[data-form="reset-data"]');
+    const pw = form ? (form.querySelector('[name="adminPassword"]') || {}).value || "" : "";
+    const typed = form ? ((form.querySelector('[name="confirmText"]') || {}).value || "").trim() : "";
+    if(pw.trim() !== S.adminPassword){ toast(t("wrongPassword")); return; }
+    if(typed !== "RESET"){ toast(t("typeReset")); return; }
+    closeSheet();
+    if(a === "reset-factory"){ factoryResetData(); render(); toast(t("factoryDone")); }
+    else { resetBusinessData(); view = "more"; moreTab = "settings"; render(); toast(t("resetDone")); }
+    return;
+  }
+  if(isStaff() && a !== "del-stock") return;   // staff: stock add + sell only, no deletes/settings
+  if(a === "del-stock" && isStaff()) return;
   if(a === "del-model"){
     const m = modelById(id); if(!m) return;
     const batches = S.stock.filter(b => b.modelId === id);
@@ -917,6 +1087,13 @@ const numIn = (name, ph, val) =>
 function render(){
   document.documentElement.lang = S.lang;
   document.documentElement.dataset.theme = S.theme;
+  applySession();
+  /* First-run setup / login gate: no app screen before setup + login.
+     While Neon state is loading, show a splash so old/new data and
+     setup-vs-login never flash the wrong screen. */
+  if(cloudCheckPending){ document.getElementById("app").innerHTML = renderLoading(); return; }
+  if(!S.adminPassword){ document.getElementById("app").innerHTML = renderSetup(); return; }
+  if(!getSession()){ document.getElementById("app").innerHTML = renderLogin(); return; }
   const tabs = isStaff()
     ? [["home","home"],["stock","box"],["sell","cart"]]
     : [["home","home"],["stock","box"],["sell","cart"],["people","users"],["more","grid"]];
@@ -933,6 +1110,7 @@ function render(){
         (customShop ? esc(shopName()) : 'Master<span>Khata</span>')+
         '</div><div class="app-sub">'+esc(shopContact() || t("sub"))+"</div>"+syncStatusHtml()+"</div>" +
       (isStaff() ? '<span class="staff-chip">'+esc(t("staff"))+"</span>" : "") +
+      '<button class="icon-btn" data-action="logout" aria-label="'+esc(t("logout"))+'" title="'+esc(t("logout"))+'">'+icon("logout")+"</button>" +
       '<button class="icon-btn" id="lang-btn" aria-label="'+esc(t("language"))+'">'+icon("globe")+
         '<span class="badge">'+(S.lang === "bn" ? "অ" : "A")+"</span></button>" +
       '<button class="icon-btn" id="theme-btn" aria-label="'+esc(t("theme"))+'">'+
@@ -1081,20 +1259,8 @@ function viewStock(){
     h += '<button class="fab" data-action="open-model" aria-label="'+esc(t("addModel"))+'">'+icon("plus")+"</button>";
   }
   else if(stockTab === "options"){
-    const block = (title, list, kind, ic) =>
-      '<h3 class="section-title">'+icon(ic)+esc(title)+'</h3><div class="card" style="padding:16px">'+
-      '<div class="chips">'+list.map(o =>
-        '<span class="chip">'+esc(o)+holdBtn("del-opt", o, { kind, icon:"x", cls:"chip-x" })+"</span>"
-      ).join("")+"</div>"+
-      '<form data-form="add-opt" data-kind="'+kind+'" class="inline-form">'+
-      '<input name="value" placeholder="'+esc(t("optPh"))+'" autocomplete="off" class="inline-input">'+
-      '<button type="submit" class="btn small">'+icon("plus")+esc(t("addOpt"))+"</button></form></div>";
-    h += '<p class="muted" style="margin-bottom:6px">'+esc(t("optHint"))+" "+esc(t("holdDelete"))+"</p>"+
-         block(t("brandOpts"), S.brandOptions, "brand", "tag")+
-         block(t("ramOpts"), S.ramOptions, "ram", "layers")+
-         block(t("storageOpts"), S.storageOptions, "storage", "layers")+
-         block(t("colorOpts"), S.colorOptions, "color", "palette")+
-         block(t("variantOpts"), S.variantOptions, "variant", "globe");
+    h += '<p class="muted" style="margin-bottom:6px">'+esc(t("optHint"))+" "+esc(t("holdDelete"))+"</p>" +
+      masterOptionsHtml();
   }
   else if(stockTab === "deleted"){
     h += '<p class="muted" style="margin-bottom:12px;line-height:1.6">'+esc(t("deletedStockHint"))+"</p>";
@@ -2219,14 +2385,142 @@ function stockDetailSheet(b){
         icon("check")+esc(t("close"))+"</button>"+
     "</div>");
 }
-/* ---------------- More: money / expenses / report / staff ---------------- */
+
+/* ---------------- Settings hub helpers (admin only) ----------------
+   One place for every manual/master item: shop profile, users,
+   master options, banks, expense heads, admin password, danger zone. */
+function masterOptionsHtml(){
+  const block = (title, list, kind, ic) =>
+    '<h3 class="section-title">'+icon(ic)+esc(title)+'</h3><div class="card" style="padding:16px">' +
+    '<div class="chips">'+list.map(o =>
+      '<span class="chip">'+esc(o)+
+      '<button type="button" class="chip-edit" data-action="edit-opt" data-kind="'+kind+'" data-id="'+esc(o)+
+        '" aria-label="'+esc(t("editOption"))+'">'+icon("edit")+"</button>"+
+      holdBtn("del-opt", o, { kind, icon:"x", cls:"chip-x" })+"</span>").join("")+"</div>" +
+    '<form data-form="add-opt" data-kind="'+kind+'" class="inline-form">' +
+    '<input name="value" placeholder="'+esc(t("optPh"))+'" autocomplete="off" class="inline-input">' +
+    '<button type="submit" class="btn small">'+icon("plus")+esc(t("addOpt"))+"</button></form></div>";
+  return block(t("brandOpts"), S.brandOptions, "brand", "tag") +
+    block(t("ramOpts"), S.ramOptions, "ram", "layers") +
+    block(t("storageOpts"), S.storageOptions, "storage", "layers") +
+    block(t("colorOpts"), S.colorOptions, "color", "palette") +
+    block(t("variantOpts"), S.variantOptions, "variant", "globe");
+}
+function usersHtml(){
+  let h = '<p class="muted" style="margin-bottom:12px;line-height:1.6">'+esc(t("staffHint"))+" "+esc(t("staffPasswordHint"))+"</p>";
+  h += '<div class="card"><div class="row-item"><div class="avatar admin-avatar">'+icon("lock")+
+    '</div><div class="grow"><div class="t">'+esc(t("adminOwner"))+
+    '</div><div class="s">'+esc(t("adminNoPhoto"))+'</div></div><span class="pill teal">Admin</span></div></div>';
+  h += S.staff.length
+    ? '<div class="card" style="margin-top:12px">'+S.staff.map(x =>
+        '<div class="row-item">'+staffAvatarHtml(x)+'<div class="grow"><div class="t">'+esc(x.name)+
+        '</div><div class="s">'+esc(t("staffId"))+": "+esc(x.staffId)+'</div></div>'+
+        '<button type="button" class="icon-btn small" data-action="edit-staff" data-id="'+x.id+
+          '" aria-label="'+esc(t("editStaff"))+'">'+icon("edit")+"</button>"+
+        holdBtn("del-staff", x.id)+"</div>").join("")+"</div>"
+    : '<div class="empty">'+icon("id")+"<br>"+esc(t("noStaff"))+"</div>";
+  h += '<button class="btn secondary" style="margin-top:14px" data-action="open-staff">'+icon("plus")+esc(t("addStaff"))+"</button>";
+  return h;
+}
+function shopSettingsHtml(){
+  const shop = shopInfo();
+  return '<p class="muted" style="margin-bottom:12px;line-height:1.6">'+esc(t("shopSettingsHint"))+"</p>" +
+    '<form data-form="shop-settings" class="card shop-settings-form" style="padding:16px">' +
+    field(t("shopLogo"), photoFieldHtml("shop-logo", shop.logo, '<img src="'+LOGO+'" alt="MasterKhata logo" />')) +
+    field(t("shopName"), textIn("shopName", t("shopNamePh"), shop.name)) +
+    field(t("shopPhone"), textIn("shopPhone", "01XXXXXXXXX", shop.phone, "tel")) +
+    field(t("shopAddress"), textIn("shopAddress", t("address"), shop.address)) +
+    '<button type="submit" class="btn">'+icon("check")+esc(t("save"))+"</button></form>" +
+    '<h3 class="section-title">'+icon("id")+esc(t("about"))+'</h3><div class="card about-card">' +
+    '<div class="about-brand"><img src="'+LOGO+'" alt="MasterKhata logo" />' +
+    '<div><div class="t">MasterKhata</div><div class="s">'+esc(t("sub"))+"</div></div></div>" +
+    creditHtml("about-credit") + "</div>";
+}
+function banksSettingsHtml(){
+  let h = S.banks.length
+    ? '<div class="card">'+S.banks.map(b =>
+        '<div class="row-item"><div class="avatar">'+icon("bank")+'</div><div class="grow"><div class="t">'+esc(b.name)+
+        '</div><div class="s">'+esc(t("balance"))+'</div></div><div class="end"><div class="amt">'+money(b.balance)+"</div>"+
+        '<button type="button" class="icon-btn small" data-action="edit-bank" data-id="'+b.id+
+          '" aria-label="'+esc(t("editBank"))+'">'+icon("edit")+"</button></div></div>").join("")+"</div>"
+    : '<div class="empty">'+icon("bank")+"<br>"+esc(t("noBanks"))+"</div>";
+  h += '<button class="btn secondary" style="margin-top:14px" data-action="open-bank">'+icon("plus")+esc(t("addBank"))+"</button>";
+  return h;
+}
+function expenseHeadsHtml(){
+  return '<div class="card" style="padding:16px">' +
+    (S.expenseHeads.length
+      ? '<div class="chips">'+S.expenseHeads.map(x =>
+          '<span class="chip">'+esc(x.name)+
+          '<button type="button" class="chip-edit" data-action="edit-head" data-id="'+x.id+
+            '" aria-label="'+esc(t("editHead"))+'">'+icon("edit")+"</button>"+
+          holdBtn("del-head", x.id, { icon:"x", cls:"chip-x" })+"</span>").join("")+"</div>"
+      : '<p class="muted">'+esc(t("headName"))+"</p>") +
+    '<form data-form="add-head" class="inline-form">' +
+    '<input name="name" placeholder="'+esc(t("headName"))+'" autocomplete="off" class="inline-input">' +
+    '<button type="submit" class="btn small">'+icon("plus")+esc(t("addHead"))+"</button></form></div>";
+}
+function settingsHtml(){
+  let h = '<p class="muted" style="margin-bottom:4px;line-height:1.6">'+esc(t("settingsHint"))+"</p>";
+  h += '<h3 class="section-title">'+icon("store")+esc(t("shopSettings"))+"</h3>" + shopSettingsHtml();
+  h += '<h3 class="section-title">'+icon("users")+esc(t("users"))+"</h3>" + usersHtml();
+  h += '<h3 class="section-title">'+icon("palette")+esc(t("masterOptions"))+"</h3>" +
+    '<p class="muted" style="margin-bottom:6px">'+esc(t("optHint"))+" "+esc(t("holdDelete"))+"</p>" + masterOptionsHtml();
+  h += '<h3 class="section-title">'+icon("bank")+esc(t("banks"))+"</h3>" + banksSettingsHtml();
+  h += '<h3 class="section-title">'+icon("tag")+esc(t("expenseHeads"))+"</h3>" + expenseHeadsHtml();
+  h += '<h3 class="section-title">'+icon("lock")+esc(t("changeAdminPassword"))+"</h3>" +
+    '<form data-form="change-admin-password" class="card" style="padding:16px">' +
+    passwordField("currentPassword", t("currentPassword")) +
+    passwordField("newPassword", t("newPassword")) +
+    passwordField("confirmPassword", t("confirmPassword")) +
+    '<button type="submit" class="btn">'+icon("check")+esc(t("save"))+"</button></form>";
+  h += '<h3 class="section-title">'+icon("globe")+esc(t("language"))+" / "+esc(t("theme"))+"</h3>" +
+    '<div class="card settings-shortcuts">' +
+    '<button type="button" class="btn secondary" data-action="toggle-lang">'+icon("globe")+esc(t("language"))+": "+(S.lang === "bn" ? "বাংলা" : "English")+"</button>" +
+    '<button type="button" class="btn secondary" data-action="toggle-theme">'+icon(S.theme === "dark" ? "sun" : "moon")+esc(t("theme"))+": "+(S.theme === "dark" ? "Night" : "Day")+"</button></div>";
+  h += '<h3 class="section-title danger-title">'+icon("alert")+esc(t("dangerZone"))+"</h3>" +
+    '<div class="card danger-zone">' +
+    '<div class="danger-row"><div class="grow"><div class="t">'+esc(t("resetBusiness"))+'</div><div class="s">'+esc(t("resetBusinessHint"))+"</div></div>" +
+    '<button type="button" class="btn small danger" data-action="open-reset" data-kind="business">'+icon("trash")+esc(t("resetBusiness"))+"</button></div>" +
+    '<div class="danger-row"><div class="grow"><div class="t">'+esc(t("factoryReset"))+'</div><div class="s">'+esc(t("factoryResetHint"))+"</div></div>" +
+    '<button type="button" class="btn small danger" data-action="open-reset" data-kind="factory">'+icon("alert")+esc(t("factoryReset"))+"</button></div></div>";
+  h += '<button class="btn secondary" style="margin-top:16px" data-action="logout">'+icon("logout")+esc(t("logout"))+"</button>";
+  return h;
+}
+function openResetSheet(kind){
+  if(isStaff()) return;
+  const factory = kind === "factory";
+  openSheet(sheetHead("alert", factory ? t("factoryReset") : t("resetBusiness"),
+      (factory ? t("factoryResetHint") : t("resetBusinessHint")) + " " + t("resetConfirmHint")) +
+    '<form data-form="reset-data" data-kind="'+kind+'">' +
+    passwordField("adminPassword", t("adminPassword")) +
+    field(t("typeReset"), textIn("confirmText", "RESET")) +
+    '<div class="sheet-actions"><button type="button" class="btn secondary" data-action="close-sheet">'+esc(t("cancel"))+"</button>" +
+    holdBtn(factory ? "reset-factory" : "reset-business", kind,
+      { text:factory ? t("factoryReset") : t("resetBusiness"), cls:"wide danger-hold", icon:"trash" }) +
+    "</div></form>");
+}
+function openHeadSheet(head){
+  if(isStaff() || !head) return;
+  openSheet(sheetHead("tag", t("editHead")) +
+    '<form data-form="edit-head" data-id="'+head.id+'">' +
+    field(t("headName"), textIn("name", t("headName"), head.name)) + formActions() + "</form>");
+}
+function openOptionSheet(kind, value){
+  if(isStaff()) return;
+  openSheet(sheetHead("palette", t("editOption")) +
+    '<form data-form="edit-opt" data-kind="'+kind+'" data-id="'+esc(value)+'">' +
+    field(t("name"), textIn("value", t("optPh"), value)) + formActions() + "</form>");
+}
+
+/* ---------------- More: money / expenses / report / staff / settings ---------------- */
 function viewMore(){
   if(isStaff()) return "";   // balances/reports/users/shop settings: owner only
   const binCount = (S.recycleBin || []).length;
   let h = segBtns(moreTab, [
     ["money","wallet",t("money")], ["expenses","receipt",t("expense")],
-    ["report","chart",t("report")], ["staff","id",t("staff")],
-    ["shop","store",t("shopSettings")],
+    ["report","chart",t("report")], ["settings","gear",t("settingsHub")],
+    ["staff","id",t("staff")], ["shop","store",t("shopSettings")],
     ["bin","trash",t("recycleBin") + (binCount ? " ("+binCount+")" : "")]
   ], "more-tab");
 
@@ -2322,44 +2616,11 @@ function viewMore(){
     if(!S.transactions.length) h += '<div class="empty" style="margin-top:14px">'+icon("chart")+"<br>"+esc(t("guide"))+"</div>";
   }
 
-  else if(moreTab === "shop"){
-    /* Owner only (staff never reach More). White-label identity for
-       this shop's own hosting: name/logo mainly, Powered by below. */
-    const shop = shopInfo();
-    h += '<p class="muted" style="margin-bottom:12px;line-height:1.6">'+esc(t("shopSettingsHint"))+"</p>";
-    h += '<form data-form="shop-settings" class="card shop-settings-form" style="padding:16px">' +
-      field(t("shopLogo"), photoFieldHtml("shop-logo", shop.logo,
-        '<img src="'+LOGO+'" alt="MasterKhata logo" />')) +
-      field(t("shopName"), textIn("shopName", t("shopNamePh"), shop.name)) +
-      field(t("shopPhone"), textIn("shopPhone", "01XXXXXXXXX", shop.phone, "tel")) +
-      field(t("shopAddress"), textIn("shopAddress", t("address"), shop.address)) +
-      '<button type="submit" class="btn">'+icon("check")+esc(t("save"))+"</button></form>";
-    h += '<h3 class="section-title">'+icon("id")+esc(t("about"))+'</h3><div class="card about-card">' +
-      '<div class="about-brand"><img src="'+LOGO+'" alt="MasterKhata logo" />' +
-      '<div><div class="t">MasterKhata</div><div class="s">'+esc(t("sub"))+"</div></div></div>" +
-      creditHtml("about-credit") + "</div>";
-  }
+  else if(moreTab === "settings"){ h += settingsHtml(); }
 
-  else if(moreTab === "staff"){
-    h += '<p class="muted" style="margin-bottom:12px;line-height:1.6">'+esc(t("staffHint"))+"</p>";
-    /* Main admin/owner user: no photo needed (and no photo field). */
-    h += '<div class="card"><div class="row-item"><div class="avatar admin-avatar">'+icon("lock")+
-      '</div><div class="grow"><div class="t">'+esc(t("adminOwner"))+
-      '</div><div class="s">'+esc(t("adminNoPhoto"))+'</div></div>'+
-      '<span class="pill teal">Admin</span></div></div>';
-    h += S.staff.length
-      ? '<div class="card" style="margin-top:12px">'+S.staff.map(x =>
-          '<div class="row-item">'+staffAvatarHtml(x)+'<div class="grow"><div class="t">'+esc(x.name)+
-          '</div><div class="s">'+esc(t("staffId"))+": "+esc(x.staffId)+'</div></div>'+
-          '<button type="button" class="icon-btn small" data-action="edit-staff" data-id="'+x.id+
-            '" aria-label="'+esc(t("editStaff"))+'">'+icon("edit")+"</button>"+
-          holdBtn("del-staff", x.id)+"</div>"
-        ).join("")+"</div>"
-      : '<div class="empty">'+icon("id")+"<br>"+esc(t("noStaff"))+"</div>";
-    h += '<button class="btn secondary" style="margin-top:14px" data-action="open-staff">'+icon("plus")+esc(t("addStaff"))+"</button>";
-    if(S.staff.length)
-      h += '<button class="btn" style="margin-top:12px" data-action="open-staff-login">'+icon("lock")+esc(t("staffMode"))+"</button>";
-  }
+  else if(moreTab === "shop"){ h += shopSettingsHtml(); }
+
+  else if(moreTab === "staff"){ h += usersHtml(); }
 
   else if(moreTab === "bin"){
     const kindIcon = { model:"phone", person:"users", staff:"id", head:"tag", option:"layers" };
@@ -2376,6 +2637,8 @@ function viewMore(){
           "</div></div>").join("")+"</div>"
       : '<div class="empty">'+icon("trash")+"<br>"+esc(t("binEmpty"))+"</div>";
   }
+  if(moreTab !== "settings")
+    h += '<button class="btn secondary" style="margin-top:16px" data-action="logout">'+icon("logout")+esc(t("logout"))+"</button>";
   return h;
 }
 
@@ -4127,11 +4390,13 @@ function openPersonSheet(person){
     formActions()+
   "</form>");
 }
-function openBankSheet(){
-  openSheet(sheetHead("bank", t("addBank"))+
-  '<form data-form="bank">'+
-    field(t("bankName"), textIn("name", "BRAC Bank / Dutch-Bangla…"))+
-    field(t("balance"), numIn("balance", "0", 0))+
+function openBankSheet(bank){
+  if(isStaff()) return;
+  const b = bank || {};
+  openSheet(sheetHead("bank", bank ? t("editBank") : t("addBank"))+
+  '<form data-form="bank"'+(bank ? ' data-id="'+bank.id+'"' : "")+">"+
+    field(t("bankName"), textIn("name", "BRAC Bank / Dutch-Bangla…", b.name))+
+    field(t("balance"), numIn("balance", "0", b.balance || 0))+
     formActions()+
   "</form>");
 }
@@ -4156,14 +4421,14 @@ function openExpenseSheet(){
 function openStaffSheet(person){
   if(isStaff()) return;   // user management is owner-only; staff only add stock + sell
   const x = person || {};
-  openSheet(sheetHead("id", person ? t("editStaff") : t("addStaff"), t("staffHint")) +
+  openSheet(sheetHead("id", person ? t("editStaff") : t("addStaff"), t("staffPasswordHint")) +
   '<form data-form="staff"'+(person ? ' data-id="'+person.id+'"' : "")+">" +
     field(t("staffPhoto")+" — "+t("photoOptional"),
       photoFieldHtml("staff-photo", x.photo,
         '<span class="photo-initials">'+esc(initialsOf(x.name || t("staff")))+"</span>")) +
     field(t("name"), textIn("name", t("name"), x.name)) +
     '<div class="field-row">'+field(t("staffId"), textIn("staffId", "STF-01", x.staffId)) +
-      field(t("pin"), textIn("pin", person ? "••••" : "1234", "", "password"))+"</div>" +
+      field(t("userPassword"), textIn("pin", person ? "••••" : "1234", "", "password"))+"</div>" +
     formActions() +
   "</form>");
 }
@@ -4241,7 +4506,61 @@ function handleForm(form){
   const get = k => (fd.get(k) || "").toString().trim();
   const kind = form.dataset.form;
 
-  if(kind === "memo-verify"){
+  if(kind === "setup-shop"){
+    if(!get("shopName")){ authError = t("required"); render(); return; }
+    const photo = get("photoData");
+    setupDraft = { name:get("shopName"), phone:get("shopPhone"), address:get("shopAddress"),
+      logo: validPhotoDataUri(photo) ? photo : "" };
+    authError = ""; setupStep = 2; render();
+  }
+  else if(kind === "setup-admin"){
+    const pw = get("adminPassword");
+    if(pw.length < 4){ authError = t("passwordMin"); render(); return; }
+    if(pw !== get("confirmPassword")){ authError = t("passwordMismatch"); render(); return; }
+    if(setupDraft) S.shop = setupDraft;
+    S.adminPassword = pw; setupDraft = null; setupStep = 1; authError = "";
+    setSession(null); save(); flushCloudSave(); render(); toast(t("setupDone"));
+  }
+  else if(kind === "admin-login"){
+    if(get("password") !== S.adminPassword){ authError = t("wrongPassword"); render(); return; }
+    authError = ""; setSession({ role:"admin" }); view = "home"; render(); toast(t("welcomeAdmin"));
+  }
+  else if(kind === "staff-login-page"){
+    const person = S.staff.find(x => x.id === loginStaffId && String(x.pin) === get("pin"));
+    if(!person){ authError = t("wrongPin"); render(); return; }
+    authError = ""; setSession({ role:"staff", staffId:person.id });
+    view = "home"; render(); toast(t("welcomeStaff") + ", " + person.name);
+  }
+  else if(kind === "change-admin-password"){
+    if(isStaff()) return;
+    if(get("currentPassword") !== S.adminPassword) return toast(t("wrongPassword"));
+    if(get("newPassword").length < 4) return toast(t("passwordMin"));
+    if(get("newPassword") !== get("confirmPassword")) return toast(t("passwordMismatch"));
+    S.adminPassword = get("newPassword"); save(); render(); toast(t("passwordChanged"));
+  }
+  else if(kind === "edit-head"){
+    if(isStaff()) return;
+    const head = S.expenseHeads.find(x => x.id === form.dataset.id);
+    if(!head || !get("name")) return toast(t("required"));
+    if(S.expenseHeads.some(x => x.id !== head.id && x.name.toLowerCase() === get("name").toLowerCase()))
+      return toast(t("headExists"));
+    head.name = get("name"); save(); closeSheet(); render(); toast(t("saved"));
+  }
+  else if(kind === "edit-opt"){
+    if(isStaff()) return;
+    const listName = optionListName(form.dataset.kind);
+    const oldValue = form.dataset.id, newValue = get("value");
+    if(!newValue || !S[listName].includes(oldValue)) return toast(t("required"));
+    if(newValue !== oldValue && S[listName].includes(newValue)) return toast(t("required"));
+    S[listName] = S[listName].map(o => o === oldValue ? newValue : o);
+    const modelKey = { brand:"brand", ram:"ram", storage:"storage", color:"color", variant:"region" }[form.dataset.kind];
+    if(modelKey) S.models.forEach(m => { if(m[modelKey] === oldValue) m[modelKey] = newValue; });
+    save(); closeSheet(); render(); toast(t("saved"));
+  }
+  else if(kind === "reset-data"){
+    toast(t("holdDelete"));   // reset only fires on the 2s hold, never on Enter/tap
+  }
+  else if(kind === "memo-verify"){
     verifyMemoCode(get("memoCode"));   // manual Unique ID fallback
   }
   else if(kind === "sale-search"){
@@ -4275,6 +4594,7 @@ function handleForm(form){
     }
   }
   else if(kind === "add-opt"){
+    if(isStaff()) return;
     const v = get("value"); if(!v) return;
     const list = S[optionListName(form.dataset.kind)];
     if(!list.includes(v)) list.push(v);
@@ -4446,8 +4766,11 @@ function handleForm(form){
     save(); closeSheet(); view = "people"; render(); bindPeopleSearch(); toast(t("saved"));
   }
   else if(kind === "bank"){
+    if(isStaff()) return;
     if(!get("name")) return toast(t("required"));
-    S.banks.unshift({ id:uid(), name:get("name"), balance:num(get("balance")) });
+    const existingBank = form.dataset.id ? bankById(form.dataset.id) : null;
+    if(existingBank){ existingBank.name = get("name"); existingBank.balance = num(get("balance")); }
+    else S.banks.unshift({ id:uid(), name:get("name"), balance:num(get("balance")) });
     save(); closeSheet(); render(); toast(t("saved"));
   }
   else if(kind === "bank-balance"){
@@ -4465,7 +4788,7 @@ function handleForm(form){
     if(S.expenseHeads.some(x => x.name.toLowerCase() === name.toLowerCase()))
       return toast(t("headExists"));
     S.expenseHeads.unshift({ id:uid(), name });
-    save(); moreTab = "expenses"; view = "more"; render(); toast(t("headAdded"));
+    save(); if(moreTab !== "settings") moreTab = "expenses"; view = "more"; render(); toast(t("headAdded"));
   }
   else if(kind === "expense"){
     const amount = num(get("amount"));
@@ -4494,6 +4817,8 @@ function handleForm(form){
     if(isStaff()) return;   // staff cannot add/edit users
     const existing = form.dataset.id ? S.staff.find(x => x.id === form.dataset.id) : null;
     if(!get("name") || !get("staffId") || (!existing && !get("pin"))) return toast(t("required"));
+    if(S.staff.some(x => x.staffId === get("staffId") && (!existing || x.id !== existing.id)))
+      return toast(t("duplicateStaffId"));
     const photo = get("photoData");
     const fields = { name:get("name"), staffId:get("staffId"),
       photo: validPhotoDataUri(photo) ? photo : "" };
@@ -4505,8 +4830,8 @@ function handleForm(form){
   else if(kind === "staff-login"){
     const person = S.staff.find(x => x.staffId === get("staffId") && x.pin === get("pin"));
     if(!person) return toast(t("wrongPin"));
-    S.role = "staff"; S.currentStaff = person.id;
-    save(); closeSheet(); view = "home"; render(); toast(t("welcomeStaff") + ", " + person.name);
+    setSession({ role:"staff", staffId:person.id });
+    closeSheet(); view = "home"; render(); toast(t("welcomeStaff") + ", " + person.name);
   }
 }
 
@@ -4870,12 +5195,29 @@ document.addEventListener("click", e => {
   else if(a === "close-scanner") stopScanner();
   else if(a === "stock-camera") openStockCamera();
   else if(a === "live-camera") openImeiScanner(scanPurpose);
+  else if(a === "toggle-lang"){ S.lang = S.lang === "bn" ? "en" : "bn"; save(); render(); }
+  else if(a === "toggle-theme"){ S.theme = S.theme === "dark" ? "light" : "dark"; save(); render(); }
+  else if(a === "toggle-password"){
+    const wrap = el.closest(".password-wrap");
+    const input = wrap && wrap.querySelector("input");
+    if(input){ input.type = input.type === "password" ? "text" : "password";
+      el.innerHTML = icon(input.type === "password" ? "eye" : "eyeOff");
+      el.setAttribute("aria-label", t(input.type === "password" ? "showPassword" : "hidePassword")); }
+  }
+  else if(a === "setup-back"){ setupStep = 1; authError = ""; render(); }
+  else if(a === "login-mode"){ loginMode = el.dataset.v; authError = ""; render(); }
+  else if(a === "login-user"){ loginStaffId = id; authError = ""; render(); }
+  else if(a === "logout") logout();
+  else if(a === "edit-bank"){ const b = bankById(id); if(b && !isStaff()) openBankSheet(b); }
+  else if(a === "edit-head"){ const hd = S.expenseHeads.find(x => x.id === id); if(hd) openHeadSheet(hd); }
+  else if(a === "edit-opt") openOptionSheet(el.dataset.kind, id);
+  else if(a === "open-reset") openResetSheet(el.dataset.kind);
   else if(a === "open-bank") openBankSheet();
   else if(a === "open-bank-balance"){ const b = bankById(id); if(b) openBankBalanceSheet(b); }
   else if(a === "open-expense") openExpenseSheet();
   else if(a === "open-staff"){ if(!isStaff()) openStaffSheet(); }
   else if(a === "edit-staff"){ const x = S.staff.find(y => y.id === id); if(x && !isStaff()) openStaffSheet(x); }
-  else if(a === "open-shop-settings"){ if(!isStaff()){ view = "more"; moreTab = "shop"; render(); } }
+  else if(a === "open-shop-settings"){ if(!isStaff()){ view = "more"; moreTab = "settings"; render(); } }
   else if(a === "remove-photo"){
     const wrap = el.closest(".photo-field");
     if(wrap){
@@ -4892,7 +5234,7 @@ document.addEventListener("click", e => {
   else if(a === "person-report"){ const p = personById(id); if(p && !isStaff()) personReportSheet(p); }
   else if(a === "person-due"){ const p = personById(id); if(p) personDueSheet(p, el.dataset.kind); }
   else if(a === "restore-bin") restoreBinItem(id);
-  else if(a === "exit-staff"){ S.role = "owner"; S.currentStaff = null; save(); view = "home"; render(); }
+  else if(a === "exit-staff") logout();
 });
 document.addEventListener("input", e => {
   if(e.target.id === "sale-search-input"){
@@ -5045,6 +5387,14 @@ function bindPeopleSearch(){
 
 /* ---------------- Init ---------------- */
 function normalizeState(){
+  /* Admin password migration: reuse an owner PIN/password if an older
+     state stored one; otherwise first-run setup asks for it (existing
+     shop/business data is kept, never wiped by the update). */
+  if(!S.adminPassword)
+    S.adminPassword = String(S.ownerPin || S.ownerPassword || S.adminPin || "");
+  ["banks","models","stock","people","expenseHeads","expenses","transactions","memos","recycleBin","soldImeis"]
+    .forEach(k => { if(!Array.isArray(S[k])) S[k] = []; });
+  if(typeof S.cash !== "number") S.cash = num(S.cash);
   if(!Array.isArray(S.brandOptions)) S.brandOptions = defaultState().brandOptions;
   if(!Array.isArray(S.ramOptions)) S.ramOptions = defaultState().ramOptions;
   if(!Array.isArray(S.storageOptions)) S.storageOptions = defaultState().storageOptions;
@@ -5060,12 +5410,13 @@ function normalizeState(){
   });
   if(!validPhotoDataUri(S.shop.logo)) S.shop.logo = "";
   if(!Array.isArray(S.staff)) S.staff = [];
-  S.staff.forEach(x => { if(!validPhotoDataUri(x.photo)) x.photo = ""; });
+  S.staff.forEach(x => { if(!validPhotoDataUri(x.photo)) x.photo = ""; x.pin = String(x.pin == null ? "" : x.pin); });
   if(!Array.isArray(S.models)) S.models = [];
   S.models.forEach(m => {
     if(m.brand && !S.brandOptions.includes(m.brand)) S.brandOptions.push(m.brand);
     if(m.ram && !S.ramOptions.includes(m.ram)) S.ramOptions.push(m.ram);
   });
+  applySession();
 }
 normalizeState();
 purgeRecycleBin();   // permanently drop bin items older than 2 days
