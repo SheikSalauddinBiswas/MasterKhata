@@ -941,7 +941,7 @@ function saleItemsTotal(items){
 function saleFormTotal(){
   return saleItemsTotal();
 }
-function saleItemsHtml(){
+function saleItemsHtml(highlightIndex){
   const valid = saleItems.filter(x => {
     const b = S.stock.find(s => s.id === x.batchId);
     return b && b.qty > 0;
@@ -951,7 +951,8 @@ function saleItemsHtml(){
     return '<p class="hint sale-items-empty">'+esc(t("noSaleItems"))+"</p>";
   return saleItems.map((x, i) => {
     const b = S.stock.find(s => s.id === x.batchId);
-    return '<div class="sale-item-row"><span class="sale-item-no">'+(i + 1)+"</span>"+
+    return '<div class="sale-item-row'+(i === highlightIndex ? " just-added" : "")+
+      '" data-sale-item-index="'+i+'"><span class="sale-item-no">'+(i + 1)+"</span>"+
       '<span class="grow"><span class="t">'+esc(modelLabel(modelById(b.modelId)))+"</span>"+
       (b.imei ? '<span class="s">'+icon("barcode")+" IMEI: "+esc(b.imei)+"</span>" : "")+
       "</span>"+
@@ -964,11 +965,44 @@ function saleItemsHtml(){
   '<div class="sale-items-total"><span>'+saleItems.length+" "+esc(t("mobilesSelected"))+
     '</span><b>'+esc(t("saleTotal"))+": "+money(saleItemsTotal())+"</b></div>";
 }
-function renderSaleItems(){
+function updateNewSellSummary(){
+  const el = document.getElementById("new-sell-summary");
+  if(!el) return;
+  el.textContent = saleItems.length
+    ? saleItems.length + " " + t("mobilesSelected") + " · " + money(saleItemsTotal())
+    : "";
+  el.hidden = !saleItems.length;
+}
+/* A scanned/added mobile must be SEEN, not just counted in a toast:
+   force the New Sell dropdown open and bring the new row on screen.
+   (Previously the row rendered inside the collapsed/clipped dropdown
+   body and the header summary never refreshed, so a scan showed
+   "added" while no data appeared.) */
+function openNewSellDropdown(scrollToItems){
+  const wasOpen = newSellOpen;
+  newSellOpen = true;
+  const card = document.getElementById("new-sell-card");
+  if(card){
+    card.classList.add("open");
+    const head = card.querySelector(".new-sell-head");
+    if(head) head.setAttribute("aria-expanded", "true");
+  }
+  updateNewSellSummary();
+  if(scrollToItems && typeof setTimeout === "function"){
+    setTimeout(() => {
+      const row = document.querySelector(".sale-item-row.just-added") ||
+                  document.getElementById("sale-items");
+      if(row && row.scrollIntoView)
+        row.scrollIntoView({ behavior:"smooth", block:"center" });
+    }, wasOpen ? 60 : 430);   // wait out the pull-down animation
+  }
+}
+function renderSaleItems(highlightIndex){
   const host = document.getElementById("sale-items");
-  if(host) host.innerHTML = saleItemsHtml();
+  if(host) host.innerHTML = saleItemsHtml(highlightIndex);
   const wrap = document.getElementById("sale-imei-wrap");
   if(wrap) wrap.innerHTML = saleImeiCombo(null, "");
+  updateNewSellSummary();
 }
 /* Add ONE mobile to the sale list (search pick / typed + / camera scan).
    Adding more keeps going — 10 mobiles sell together in one memo;
@@ -978,11 +1012,14 @@ function addSaleItem(batch){
   const already = saleItems.filter(x => x.batchId === batch.id).length;
   if(already >= batch.qty){
     buzz([40,60,40]);
-    toast(t("itemAlreadyAdded") + (batch.imei ? ": " + batch.imei : ""));
+    openNewSellDropdown(true);   // show the row that is already there
+    if(batch.imei) showDuplicateImeiPopup(batch.imei, "list");
+    else toast(t("itemAlreadyAdded"));
     return false;
   }
   saleItems.push({ batchId:batch.id, price:batch.sellPrice || 0 });
-  renderSaleItems();
+  renderSaleItems(saleItems.length - 1);
+  openNewSellDropdown(true);
   updateSalePayUI(true);   // payment auto-suggests the new total
   return true;
 }
@@ -1225,9 +1262,11 @@ function viewSell(){
     '<button type="button" class="new-sell-head" data-action="toggle-new-sell" '+
       'aria-expanded="'+(newSellOpen ? "true" : "false")+'" aria-controls="new-sell-body">'+
       '<span class="new-sell-title">'+icon("receipt")+esc(t("newSale"))+"</span>"+
-      (saleItems.length
-        ? '<span class="new-sell-summary">'+saleItems.length+" "+esc(t("mobilesSelected"))+
-          " · "+money(saleItemsTotal())+"</span>" : "")+
+      '<span class="new-sell-summary" id="new-sell-summary"'+
+        (saleItems.length ? "" : " hidden")+'>'+
+        (saleItems.length
+          ? saleItems.length+" "+esc(t("mobilesSelected"))+" · "+money(saleItemsTotal())
+          : "")+"</span>"+
       '<span class="new-sell-chevron">'+icon("chevron")+"</span>"+
     "</button>"+
     '<div class="new-sell-body" id="new-sell-body"><div class="new-sell-inner">'+
@@ -2449,7 +2488,7 @@ function openDeleteStockSheet(b){
    scanned (chip in the stock-in list / selected unit in Sell), then taps
    the camera again to scan the next IMEI. No continuous scanning. */
 let scanStream = null, scanTimer = null, scanHandled = true;
-let scanPurpose = "imei";   // "imei" | "memo" (verify) | "quick" | "sale-search"
+let scanPurpose = "imei";   // "imei" | "sale-imei" | "memo" (verify) | "quick" | "sale-search"
 let scanTrack = null, scanZoomValue = 1, scanFocusTimer = null;
 let scanLoopToken = 0, scanFocusSweep = 0;
 /* Stop only the live camera stream, keeping the overlay + purpose
@@ -2642,6 +2681,33 @@ function scanWindowCrop(vw, vh, dispW, dispH, win, zoom){
   const h = Math.min(vh - y, win.height / scale);
   return { x:Math.round(x), y:Math.round(y), w:Math.max(1, Math.round(w)), h:Math.max(1, Math.round(h)) };
 }
+/* New Sale IMEI scan (live camera AND stock-camera photo both land
+   here): resolve the scanned value to the exact stock unit — exact
+   IMEI, or the same digits with spaces/prefix, or a unique suffix —
+   then add it AND show it: dropdown opens, row (model + IMEI + sell
+   price) is highlighted on screen, total/payment recalculate.
+   Unknown/ambiguous values are never reported as "added". */
+function handleSaleImeiScan(value){
+  stopScanner();
+  if(!document.querySelector('form[data-form="sale"]')){
+    view = "sell"; newSellOpen = true; render(); bindSellForm();
+  }
+  const found = findSaleUnitByImei(value, null);
+  if(found && found !== "many"){
+    if(selectSaleUnit(found)){
+      buzz(90);
+      toast(t("imeiScanned") + ": " + modelLabel(modelById(found.modelId)) +
+            " · " + (found.imei || value) + " (" + saleItems.length + ")");
+    }
+    return true;
+  }
+  buzz([40,60,40]);
+  openNewSellDropdown(true);
+  const inp = document.querySelector(".sale-imei-input");
+  if(inp) inp.value = value;   // show what was scanned, user can correct/pick
+  toast(found === "many" ? t("imeiManyMatch") : t("imeiNotInStock") + ": " + value);
+  return true;
+}
 /* Handle ONE decoded barcode, then exit the camera in every case:
    stock-in adds the IMEI chip (or duplicate popup), Sell selects the
    exact unit, edit-stock fills the field (or duplicate popup). */
@@ -2696,6 +2762,7 @@ function handleScannedValue(rawValue){
     }
     return true;
   }
+  if(purpose === "sale-imei") return handleSaleImeiScan(value);
   const searchInput = document.getElementById("global-search");
   if(searchInput && !document.querySelector('form[data-form="sale"], form[data-form="stockin"], form[data-form="edit-stock"]')){
     // Quick Access scan with no memo match: search the scanned value.
@@ -2707,19 +2774,7 @@ function handleScannedValue(rawValue){
     return true;
   }
   if(document.querySelector('form[data-form="sale"]')){
-    // Sell: scanned IMEI adds exactly that unit to the sale list, then
-    // exit — scan again to add the next mobile (multi-mobile sale).
-    const batch = saleUnits(null).find(b => b.imei === value);
-    stopScanner();
-    if(batch){
-      if(selectSaleUnit(batch)){
-        buzz(90);
-        toast(t("imeiScanned") + ": " + value + " (" + saleItems.length + ")");
-      }
-    } else {
-      buzz([40,60,40]);
-      toast(t("imeiNotInStock") + ": " + value);
-    }
+    return handleSaleImeiScan(value);
   } else if(document.querySelector('form[data-form="stockin"]')){
     // Stock-in: exit the camera FIRST, then add this one IMEI as a chip
     // so the user sees it. Duplicate: addPendingImei buzzes + shows the
@@ -3143,7 +3198,8 @@ async function handleStockCameraPhoto(file){
 }
 async function openImeiScanner(purpose){
   scanPurpose = purpose === "memo" || purpose === "quick" ||
-                purpose === "sale-search" ? purpose : "imei";
+                purpose === "sale-search" || purpose === "sale-imei"
+                ? purpose : "imei";
   const input = scanPurpose === "memo"
     ? document.getElementById("memo-verify-input")
     : scanPurpose === "quick"
@@ -4009,7 +4065,7 @@ document.addEventListener("click", e => {
       toast(t("imeiAdded") + " (" + saleItems.length + ")");
   }
   else if(a === "remove-sale-item") removeSaleItem(Number(id));
-  else if(a === "scan-sale-imei") openImeiScanner();
+  else if(a === "scan-sale-imei") openImeiScanner("sale-imei");
   else if(a === "scan-imei") openImeiScanner();
   else if(a === "scan-memo-barcode") openImeiScanner("memo");
   else if(a === "scan-sale-search") openImeiScanner("sale-search");
@@ -4092,6 +4148,7 @@ document.addEventListener("input", e => {
     if(saleItems[idx]) saleItems[idx].price = num(e.target.value);
     const totalEl = document.querySelector(".sale-items-total b");
     if(totalEl) totalEl.textContent = t("saleTotal") + ": " + money(saleItemsTotal());
+    updateNewSellSummary();
     updateSalePayUI(true);
   }
   if(e.target.closest && e.target.closest('form[data-form="sale"]') &&
