@@ -39,6 +39,7 @@ const ICONS = {
   lock:'<rect x="5" y="11" width="14" height="9.5" rx="2"/><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3"/><circle cx="12" cy="15.8" r="1.3"/>',
   logout:'<path d="M14 4h5.5v16H14"/><path d="m10 8-4 4 4 4M6 12h11"/>',
   history:'<path d="M3.5 12a8.5 8.5 0 1 1 2.5 6"/><path d="M3.5 12H7M3.5 12l2-3.2M12 8v4.5l3 2"/>',
+  calendar:'<rect x="3.5" y="5" width="17" height="16" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M7.5 14h.01M12 14h.01M16.5 14h.01M7.5 17.5h.01M12 17.5h.01"/>',
   swap:'<path d="M7 4 3.5 7.5 7 11M3.5 7.5H20M17 13l3.5 3.5L17 20M20.5 16.5H4"/>',
   eye:'<path d="M2.5 12S6 5 12 5s9.5 7 9.5 7-3.5 7-9.5 7S2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/>',
   camera:'<path d="M4 8h3l2-2.5h6L17 8h3a1.5 1.5 0 0 1 1.5 1.5V19a1.5 1.5 0 0 1-1.5 1.5H4A1.5 1.5 0 0 1 2.5 19V9.5A1.5 1.5 0 0 1 4 8Z"/><circle cx="12" cy="13.5" r="3.6"/>',
@@ -116,6 +117,18 @@ const T = {
     byCustomer:'কাস্টমার অনুযায়ী', noData:'এখনো কোনো তথ্য নেই।',
     salesIncome:'বিক্রি থেকে আয়', productCost:'বিক্রি হওয়া প্রোডাক্টের কেনা খরচ', grossProfit:'মোট লাভ (আয় − কেনা খরচ)',
     netProfit:'আনুমানিক লাভ (মোট লাভ − খরচ)', profitByProduct:'প্রোডাক্ট অনুযায়ী লাভ',
+    a4Reports:'A4 রিপোর্ট', dailyReport:'দৈনিক রিপোর্ট', monthlyReport:'মাসিক রিপোর্ট',
+    dailyReportHint:'তারিখ বেছে A4 পেজে list আকারে দেখুন ও print করুন',
+    monthlyReportHint:'মাস বেছে A4 পেজে list আকারে দেখুন ও print করুন',
+    printReport:'রিপোর্ট প্রিন্ট করুন (A4)', selectDate:'তারিখ বাছুন', selectMonth:'মাস বাছুন',
+    salesList:'বিক্রির list', purchaseList:'কেনাকাটার list', expenseList:'খরচের list',
+    moneyMovement:'Cash / Bank টাকা চলাচল', moneyIn:'টাকা ঢুকেছে', moneyOut:'টাকা বেরিয়েছে',
+    netMovement:'Net চলাচল', salesTotal:'মোট বিক্রি', purchaseTotal:'মোট কেনাকাটা',
+    customerDue:'Customer-এর কাছে due', noReportData:'এই সময়ে কোনো তথ্য নেই।',
+    dayByDay:'দিন অনুযায়ী list', topModels:'বেশি বিক্রি হওয়া মডেল',
+    topSuppliers:'বেশি কেনা supplier', topCustomers:'বেশি কেনা customer',
+    generated:'তৈরি করা হয়েছে', month:'মাস', model:'মডেল', customer:'Customer',
+    dueDetails:'Due-এর বিস্তারিত', noDue:'কোনো due নেই।',
     editStock:'স্টক এডিট করুন', deleteStock:'স্টক মুছুন', stockUpdated:'স্টক update হয়েছে',
     stockDeleted:'স্টক মুছে Deleted Stock archive-এ রাখা হয়েছে',
     deleteReason:'কেন মুছছেন? কারণের note (বাধ্যতামূলক)',
@@ -256,6 +269,18 @@ const T = {
     byCustomer:'By customer', noData:'No data yet.',
     salesIncome:'Income from sales', productCost:'Cost of products sold', grossProfit:'Gross profit (income − product cost)',
     netProfit:'Estimated profit (gross profit − expenses)', profitByProduct:'Profit by product',
+    a4Reports:'A4 reports', dailyReport:'Daily report', monthlyReport:'Monthly report',
+    dailyReportHint:'Pick a date to view and print the list on an A4 page',
+    monthlyReportHint:'Pick a month to view and print the list on an A4 page',
+    printReport:'Print report (A4)', selectDate:'Select date', selectMonth:'Select month',
+    salesList:'Sales list', purchaseList:'Purchases list', expenseList:'Expenses list',
+    moneyMovement:'Cash / bank money movement', moneyIn:'Money in', moneyOut:'Money out',
+    netMovement:'Net movement', salesTotal:'Total sales', purchaseTotal:'Total purchases',
+    customerDue:'Due from customers', noReportData:'No data for this period.',
+    dayByDay:'Day-by-day list', topModels:'Top selling models',
+    topSuppliers:'Top suppliers', topCustomers:'Top customers',
+    generated:'Generated', month:'Month', model:'Model', customer:'Customer',
+    dueDetails:'Due details', noDue:'No due outstanding.',
     editStock:'Edit stock', deleteStock:'Delete stock', stockUpdated:'Stock updated',
     stockDeleted:'Stock deleted and kept in the Deleted Stock archive',
     deleteReason:'Why are you deleting? Reason note (required)',
@@ -378,6 +403,8 @@ let view = "home";            // home | stock | sell | people | more
 let stockTab = "stock";       // stock | models | options
 let peopleTab = "customers";  // customers | suppliers | all
 let moreTab = "money";        // money | expenses | report | staff
+let reportDate = today();     // Daily A4 report date (default today)
+let reportMonth = today().slice(0, 7); // Monthly A4 report month (default current)
 let searchQ = "";
 let saleSearchQ = "";       // Sell → Search sale query (kept across re-renders)
 let saleItems = [];         // Sell form mobiles [{batchId,price}] — multi-mobile sale
@@ -699,17 +726,26 @@ function viewHome(){
       '<div class="row"><div class="mini"><div class="k">'+icon("box")+esc(t("stock"))+'</div><div class="v">'+agg.length+"</div></div>"+
       '<div class="mini"><div class="k">'+icon("alert")+esc(t("lowStock"))+'</div><div class="v">'+low.length+"</div></div></div></div>";
   } else {
+    const customerDue = totalDueAll();
+    const supplierDue = totalSupplierDueAll();
     h += '<div class="hero"><div class="label">'+icon("wallet")+esc(t("totalBalance"))+
       '</div><div class="amount">'+money(totalBalance())+"</div>"+
-      '<div class="row"><div class="mini"><div class="k">'+icon("cash")+esc(t("cash"))+'</div><div class="v">'+money(S.cash)+"</div></div>"+
-      '<div class="mini"><div class="k">'+icon("bank")+esc(t("bank"))+'</div><div class="v">'+money(bankTotal())+"</div></div></div></div>"+
+      '<div class="row hero-money-row"><div class="mini"><div class="k">'+icon("cash")+esc(t("cash"))+'</div><div class="v">'+money(S.cash)+"</div></div>"+
+      '<div class="mini"><div class="k">'+icon("bank")+esc(t("bank"))+'</div><div class="v">'+money(bankTotal())+"</div></div>"+
+      /* Due card beside Cash/Bank: TOTAL due (customer + supplier) as
+         the big number, customer/supplier breakdown small below.
+         Tap opens the due details sheet. Owner only — staff hero
+         above never shows balances or due. */
+      '<button type="button" class="mini due-mini" data-action="open-due-details" aria-label="'+esc(t("dueDetails"))+'">'+
+        '<span class="k">'+icon("alert")+esc(t("due"))+"</span>"+
+        '<span class="v due-total">'+money(customerDue + supplierDue)+"</span>"+
+        '<span class="due-breakdown">'+esc(t("customer"))+" "+money(customerDue)+
+          "<br>"+esc(t("supplier"))+" "+money(supplierDue)+"</span>"+
+      "</button></div></div>"+
       '<div class="grid2">'+
         '<div class="stat"><div class="k">'+icon("box")+esc(t("stockValue"))+'</div><div class="v">'+money(stockValueTotal())+"</div></div>"+
         '<div class="stat'+(low.length ? " warn" : "")+'"><div class="k">'+icon("alert")+esc(t("lowStock"))+'</div><div class="v">'+low.length+" / "+stockQtyTotal()+" "+esc(t("pcs"))+"</div></div>"+
-      "</div>"+
-      (totalDueAll() > 0
-        ? '<div class="stat warn" style="margin-top:12px"><div class="k">'+icon("alert")+esc(t("totalDue"))+
-          '</div><div class="v due-text">'+money(totalDueAll())+"</div></div>" : "");
+      "</div>";
   }
 
   h += '<h3 class="section-title">'+icon("plus")+esc(t("quick"))+"</h3>"+
@@ -924,6 +960,12 @@ function computeSalePayment(total, payments){
 const memoPaid = m => (m.paid != null ? m.paid : m.total);
 const memoDue = m => (m.due != null ? m.due : Math.max(0, (m.total || 0) - memoPaid(m)));
 const totalDueAll = () => (S.memos || []).reduce((a,m) => a + memoDue(m), 0);
+/* Supplier due lives on purchase transactions (paid parts only ever
+   deducted from balances). purchaseDue is defined with the stock
+   payment helpers; this runs at render time, after it is ready. */
+const totalSupplierDueAll = () => (S.transactions || [])
+  .filter(x => x.type === "purchase")
+  .reduce((a,x) => a + purchaseDue(x), 0);
 function salePaymentRow(source, amount){
   return '<div class="pay-row sale-pay-row">' +
     sourceCombo(null, false, { placeholder:t("selectPaySource") + " — " + t("comboPh"),
@@ -1876,6 +1918,16 @@ function viewMore(){
       '<button type="button" class="stat report-card" data-action="report-detail" data-kind="'+kind+'">'+
       '<span class="k">'+icon(ic)+esc(label)+'</span><span class="v '+(cls || "")+'">'+money(val)+"</span>"+
       '<span class="tap-hint">'+esc(t("report"))+" ›</span></button>";
+    const periodCard = (kind, ic, label, hint) =>
+      '<button type="button" class="stat report-card period-report-card" data-action="open-period-report" data-kind="'+kind+'">'+
+      '<span class="k">'+icon(ic)+esc(label)+'</span>'+
+      '<span class="period-report-hint">'+esc(hint)+'</span>'+
+      '<span class="tap-hint">A4 ›</span></button>';
+    h += '<h3 class="section-title" style="margin-top:2px">'+icon("printer")+esc(t("a4Reports"))+"</h3>"+
+      '<div class="grid2 period-report-grid" style="margin-top:0">'+
+      periodCard("daily","calendar",t("dailyReport"),t("dailyReportHint"))+
+      periodCard("monthly","chart",t("monthlyReport"),t("monthlyReportHint"))+
+      "</div>";
     h += '<p class="muted" style="margin-bottom:10px">'+esc(t("tapForReport"))+"</p>"+
       '<div class="grid2" style="margin-top:0">'+
       card("income","cart",t("income"),income,"pos")+
@@ -2034,6 +2086,330 @@ function reportDetailSheet(kind){
     '<div class="stat"><div class="k">'+icon(ic)+esc(t("total"))+'</div><div class="v">'+money(total)+"</div></div>"+
     body+
     '<div class="sheet-actions"><button class="btn" data-action="close-sheet">'+icon("check")+esc(t("close"))+"</button></div>");
+}
+
+/* ---------------- Daily / Monthly A4 reports ----------------
+   List-format A4 page (like the memo: white paper, 10pt, light
+   watermark). Numbers reconcile with the existing report logic:
+   income = money actually received, customer/supplier due tracked
+   separately, expenses deduct only from their own cash/bank source,
+   estimated profit = received - cost of products sold - expenses. */
+const reportPersonName = id => { const p = personById(id); return p ? p.name : "—"; };
+const reportHeadName = id => { const hd = S.expenseHeads.find(y => y.id === id); return hd ? hd.name : "—"; };
+const signedMoney = n => (n < 0 ? "−" : "+") + money(Math.abs(n));
+function reportPaymentParts(record, paidAmount){
+  if(record && record.payments && record.payments.length)
+    return record.payments.filter(pp => (pp.amount || 0) > 0);
+  if(paidAmount > 0 && record && record.source &&
+     record.source !== "due" && record.source !== "split")
+    return [{ source:record.source, amount:paidAmount }];
+  return [];
+}
+function periodReportData(prefix){
+  const inPeriod = d => String(d || "").startsWith(prefix);
+  /* Stored newest-first; report lists read oldest-first. */
+  const memos = (S.memos || []).filter(m => inPeriod(m.date)).slice().reverse();
+  const purchases = (S.transactions || [])
+    .filter(x => x.type === "purchase" && inPeriod(x.date)).slice().reverse();
+  const expenses = (S.expenses || []).filter(x => inPeriod(x.date)).slice().reverse();
+
+  const salesTotal = memos.reduce((a,m) => a + (m.total || 0), 0);
+  const received = memos.reduce((a,m) => a + memoPaid(m), 0);
+  const customerDue = memos.reduce((a,m) => a + memoDue(m), 0);
+  const purchaseTotal = purchases.reduce((a,x) => a + Math.abs(x.amount || 0), 0);
+  const purchasePaidTotal = purchases.reduce((a,x) => a + purchasePaid(x), 0);
+  const supplierDue = purchases.reduce((a,x) => a + purchaseDue(x), 0);
+  const expenseTotal = expenses.reduce((a,x) => a + (x.amount || 0), 0);
+  const cogs = memos.reduce((a,m) => a + (m.cost || 0), 0);
+
+  /* Cash/bank movement: sale money in, purchase + expense money out,
+     each part on its own source (due never moves a balance). */
+  const movementMap = {};
+  const move = (source, moneyIn, moneyOut) => {
+    if(!source || source === "due" || source === "split") return;
+    if(!movementMap[source]) movementMap[source] = { source, moneyIn:0, moneyOut:0 };
+    movementMap[source].moneyIn += moneyIn || 0;
+    movementMap[source].moneyOut += moneyOut || 0;
+  };
+  memos.forEach(m => memoPayments(m).forEach(pp => move(pp.source, pp.amount, 0)));
+  purchases.forEach(x => reportPaymentParts(x, purchasePaid(x))
+    .forEach(pp => move(pp.source, 0, pp.amount)));
+  expenses.forEach(x => move(x.source, 0, x.amount || 0));
+  const sourceOrder = ["cash"].concat(S.banks.map(b => b.id));
+  const movement = Object.values(movementMap)
+    .map(x => Object.assign(x, { net:x.moneyIn - x.moneyOut }))
+    .sort((a,b) => {
+      const ia = sourceOrder.indexOf(a.source), ib = sourceOrder.indexOf(b.source);
+      return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
+    });
+
+  return { memos, purchases, expenses, salesTotal, received, customerDue,
+    purchaseTotal, purchasePaidTotal, supplierDue, expenseTotal, cogs,
+    income:received, profit:received - cogs - expenseTotal, movement };
+}
+function monthlyReportData(month){
+  const d = periodReportData(month);
+  const dayMap = {};
+  const day = date => {
+    if(!dayMap[date]) dayMap[date] = { date, salesTotal:0, received:0,
+      customerDue:0, purchaseTotal:0, purchasePaid:0, supplierDue:0,
+      expense:0, cogs:0, profit:0 };
+    return dayMap[date];
+  };
+  d.memos.forEach(m => { const x = day(m.date);
+    x.salesTotal += m.total || 0; x.received += memoPaid(m);
+    x.customerDue += memoDue(m); x.cogs += m.cost || 0; });
+  d.purchases.forEach(p => { const x = day(p.date);
+    x.purchaseTotal += Math.abs(p.amount || 0);
+    x.purchasePaid += purchasePaid(p); x.supplierDue += purchaseDue(p); });
+  d.expenses.forEach(e => { day(e.date).expense += e.amount || 0; });
+  const days = Object.values(dayMap).sort((a,b) => a.date < b.date ? -1 : 1);
+  days.forEach(x => { x.profit = x.received - x.cogs - x.expense; });
+
+  const topMap = (items, keyFn, qtyFn, amtFn) => {
+    const map = {};
+    items.forEach(x => { const k = keyFn(x) || "—";
+      if(!map[k]) map[k] = { label:k, qty:0, amount:0 };
+      map[k].qty += qtyFn(x); map[k].amount += amtFn(x); });
+    return Object.values(map)
+      .sort((a,b) => (b.qty - a.qty) || (b.amount - a.amount)).slice(0, 5);
+  };
+  const saleItems = [];
+  d.memos.forEach(m => memoItems(m).forEach(x => saleItems.push(x)));
+  d.days = days;
+  d.topModels = topMap(saleItems, x => x.label, x => x.qty || 1,
+    x => (x.price || 0) * (x.qty || 1));
+  d.topSuppliers = topMap(d.purchases, x => reportPersonName(x.personId),
+    x => x.qty || 1, x => Math.abs(x.amount || 0));
+  d.topCustomers = topMap(d.memos, m => memoCustomer(m).name,
+    m => m.qty || 1, m => m.total || 0);
+  return d;
+}
+function reportTableHtml(title, headers, rows, footRow){
+  const head = headers.map(h =>
+    '<th'+(h[1] ? ' class="'+h[1]+'"' : "")+">"+esc(h[0])+"</th>").join("");
+  const body = rows.length ? rows.join("")
+    : '<tr><td class="report-empty" colspan="'+headers.length+'">'+
+      esc(t("noReportData"))+"</td></tr>";
+  return '<h3 class="report-section-title">'+esc(title)+"</h3>"+
+    '<table class="report-table"><thead><tr>'+head+"</tr></thead><tbody>"+
+    body+"</tbody>"+(footRow ? "<tfoot>"+footRow+"</tfoot>" : "")+"</table>";
+}
+function reportSummaryHtml(d){
+  const item = (label, val, cls) =>
+    '<div class="report-summary-item"><span>'+esc(label)+'</span><b class="'+
+    (cls || "")+'">'+money(val)+"</b></div>";
+  return '<div class="report-summary">'+
+    item(t("salesTotal"), d.salesTotal)+
+    item(t("income"), d.received, "pos")+
+    item(t("customerDue"), d.customerDue, d.customerDue > 0 ? "due" : "")+
+    item(t("purchaseTotal"), d.purchaseTotal)+
+    item(t("paidToSupplier"), d.purchasePaidTotal)+
+    item(t("supplierDue"), d.supplierDue, d.supplierDue > 0 ? "due" : "")+
+    item(t("spent"), d.expenseTotal, "neg")+
+    item(t("estProfit"), d.profit, d.profit >= 0 ? "pos" : "neg")+
+    "</div>";
+}
+function reportMovementHtml(d){
+  const rows = d.movement.map(x =>
+    "<tr><td><b>"+esc(sourceLabel(x.source))+"</b></td>"+
+    '<td class="num pos">'+money(x.moneyIn)+"</td>"+
+    '<td class="num neg">'+money(x.moneyOut)+"</td>"+
+    '<td class="num"><b>'+signedMoney(x.net)+"</b></td></tr>");
+  const foot = d.movement.length
+    ? '<tr><td>'+esc(t("total"))+'</td><td class="num">'+
+      money(d.movement.reduce((a,x) => a + x.moneyIn, 0))+
+      '</td><td class="num">'+money(d.movement.reduce((a,x) => a + x.moneyOut, 0))+
+      '</td><td class="num">'+signedMoney(d.movement.reduce((a,x) => a + x.net, 0))+
+      "</td></tr>" : "";
+  return reportTableHtml(t("moneyMovement"),
+    [[t("source")],[t("moneyIn"),"num"],[t("moneyOut"),"num"],[t("netMovement"),"num"]],
+    rows, foot);
+}
+function purchaseImeis(x){
+  const fromStock = (S.stock || [])
+    .filter(b => b.txnId === x.id && b.imei).map(b => b.imei);
+  return fromStock.length ? fromStock : (x.rebuyImeis || []);
+}
+function dailyReportBodyHtml(d){
+  const saleRows = d.memos.map(m => {
+    const c = memoCustomer(m);
+    const items = memoItems(m);
+    const imeis = items.map(x => x.imei).filter(Boolean);
+    return "<tr><td><b>"+esc(memoNumber(m))+"</b>"+
+      (m.time ? '<span class="report-sub">'+esc(m.time)+"</span>" : "")+"</td>"+
+      "<td><b>"+esc(c.name)+"</b>"+
+      (c.phone && c.phone !== "—" ? '<span class="report-sub">'+esc(c.phone)+"</span>" : "")+"</td>"+
+      "<td>"+esc(m.label)+'<span class="report-sub">'+(m.qty || items.length)+" "+esc(t("pcs"))+
+      (imeis.length ? " · IMEI: "+esc(imeis.join(", ")) : "")+"</span></td>"+
+      '<td class="num">'+money(m.total)+"</td>"+
+      '<td class="num pos">'+money(memoPaid(m))+"</td>"+
+      '<td class="num'+(memoDue(m) > 0 ? " due" : "")+'">'+money(memoDue(m))+"</td></tr>";
+  });
+  const saleFoot = d.memos.length
+    ? '<tr><td colspan="3">'+esc(t("total"))+" ("+d.memos.length+")</td>"+
+      '<td class="num">'+money(d.salesTotal)+'</td><td class="num">'+money(d.received)+
+      '</td><td class="num">'+money(d.customerDue)+"</td></tr>" : "";
+  const purchaseRows = d.purchases.map(x => {
+    const imeis = purchaseImeis(x);
+    return "<tr><td><b>"+esc(reportPersonName(x.personId))+"</b></td>"+
+      "<td>"+esc(x.label)+'<span class="report-sub">'+(x.qty || 1)+" "+esc(t("pcs"))+
+      (imeis.length ? " · IMEI: "+esc(imeis.join(", ")) : "")+"</span></td>"+
+      '<td class="num">'+money(Math.abs(x.amount || 0))+"</td>"+
+      '<td class="num">'+money(purchasePaid(x))+"</td>"+
+      '<td class="num'+(purchaseDue(x) > 0 ? " due" : "")+'">'+money(purchaseDue(x))+"</td></tr>";
+  });
+  const purchaseFoot = d.purchases.length
+    ? '<tr><td colspan="2">'+esc(t("total"))+" ("+d.purchases.length+")</td>"+
+      '<td class="num">'+money(d.purchaseTotal)+'</td><td class="num">'+
+      money(d.purchasePaidTotal)+'</td><td class="num">'+money(d.supplierDue)+"</td></tr>" : "";
+  const expenseRows = d.expenses.map(x =>
+    "<tr><td><b>"+esc(reportHeadName(x.headId))+"</b>"+
+    (x.note ? '<span class="report-sub">'+esc(x.note)+"</span>" : "")+"</td>"+
+    "<td>"+esc(sourceLabel(x.source))+"</td>"+
+    '<td class="num neg">'+money(x.amount)+"</td></tr>");
+  const expenseFoot = d.expenses.length
+    ? '<tr><td colspan="2">'+esc(t("total"))+" ("+d.expenses.length+")</td>"+
+      '<td class="num">'+money(d.expenseTotal)+"</td></tr>" : "";
+
+  return reportSummaryHtml(d)+
+    reportTableHtml(t("salesList")+" ("+d.memos.length+")",
+      [[t("memoNo")],[t("customer")],[t("product")],
+       [t("total"),"num"],[t("paidAmount"),"num"],[t("due"),"num"]],
+      saleRows, saleFoot)+
+    reportTableHtml(t("purchaseList")+" ("+d.purchases.length+")",
+      [[t("supplier")],[t("product")],[t("total"),"num"],
+       [t("paidToSupplier"),"num"],[t("due"),"num"]],
+      purchaseRows, purchaseFoot)+
+    reportTableHtml(t("expenseList")+" ("+d.expenses.length+")",
+      [[t("expenseHeads")],[t("source")],[t("amount"),"num"]],
+      expenseRows, expenseFoot)+
+    reportMovementHtml(d);
+}
+function monthlyReportBodyHtml(d){
+  const dayRows = d.days.map(x =>
+    "<tr><td><b>"+esc(x.date)+"</b></td>"+
+    '<td class="num">'+money(x.salesTotal)+"</td>"+
+    '<td class="num pos">'+money(x.received)+"</td>"+
+    '<td class="num">'+money(x.purchaseTotal)+"</td>"+
+    '<td class="num neg">'+money(x.expense)+"</td>"+
+    '<td class="num '+(x.profit >= 0 ? "pos" : "neg")+'"><b>'+money(x.profit)+"</b></td></tr>");
+  const dayFoot = d.days.length
+    ? '<tr><td>'+esc(t("total"))+'</td><td class="num">'+money(d.salesTotal)+
+      '</td><td class="num">'+money(d.received)+'</td><td class="num">'+
+      money(d.purchaseTotal)+'</td><td class="num">'+money(d.expenseTotal)+
+      '</td><td class="num">'+money(d.profit)+"</td></tr>" : "";
+  const topTable = (title, rows) => reportTableHtml(title,
+    [[t("name")],[t("qty"),"num"],[t("total"),"num"]],
+    rows.map(x => "<tr><td>"+esc(x.label)+'</td><td class="num">'+x.qty+
+      '</td><td class="num">'+money(x.amount)+"</td></tr>"), "");
+  return reportSummaryHtml(d)+
+    reportTableHtml(t("dayByDay")+" ("+d.days.length+")",
+      [[t("date")],[t("salesTotal"),"num"],[t("paidAmount"),"num"],
+       [t("purchaseTotal"),"num"],[t("spent"),"num"],[t("estProfit"),"num"]],
+      dayRows, dayFoot)+
+    '<div class="report-top-grid">'+
+      topTable(t("topModels"), d.topModels)+
+      topTable(t("topSuppliers"), d.topSuppliers)+
+      topTable(t("topCustomers"), d.topCustomers)+
+    "</div>"+
+    reportMovementHtml(d);
+}
+function a4PeriodReportHtml(kind, period){
+  const isDaily = kind === "daily";
+  const d = isDaily ? periodReportData(period) : monthlyReportData(period);
+  const now = new Date();
+  const generated = today()+" "+
+    String(now.getHours()).padStart(2,"0")+":"+String(now.getMinutes()).padStart(2,"0");
+  const periodLabel = isDaily ? period : monthLabel(period)+" ("+period+")";
+  return '<div class="report-wrap"><div class="report-page" id="a4-report">'+
+    '<div class="report-watermark" aria-hidden="true"><img src="'+LOGO+'" alt="" />'+
+      "<span>MASTERKHATA</span></div>"+
+    '<div class="report-head"><div class="report-brand">'+
+      '<img class="report-logo" src="'+LOGO+'" alt="MasterKhata logo" />'+
+      '<div><div class="report-name">MASTER<span>KHATA</span></div>'+
+      '<div class="report-tagline">INVENTORY • ACCOUNTS</div></div></div>'+
+      '<div class="report-badge">'+esc(t(isDaily ? "dailyReport" : "monthlyReport"))+"</div></div>"+
+    '<div class="report-meta"><span><b>'+esc(t(isDaily ? "date" : "month"))+":</b> "+
+      esc(periodLabel)+"</span><span><b>"+esc(t("generated"))+":</b> "+
+      esc(generated)+"</span></div>"+
+    (isDaily ? dailyReportBodyHtml(d) : monthlyReportBodyHtml(d))+
+    '<div class="report-foot">MasterKhata · '+esc(t(isDaily ? "dailyReport" : "monthlyReport"))+
+      " · "+esc(periodLabel)+"</div>"+
+    "</div></div>";
+}
+function openPeriodReport(kind){
+  if(isStaff()) return;   // staff never see reports/balances/due
+  const isDaily = kind === "daily";
+  if(isDaily && !/^\d{4}-\d{2}-\d{2}$/.test(reportDate)) reportDate = today();
+  if(!isDaily && !/^\d{4}-\d{2}$/.test(reportMonth)) reportMonth = today().slice(0, 7);
+  const period = isDaily ? reportDate : reportMonth;
+  openSheet(sheetHead(isDaily ? "calendar" : "chart",
+      t(isDaily ? "dailyReport" : "monthlyReport"),
+      t(isDaily ? "dailyReportHint" : "monthlyReportHint"))+
+    '<div class="period-report-controls"><label><span>'+
+      esc(t(isDaily ? "selectDate" : "selectMonth"))+"</span>"+
+      '<input id="'+(isDaily ? "daily-report-date" : "monthly-report-month")+
+      '" type="'+(isDaily ? "date" : "month")+'" value="'+esc(period)+'"></label></div>'+
+    '<div id="period-report-host">'+a4PeriodReportHtml(kind, period)+"</div>"+
+    '<div class="sheet-actions report-actions">'+
+      '<button type="button" class="btn secondary" data-action="close-sheet">'+
+        icon("check")+esc(t("close"))+"</button>"+
+      '<button type="button" class="btn purple" data-action="print-report">'+
+        icon("printer")+esc(t("printReport"))+"</button>"+
+    "</div>");
+}
+function printPeriodReport(){
+  if(isStaff()) return;
+  document.body.classList.add("printing-report");
+  const done = () => document.body.classList.remove("printing-report");
+  window.addEventListener("afterprint", done, { once:true });
+  setTimeout(() => window.print(), 60);
+  setTimeout(done, 60000);
+}
+/* Due details (Home Due card tap): total due big, customer dues and
+   supplier dues listed separately. Owner only. */
+function dueDetailsSheet(){
+  if(isStaff()) return;
+  const customerDue = totalDueAll();
+  const supplierDue = totalSupplierDueAll();
+  const dueMemos = (S.memos || []).filter(m => memoDue(m) > 0);
+  const dueBuys = (S.transactions || [])
+    .filter(x => x.type === "purchase" && purchaseDue(x) > 0);
+  let h = sheetHead("alert", t("dueDetails"))+
+    '<div class="stat warn"><div class="k">'+icon("alert")+esc(t("due"))+
+    '</div><div class="v due-text">'+money(customerDue + supplierDue)+"</div></div>"+
+    '<div class="grid2">'+
+      '<div class="stat"><div class="k">'+icon("users")+esc(t("customerDue"))+
+      '</div><div class="v due-text">'+money(customerDue)+"</div></div>"+
+      '<div class="stat"><div class="k">'+icon("truck")+esc(t("supplierDue"))+
+      '</div><div class="v due-text">'+money(supplierDue)+"</div></div></div>";
+  h += '<h3 class="section-title">'+icon("users")+esc(t("customerDue"))+
+    " ("+dueMemos.length+")</h3>";
+  h += dueMemos.length
+    ? '<div class="card">'+dueMemos.map(m => {
+        const c = memoCustomer(m);
+        return '<button type="button" class="row-item" data-action="open-memo" data-id="'+m.id+'">'+
+          '<div class="avatar">'+icon("receipt")+'</div><div class="grow"><div class="t">'+
+          esc(c.name)+'</div><div class="s">'+esc(memoNumber(m))+" · "+esc(m.date || "")+
+          " · "+esc(m.label)+'</div></div><div class="end"><div class="amt due-text">'+
+          money(memoDue(m))+"</div></div></button>";
+      }).join("")+"</div>"
+    : '<div class="empty">'+icon("check")+"<br>"+esc(t("noDue"))+"</div>";
+  h += '<h3 class="section-title">'+icon("truck")+esc(t("supplierDue"))+
+    " ("+dueBuys.length+")</h3>";
+  h += dueBuys.length
+    ? '<div class="card">'+dueBuys.map(x =>
+        '<button type="button" class="row-item" data-action="person-report" data-id="'+x.personId+'">'+
+        '<div class="avatar">'+icon("truck")+'</div><div class="grow"><div class="t">'+
+        esc(reportPersonName(x.personId))+'</div><div class="s">'+esc(x.date || "")+
+        " · "+esc(x.label)+" · "+(x.qty || 1)+" "+esc(t("pcs"))+
+        '</div></div><div class="end"><div class="amt due-text">'+
+        money(purchaseDue(x))+"</div></div></button>").join("")+"</div>"
+    : '<div class="empty">'+icon("check")+"<br>"+esc(t("noDue"))+"</div>";
+  h += '<div class="sheet-actions"><button class="btn" data-action="close-sheet">'+
+    icon("check")+esc(t("close"))+"</button></div>";
+  openSheet(h);
 }
 
 /* Supplier picker: searchable combobox. Typing filters by name OR mobile;
@@ -3903,7 +4279,10 @@ document.addEventListener("click", e => {
   else if(a === "open-stockin") openStockInSheet();
   else if(a === "edit-stock"){ const b = S.stock.find(x => x.id === id); if(b) openEditStockSheet(b); }
   else if(a === "delete-stock"){ const b = S.stock.find(x => x.id === id); if(b) openDeleteStockSheet(b); }
-  else if(a === "report-detail") reportDetailSheet(el.dataset.kind);
+  else if(a === "report-detail"){ if(!isStaff()) reportDetailSheet(el.dataset.kind); }
+  else if(a === "open-period-report") openPeriodReport(el.dataset.kind);
+  else if(a === "print-report") printPeriodReport();
+  else if(a === "open-due-details") dueDetailsSheet();
   else if(a === "add-payment-row"){
     const host = document.getElementById("pay-rows");
     if(host){
@@ -4164,6 +4543,20 @@ document.addEventListener("input", e => {
     captureSaleDraft();
 });
 document.addEventListener("change", e => {
+  if(e.target.id === "daily-report-date" || e.target.id === "monthly-report-month"){
+    const host = document.getElementById("period-report-host");
+    if(e.target.id === "daily-report-date" &&
+       /^\d{4}-\d{2}-\d{2}$/.test(e.target.value)){
+      reportDate = e.target.value;
+      if(host) host.innerHTML = a4PeriodReportHtml("daily", reportDate);
+    }
+    if(e.target.id === "monthly-report-month" &&
+       /^\d{4}-\d{2}$/.test(e.target.value)){
+      reportMonth = e.target.value;
+      if(host) host.innerHTML = a4PeriodReportHtml("monthly", reportMonth);
+    }
+    return;
+  }
   if(e.target.id === "stock-camera-input"){
     const file = e.target.files && e.target.files[0];
     e.target.value = "";
