@@ -46,6 +46,8 @@ const ICONS = {
   camera:'<path d="M4 8h3l2-2.5h6L17 8h3a1.5 1.5 0 0 1 1.5 1.5V19a1.5 1.5 0 0 1-1.5 1.5H4A1.5 1.5 0 0 1 2.5 19V9.5A1.5 1.5 0 0 1 4 8Z"/><circle cx="12" cy="13.5" r="3.6"/>',
   barcode:'<path d="M4 5v14M7.5 5v14M10.5 5v9M13.5 5v14M16.5 5v9M20 5v14"/>',
   printer:'<path d="M7 8V3.5h10V8"/><rect x="3.5" y="8" width="17" height="8" rx="2"/><path d="M7 13.5h10v7H7z"/><path d="M17.5 11h.01"/>',
+  store:'<path d="M4 10.5 5.2 4h13.6L20 10.5a3.2 3.2 0 0 1-6.4 0 3.2 3.2 0 0 1-6.4 0A3.2 3.2 0 0 1 4 10.5Z"/><path d="M5.5 13.5V20h13v-6.5M9.5 20v-5h5v5"/>',
+  image:'<rect x="3" y="4.5" width="18" height="15" rx="2.5"/><circle cx="8.5" cy="9.5" r="1.8"/><path d="m4.5 18 5-5 3.5 3.5 3-3 3.5 3.5"/>',
   scissors:'<circle cx="6" cy="6.5" r="2.8"/><circle cx="6" cy="17.5" r="2.8"/><path d="M8.2 8.2 20 19M8.2 15.8 20 5"/>'
 };
 function icon(name, cls){
@@ -211,7 +213,17 @@ const T = {
     photoReading:'ছবি থেকে barcode পড়া হচ্ছে…',
     photoFailed:'ছবি থেকে barcode পড়া যায়নি—আরেকটু কাছে থেকে সোজা করে আবার ছবি তুলুন, অথবা manually লিখুন',
     syncCloud:'Cloud-এ save হয়েছে', syncLocal:'শুধু এই device-এ save হচ্ছে', syncing:'Cloud-এ save হচ্ছে…',
-    syncKeyPrompt:'Cloud database-এর API key দিন (একবারই লাগবে):'
+    syncKeyPrompt:'Cloud database-এর API key দিন (একবারই লাগবে):',
+    shopSettings:'দোকানের সেটিংস', shopName:'দোকানের নাম', shopLogo:'দোকানের logo',
+    shopPhone:'দোকানের মোবাইল নম্বর', shopAddress:'দোকানের ঠিকানা',
+    shopSettingsHint:'এখানে আপনার দোকানের নাম, logo, মোবাইল ও ঠিকানা দিন—app-এর উপরে, cash memo ও report-এ দোকানের নাম/logo-ই mainly দেখাবে, নিচে ছোট করে Powered by MasterKhata থাকবে। একাধিক দোকানে আলাদা hosting দিলে প্রতিটা দোকান নিজের নাম/logo বসাতে পারবে।',
+    shopNamePh:'যেমন: Rahman Mobile Gallery', uploadPhoto:'ছবি upload করুন',
+    changePhoto:'ছবি বদলান', removePhoto:'ছবি মুছুন', photoOptional:'ছবি (ঐচ্ছিক)',
+    staffPhoto:'স্টাফের ছবি', editStaff:'স্টাফ এডিট করুন',
+    adminOwner:'Main Admin (Owner)', adminNoPhoto:'Main admin user-এর ছবি লাগবে না',
+    photoHint:'ছবি auto ছোট/compress হয়ে save হবে—cloud database-এ জায়গা কম লাগবে।',
+    photoTooLarge:'ছবিটা অনেক বড়—আরেকটা ছোট ছবি দিন', photoBad:'এই file-টা ছবি হিসেবে পড়া যায়নি',
+    shopSaved:'দোকানের সেটিংস save হয়েছে', about:'About'
   },
   en:{
     sub:'Mobile/gadget shop accounts', home:'Home', stock:'Stock', sell:'Sell', people:'People', more:'More',
@@ -370,7 +382,17 @@ const T = {
     photoReading:'Reading barcode from photo…',
     photoFailed:'Could not read a barcode from the photo — retake it closer and straight, or type it manually',
     syncCloud:'Saved to cloud', syncLocal:'Saved on this device only', syncing:'Saving to cloud…',
-    syncKeyPrompt:'Enter the cloud database API key (needed once):'
+    syncKeyPrompt:'Enter the cloud database API key (needed once):',
+    shopSettings:'Shop settings', shopName:'Shop name', shopLogo:'Shop logo',
+    shopPhone:'Shop mobile number', shopAddress:'Shop address',
+    shopSettingsHint:'Set your shop name, logo, mobile and address here — the shop name/logo shows mainly on top of the app, on the cash memo and reports, with a small Powered by MasterKhata below. Each shop on its own hosting can set its own name/logo.',
+    shopNamePh:'e.g. Rahman Mobile Gallery', uploadPhoto:'Upload photo',
+    changePhoto:'Change photo', removePhoto:'Remove photo', photoOptional:'Photo (optional)',
+    staffPhoto:'Staff photo', editStaff:'Edit staff',
+    adminOwner:'Main Admin (Owner)', adminNoPhoto:'The main admin user needs no photo',
+    photoHint:'The photo is auto-resized/compressed before saving, so it takes little cloud database space.',
+    photoTooLarge:'That photo is too large — please pick a smaller one', photoBad:'Could not read that file as a photo',
+    shopSaved:'Shop settings saved', about:'About'
   }
 };
 
@@ -398,7 +420,8 @@ function defaultState(){
     expenses:[],                    // {id,headId,amount,source,date,note} source: "cash" | bankId
     transactions:[],                // {id,type,amount,date,label,personId,modelId,qty,source}
     memos:[],                       // {id,date,customerId,label,qty,price,total,source}
-    staff:[],                       // {id,name,staffId,pin}
+    shop:{ name:"", logo:"", phone:"", address:"" }, // white-label shop identity (empty = MasterKhata defaults)
+    staff:[],                       // {id,name,staffId,pin,photo} photo = compressed data URI, optional
     recycleBin:[],                  // {id,kind,label,deletedAt,data} soft-deleted, auto-purged after 2 days
     deletedStock:[],                // month-wise archive {id,label,qty,buyPrice,sellPrice,imei,sku,supplierName,stockDate,deletedAt,note}
     soldImeis:[]                    // permanent sold-IMEI history {imei,modelId,label,customerId,customerName,date,price,memoId}
@@ -448,7 +471,8 @@ function syncStatusHtml(){
 function hasMeaningfulData(s){
   return !!(s && (s.cash || (s.banks||[]).length || (s.models||[]).length ||
     (s.stock||[]).length || (s.people||[]).length || (s.memos||[]).length ||
-    (s.transactions||[]).length || (s.expenses||[]).length || (s.staff||[]).length));
+    (s.transactions||[]).length || (s.expenses||[]).length || (s.staff||[]).length ||
+    (s.shop && (s.shop.name || s.shop.logo))));
 }
 function scheduleCloudSave(){
   if(applyingRemote || cloudAvailable === false) return;
@@ -529,6 +553,94 @@ const t = k => (T[S.lang] && T[S.lang][k]) || T.en[k] || k;
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const money = n => "৳" + Number(n || 0).toLocaleString("en-IN");
 const num = v => { const n = parseFloat(v); return isNaN(n) ? 0 : n; };
+
+/* ---------------- Multi-shop white-label identity ----------------
+   The software is given to multiple shops, each on its own hosting.
+   The SHOP's name/logo is the main identity (app header, cash memo,
+   reports); MasterKhata stays as the small "Powered by" credit and
+   Dhara Dev (md's agency) as Design & Developed by. Empty shop
+   fields fall back to the MasterKhata name/logo. */
+const POWERED_BY = "Powered by MasterKhata";
+const DEVELOPED_BY = "Design & Developed by Dhara Dev";
+const creditLine = () => POWERED_BY + " • " + DEVELOPED_BY;
+const shopInfo = () => (S.shop && typeof S.shop === "object") ? S.shop : {};
+const shopName = () => (shopInfo().name || "").trim() || "MasterKhata";
+const shopLogo = () => validPhotoDataUri(shopInfo().logo) ? shopInfo().logo : LOGO;
+const shopContact = () => [(shopInfo().phone || "").trim(), (shopInfo().address || "").trim()]
+  .filter(Boolean).join(" • ");
+function creditHtml(cls){
+  return '<div class="app-credit '+(cls || "")+'"><span>'+esc(POWERED_BY)+
+    '</span><span class="credit-dot">•</span><span>'+esc(DEVELOPED_BY)+"</span></div>";
+}
+/* Photos (shop logo / staff avatar) are stored in state as small
+   compressed JPEG data URIs so Neon sync stays well under the API
+   2MB cap: logo max 256px, avatar max 200px. */
+const PHOTO_MAX_BYTES = 170 * 1024;
+function validPhotoDataUri(v){
+  return typeof v === "string" && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v) &&
+    v.length <= PHOTO_MAX_BYTES * 1.4;
+}
+function fitDimensions(w, h, maxDim){
+  if(!w || !h) return { w:maxDim, h:maxDim };
+  const scale = Math.min(1, maxDim / Math.max(w, h));
+  return { w:Math.max(1, Math.round(w * scale)), h:Math.max(1, Math.round(h * scale)) };
+}
+const dataUriBytes = uri => Math.floor(((uri || "").split(",")[1] || "").length * 3 / 4);
+/* Read an image file, shrink to maxDim, JPEG-compress (stepping
+   quality/size down) until it fits the byte budget. cb(dataUri|null). */
+function processPhotoFile(file, maxDim, cb){
+  if(!file || !/^image\//.test(file.type || "")) return cb(null);
+  const url = URL.createObjectURL(file);
+  const img = new Image();
+  img.onload = () => {
+    URL.revokeObjectURL(url);
+    try{
+      let dim = fitDimensions(img.naturalWidth, img.naturalHeight, maxDim);
+      for(let attempt = 0; attempt < 6; attempt++){
+        const canvas = document.createElement("canvas");
+        canvas.width = dim.w; canvas.height = dim.h;
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, dim.w, dim.h);
+        ctx.drawImage(img, 0, 0, dim.w, dim.h);
+        const quality = Math.max(0.45, 0.85 - attempt * 0.1);
+        const uri = canvas.toDataURL("image/jpeg", quality);
+        if(dataUriBytes(uri) <= PHOTO_MAX_BYTES) return cb(uri);
+        dim = fitDimensions(dim.w, dim.h, Math.round(Math.max(dim.w, dim.h) * 0.75));
+      }
+      cb(null);   // still too large after shrinking
+    }catch(e){ cb(null); }
+  };
+  img.onerror = () => { URL.revokeObjectURL(url); cb(null); };
+  img.src = url;
+}
+/* Photo upload field: preview + upload/change + remove. The chosen
+   compressed data URI rides in a hidden input named "photoData" so
+   the normal form handler saves it into state (and Neon sync). */
+function photoFieldHtml(kind, current, fallbackHtml){
+  const has = validPhotoDataUri(current);
+  return '<div class="photo-field" data-photo-kind="'+kind+'">' +
+    '<div class="photo-preview'+(kind === "shop-logo" ? " logo-preview" : "")+'">' +
+      (has ? '<img src="'+current+'" alt="" />' : fallbackHtml) + "</div>" +
+    '<div class="photo-actions">' +
+      '<label class="btn small secondary photo-upload">'+icon("image")+
+        esc(has ? t("changePhoto") : t("uploadPhoto")) +
+        '<input type="file" accept="image/*" data-photo-input="'+kind+'" hidden></label>' +
+      (has ? '<button type="button" class="btn small danger-soft" data-action="remove-photo" data-kind="'+kind+'">'+
+        icon("trash")+esc(t("removePhoto"))+"</button>" : "") +
+      '<p class="muted photo-hint">'+esc(t("photoHint"))+"</p>" +
+    "</div>" +
+    '<input type="hidden" name="photoData" value="'+(has ? current : "")+'">' +
+  "</div>";
+}
+function initialsOf(name){
+  return (name || "?").trim().split(/\s+/).slice(0, 2).map(w => w[0]).join("").toUpperCase() || "?";
+}
+function staffAvatarHtml(person, cls){
+  if(person && validPhotoDataUri(person.photo))
+    return '<div class="avatar staff-avatar '+(cls || "")+'"><img src="'+person.photo+'" alt="" /></div>';
+  return '<div class="avatar staff-avatar '+(cls || "")+'">'+
+    esc(person ? initialsOf(person.name) : "?")+"</div>";
+}
 
 /* UI-only state */
 let view = "home";            // home | stock | sell | people | more
@@ -810,17 +922,24 @@ function render(){
     : [["home","home"],["stock","box"],["sell","cart"],["people","users"],["more","grid"]];
   if(isStaff() && !["home","stock","sell"].includes(view)) view = "home";
 
+  document.title = shopName() + " — " + POWERED_BY;
+  const customShop = !!(shopInfo().name || "").trim();
   document.getElementById("app").innerHTML =
     '<header class="header">' +
-      '<div class="logo"><img src="'+LOGO+'" alt="MasterKhata logo" /></div>' +
-      '<div class="titles"><div class="app-name">Master<span>Khata</span></div><div class="app-sub">'+esc(t("sub"))+"</div>"+syncStatusHtml()+"</div>" +
+      '<div class="logo'+(validPhotoDataUri(shopInfo().logo) ? " shop-logo" : "")+
+        '"'+(isStaff() ? "" : ' data-action="open-shop-settings" role="button" aria-label="'+esc(t("shopSettings"))+'"')+
+        '><img src="'+shopLogo()+'" alt="'+esc(shopName())+' logo" /></div>' +
+      '<div class="titles"><div class="app-name">'+
+        (customShop ? esc(shopName()) : 'Master<span>Khata</span>')+
+        '</div><div class="app-sub">'+esc(shopContact() || t("sub"))+"</div>"+syncStatusHtml()+"</div>" +
       (isStaff() ? '<span class="staff-chip">'+esc(t("staff"))+"</span>" : "") +
       '<button class="icon-btn" id="lang-btn" aria-label="'+esc(t("language"))+'">'+icon("globe")+
         '<span class="badge">'+(S.lang === "bn" ? "অ" : "A")+"</span></button>" +
       '<button class="icon-btn" id="theme-btn" aria-label="'+esc(t("theme"))+'">'+
         icon(S.theme === "dark" ? "sun" : "moon")+"</button>" +
     "</header>" +
-    '<main class="main"><div class="view" id="view">'+renderView()+"</div></main>" +
+    '<main class="main"><div class="view" id="view">'+renderView()+
+      '<footer class="app-footer">'+creditHtml()+"</footer></div></main>" +
     '<nav class="tabbar">' + tabs.map(([v,ic]) =>
       '<button data-action="tab" data-view="'+v+'" class="'+(view === v ? "active" : "")+'"><span class="tab-ic">'+icon(ic)+'</span><span class="tab-label">'+esc(t(v))+"</span></button>"
     ).join("") + "</nav>";
@@ -1660,9 +1779,17 @@ function a4MemoHtml(memo, customer){
   const due = memoDue(memo), paid = memoPaid(memo);
   const pays = memoPayments(memo);
   const items = memoItems(memo);
-  const brand = '<div class="a4-brand"><img class="a4-logo" src="'+LOGO+'" alt="MasterKhata logo" />' +
-    '<div><div class="a4-name">MASTER<span>KHATA</span></div>' +
-    '<div class="a4-tagline">INVENTORY • ACCOUNTS</div></div></div>';
+  /* Shop identity mainly: shop logo + shop name big, phone/address
+     below, small Powered by MasterKhata • Dhara Dev credit under it.
+     Falls back to MasterKhata branding when shop settings are empty. */
+  const brand = '<div class="a4-brand"><img class="a4-logo'+
+      (validPhotoDataUri(shopInfo().logo) ? " shop-logo-img" : "")+
+      '" src="'+shopLogo()+'" alt="'+esc(shopName())+' logo" />' +
+    '<div><div class="a4-name">'+
+      ((shopInfo().name || "").trim() ? esc(shopName()) : 'MASTER<span>KHATA</span>')+"</div>" +
+    '<div class="a4-contact">'+esc(shopContact() || "INVENTORY • ACCOUNTS")+"</div>" +
+    '<div class="a4-powered">'+esc(creditLine())+"</div></div></div>";
+  const memoCredit = '<div class="a4-credit">'+esc(creditLine())+"</div>";
   /* Light diagonal watermark (logo + name) behind BOTH sections —
      print-visible but very subtle; content/barcode stay readable. */
   const watermark = '<div class="a4-watermark" aria-hidden="true">'+
@@ -1714,7 +1841,7 @@ function a4MemoHtml(memo, customer){
       payBox("") +
       '<div class="a4-foot"><div class="a4-thanks">'+esc(t("thankYou"))+"</div>" +
         '<div class="a4-signs"><div><i></i><span>'+esc(t("signatureCustomer"))+"</span></div>" +
-        "<div><i></i><span>"+esc(t("signatureShop"))+"</span></div></div></div>" +
+        "<div><i></i><span>"+esc(t("signatureShop"))+"</span></div></div>"+memoCredit+"</div>" +
       '<div class="a4-cut">'+icon("scissors")+"<span>"+esc(t("cutHere"))+"</span></div>" +
     "</section>" +
     /* ---------- Shop section: bottom 1/3, full details, NO signatures ---------- */
@@ -1730,7 +1857,7 @@ function a4MemoHtml(memo, customer){
         (c.address ? "<div><span>"+esc(t("address"))+"</span><b>"+esc(c.address)+"</b></div>" : "") +
       "</div>" +
       '<div class="a4-shop-items">'+shopItems+"</div>" +
-      payBox("a4-pay-shop") +
+      payBox("a4-pay-shop") + memoCredit +
     "</section>" +
   "</div></div>";
 }
@@ -2094,10 +2221,12 @@ function stockDetailSheet(b){
 }
 /* ---------------- More: money / expenses / report / staff ---------------- */
 function viewMore(){
+  if(isStaff()) return "";   // balances/reports/users/shop settings: owner only
   const binCount = (S.recycleBin || []).length;
   let h = segBtns(moreTab, [
     ["money","wallet",t("money")], ["expenses","receipt",t("expense")],
     ["report","chart",t("report")], ["staff","id",t("staff")],
+    ["shop","store",t("shopSettings")],
     ["bin","trash",t("recycleBin") + (binCount ? " ("+binCount+")" : "")]
   ], "more-tab");
 
@@ -2193,12 +2322,37 @@ function viewMore(){
     if(!S.transactions.length) h += '<div class="empty" style="margin-top:14px">'+icon("chart")+"<br>"+esc(t("guide"))+"</div>";
   }
 
+  else if(moreTab === "shop"){
+    /* Owner only (staff never reach More). White-label identity for
+       this shop's own hosting: name/logo mainly, Powered by below. */
+    const shop = shopInfo();
+    h += '<p class="muted" style="margin-bottom:12px;line-height:1.6">'+esc(t("shopSettingsHint"))+"</p>";
+    h += '<form data-form="shop-settings" class="card shop-settings-form" style="padding:16px">' +
+      field(t("shopLogo"), photoFieldHtml("shop-logo", shop.logo,
+        '<img src="'+LOGO+'" alt="MasterKhata logo" />')) +
+      field(t("shopName"), textIn("shopName", t("shopNamePh"), shop.name)) +
+      field(t("shopPhone"), textIn("shopPhone", "01XXXXXXXXX", shop.phone, "tel")) +
+      field(t("shopAddress"), textIn("shopAddress", t("address"), shop.address)) +
+      '<button type="submit" class="btn">'+icon("check")+esc(t("save"))+"</button></form>";
+    h += '<h3 class="section-title">'+icon("id")+esc(t("about"))+'</h3><div class="card about-card">' +
+      '<div class="about-brand"><img src="'+LOGO+'" alt="MasterKhata logo" />' +
+      '<div><div class="t">MasterKhata</div><div class="s">'+esc(t("sub"))+"</div></div></div>" +
+      creditHtml("about-credit") + "</div>";
+  }
+
   else if(moreTab === "staff"){
     h += '<p class="muted" style="margin-bottom:12px;line-height:1.6">'+esc(t("staffHint"))+"</p>";
+    /* Main admin/owner user: no photo needed (and no photo field). */
+    h += '<div class="card"><div class="row-item"><div class="avatar admin-avatar">'+icon("lock")+
+      '</div><div class="grow"><div class="t">'+esc(t("adminOwner"))+
+      '</div><div class="s">'+esc(t("adminNoPhoto"))+'</div></div>'+
+      '<span class="pill teal">Admin</span></div></div>';
     h += S.staff.length
-      ? '<div class="card">'+S.staff.map(x =>
-          '<div class="row-item"><div class="avatar">'+icon("id")+'</div><div class="grow"><div class="t">'+esc(x.name)+
+      ? '<div class="card" style="margin-top:12px">'+S.staff.map(x =>
+          '<div class="row-item">'+staffAvatarHtml(x)+'<div class="grow"><div class="t">'+esc(x.name)+
           '</div><div class="s">'+esc(t("staffId"))+": "+esc(x.staffId)+'</div></div>'+
+          '<button type="button" class="icon-btn small" data-action="edit-staff" data-id="'+x.id+
+            '" aria-label="'+esc(t("editStaff"))+'">'+icon("edit")+"</button>"+
           holdBtn("del-staff", x.id)+"</div>"
         ).join("")+"</div>"
       : '<div class="empty">'+icon("id")+"<br>"+esc(t("noStaff"))+"</div>";
@@ -2558,17 +2712,21 @@ function a4PeriodReportHtml(kind, period){
   return '<div class="report-wrap"><div class="report-page" id="a4-report">'+
     '<div class="report-watermark" aria-hidden="true"><img src="'+LOGO+'" alt="" />'+
       "<span>MASTERKHATA</span></div>"+
-    '<div class="report-head"><div class="report-brand">'+
-      '<img class="report-logo" src="'+LOGO+'" alt="MasterKhata logo" />'+
-      '<div><div class="report-name">MASTER<span>KHATA</span></div>'+
-      '<div class="report-tagline">INVENTORY • ACCOUNTS</div></div></div>'+
+    '<div class="report-head"><div class="report-brand">' +
+      '<img class="report-logo'+(validPhotoDataUri(shopInfo().logo) ? " shop-logo-img" : "")+
+      '" src="'+shopLogo()+'" alt="'+esc(shopName())+' logo" />' +
+      '<div><div class="report-name">'+
+        ((shopInfo().name || "").trim() ? esc(shopName()) : 'MASTER<span>KHATA</span>')+"</div>" +
+      '<div class="report-contact">'+esc(shopContact() || "INVENTORY • ACCOUNTS")+"</div>" +
+      '<div class="report-powered">'+esc(creditLine())+"</div></div></div>" +
       '<div class="report-badge">'+esc(t(isDaily ? "dailyReport" : "monthlyReport"))+"</div></div>"+
     '<div class="report-meta"><span><b>'+esc(t(isDaily ? "date" : "month"))+":</b> "+
       esc(periodLabel)+"</span><span><b>"+esc(t("generated"))+":</b> "+
       esc(generated)+"</span></div>"+
     (isDaily ? dailyReportBodyHtml(d) : monthlyReportBodyHtml(d))+
-    '<div class="report-foot">MasterKhata · '+esc(t(isDaily ? "dailyReport" : "monthlyReport"))+
-      " · "+esc(periodLabel)+"</div>"+
+    '<div class="report-foot">'+esc(shopName())+" · "+
+      esc(t(isDaily ? "dailyReport" : "monthlyReport")) +
+      " · "+esc(periodLabel)+"<br>"+esc(creditLine())+"</div>" +
     "</div></div>";
 }
 function openPeriodReport(kind){
@@ -3995,21 +4153,27 @@ function openExpenseSheet(){
     formActions()+
   "</form>");
 }
-function openStaffSheet(){
-  openSheet(sheetHead("id", t("addStaff"), t("staffHint"))+
-  '<form data-form="staff">'+
-    field(t("name"), textIn("name", t("name")))+
-    '<div class="field-row">'+field(t("staffId"), textIn("staffId", "STF-01"))+
-      field(t("pin"), textIn("pin", "1234", "", "password"))+"</div>"+
-    formActions()+
+function openStaffSheet(person){
+  if(isStaff()) return;   // user management is owner-only; staff only add stock + sell
+  const x = person || {};
+  openSheet(sheetHead("id", person ? t("editStaff") : t("addStaff"), t("staffHint")) +
+  '<form data-form="staff"'+(person ? ' data-id="'+person.id+'"' : "")+">" +
+    field(t("staffPhoto")+" — "+t("photoOptional"),
+      photoFieldHtml("staff-photo", x.photo,
+        '<span class="photo-initials">'+esc(initialsOf(x.name || t("staff")))+"</span>")) +
+    field(t("name"), textIn("name", t("name"), x.name)) +
+    '<div class="field-row">'+field(t("staffId"), textIn("staffId", "STF-01", x.staffId)) +
+      field(t("pin"), textIn("pin", person ? "••••" : "1234", "", "password"))+"</div>" +
+    formActions() +
   "</form>");
 }
 function openStaffLoginSheet(){
   openSheet(sheetHead("lock", t("staffMode"), t("staffHint"))+
-  '<form data-form="staff-login">'+
-    field(t("staffId"), textIn("staffId", "STF-01"))+
-    field(t("pin"), textIn("pin", "••••", "", "password"))+
-    formActions(t("staffMode"))+
+  '<form data-form="staff-login">' +
+    field(t("staffId"), textIn("staffId", "STF-01")) +
+    field(t("pin"), textIn("pin", "••••", "", "password")) +
+    formActions(t("staffMode")) +
+    creditHtml("login-credit") +
   "</form>");
 }
 
@@ -4319,9 +4483,23 @@ function handleForm(form){
     addTxn("expense", -amount, head ? head.name : t("expense"), { source });
     save(); closeSheet(); render(); toast(t("expenseDone"));
   }
+  else if(kind === "shop-settings"){
+    if(isStaff()) return;   // owner only — staff cannot edit shop identity
+    const photo = get("photoData");
+    S.shop = { name:get("shopName"), phone:get("shopPhone"),
+      address:get("shopAddress"), logo: validPhotoDataUri(photo) ? photo : "" };
+    save(); render(); toast(t("shopSaved"));
+  }
   else if(kind === "staff"){
-    if(!get("name") || !get("staffId") || !get("pin")) return toast(t("required"));
-    S.staff.unshift({ id:uid(), name:get("name"), staffId:get("staffId"), pin:get("pin") });
+    if(isStaff()) return;   // staff cannot add/edit users
+    const existing = form.dataset.id ? S.staff.find(x => x.id === form.dataset.id) : null;
+    if(!get("name") || !get("staffId") || (!existing && !get("pin"))) return toast(t("required"));
+    const photo = get("photoData");
+    const fields = { name:get("name"), staffId:get("staffId"),
+      photo: validPhotoDataUri(photo) ? photo : "" };
+    if(get("pin")) fields.pin = get("pin");
+    if(existing) Object.assign(existing, fields);
+    else S.staff.unshift(Object.assign({ id:uid(), pin:get("pin") }, fields));
     save(); closeSheet(); render(); toast(t("saved"));
   }
   else if(kind === "staff-login"){
@@ -4695,7 +4873,21 @@ document.addEventListener("click", e => {
   else if(a === "open-bank") openBankSheet();
   else if(a === "open-bank-balance"){ const b = bankById(id); if(b) openBankBalanceSheet(b); }
   else if(a === "open-expense") openExpenseSheet();
-  else if(a === "open-staff") openStaffSheet();
+  else if(a === "open-staff"){ if(!isStaff()) openStaffSheet(); }
+  else if(a === "edit-staff"){ const x = S.staff.find(y => y.id === id); if(x && !isStaff()) openStaffSheet(x); }
+  else if(a === "open-shop-settings"){ if(!isStaff()){ view = "more"; moreTab = "shop"; render(); } }
+  else if(a === "remove-photo"){
+    const wrap = el.closest(".photo-field");
+    if(wrap){
+      const hidden = wrap.querySelector('input[name="photoData"]');
+      if(hidden) hidden.value = "";
+      const preview = wrap.querySelector(".photo-preview");
+      if(preview) preview.innerHTML = el.dataset.kind === "shop-logo"
+        ? '<img src="'+LOGO+'" alt="MasterKhata logo" />'
+        : '<span class="photo-initials">?</span>';
+      el.remove();
+    }
+  }
   else if(a === "open-staff-login") openStaffLoginSheet();
   else if(a === "person-report"){ const p = personById(id); if(p && !isStaff()) personReportSheet(p); }
   else if(a === "person-due"){ const p = personById(id); if(p) personDueSheet(p, el.dataset.kind); }
@@ -4791,6 +4983,37 @@ document.addEventListener("change", e => {
     }
     return;
   }
+  if(e.target.matches && e.target.matches("[data-photo-input]")){
+    const input = e.target;
+    const file = input.files && input.files[0];
+    input.value = "";
+    if(!file) return;
+    const kind = input.dataset.photoInput;
+    const maxDim = kind === "shop-logo" ? 256 : 200;
+    processPhotoFile(file, maxDim, uri => {
+      if(!uri) return toast(t("photoTooLarge")+" / "+t("photoBad"));
+      const wrap = input.closest(".photo-field");
+      if(!wrap) return;
+      const hidden = wrap.querySelector('input[name="photoData"]');
+      if(hidden) hidden.value = uri;
+      const preview = wrap.querySelector(".photo-preview");
+      if(preview) preview.innerHTML = '<img src="'+uri+'" alt="" />';
+      const label = wrap.querySelector(".photo-upload");
+      if(label && label.childNodes[1]) label.childNodes[1].textContent = t("changePhoto");
+      if(!wrap.querySelector('[data-action="remove-photo"]')){
+        const actions = wrap.querySelector(".photo-actions");
+        if(actions){
+          const btn = document.createElement("button");
+          btn.type = "button"; btn.className = "btn small danger-soft";
+          btn.dataset.action = "remove-photo"; btn.dataset.kind = kind;
+          btn.innerHTML = icon("trash") + esc(t("removePhoto"));
+          actions.insertBefore(btn, actions.querySelector(".photo-hint"));
+        }
+      }
+      toast(t("saved"));
+    });
+    return;
+  }
   if(e.target.id === "stock-camera-input"){
     const file = e.target.files && e.target.files[0];
     e.target.value = "";
@@ -4828,6 +5051,16 @@ function normalizeState(){
   if(!Array.isArray(S.colorOptions)) S.colorOptions = defaultState().colorOptions;
   if(!Array.isArray(S.variantOptions)) S.variantOptions = defaultState().variantOptions;
   if(!Array.isArray(S.deletedStock)) S.deletedStock = [];
+  /* Multi-shop identity + staff photos: old saved data has neither. */
+  const shopDefaults = { name:"", logo:"", phone:"", address:"" };
+  S.shop = Object.assign({}, shopDefaults,
+    (S.shop && typeof S.shop === "object") ? S.shop : {});
+  ["name","phone","address"].forEach(k => {
+    if(typeof S.shop[k] !== "string") S.shop[k] = "";
+  });
+  if(!validPhotoDataUri(S.shop.logo)) S.shop.logo = "";
+  if(!Array.isArray(S.staff)) S.staff = [];
+  S.staff.forEach(x => { if(!validPhotoDataUri(x.photo)) x.photo = ""; });
   if(!Array.isArray(S.models)) S.models = [];
   S.models.forEach(m => {
     if(m.brand && !S.brandOptions.includes(m.brand)) S.brandOptions.push(m.brand);
