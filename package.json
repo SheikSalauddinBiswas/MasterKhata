@@ -1,0 +1,1 @@
+{"dependencies":{"@neondatabase/serverless":"^1.0.0"},"description":"MasterKhata — mobile-first inventory & accounts app for mobile/gadget shops (Vercel + Neon)","engines":{"node":">=18"},"name":"masterkhata","private":true,"type":"module","version":"1.0.0"}

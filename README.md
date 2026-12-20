@@ -38,7 +38,7 @@ Track products coming in and going out, money coming in and being spent — all 
 - **Daily ও Monthly A4 Report** — Report section-এ **Daily Report** (তারিখ বাছুন, default আজ) আর **Monthly Report** (মাস বাছুন, default চলতি মাস) আছে; দুটোই **A4 পেজে list আকারে** দেখাবে (সাদা paper, ~10pt, হালকা watermark, logo/header সহ) আর **Print (A4)** করা যাবে — লম্বা list পরের পেজে গেলেও table header repeat হবে। Daily-তে summary (মোট বিক্রি, পাওয়া টাকা/income, customer due, মোট কেনাকাটা, supplier-কে পরিশোধ, supplier due, খরচ, আনুমানিক লাভ) সহ **বিক্রির list** (মেমো নং, customer, মডেল/IMEI, মোট, পাওয়া, due), **কেনাকাটার list** (supplier, মডেল/IMEI, মোট, পরিশোধ, due), **খরচের list** (খাত, মাধ্যম, পরিমাণ) আর **Cash/Bank টাকা চলাচল** (ঢুকেছে/বেরিয়েছে/net); কোনো section খালি থাকলে "কোনো তথ্য নেই" দেখাবে। Monthly-তে মাসের summary সহ **দিন অনুযায়ী list** (তারিখ, বিক্রি, পাওয়া টাকা, কেনাকাটা, খরচ, লাভ) ও মোটের row, বেশি বিক্রি হওয়া মডেল / বেশি কেনা supplier / বেশি কেনা customer, আর Cash/Bank চলাচল। হিসাব আগের নিয়মেই: income মানে পাওয়া টাকা, due আলাদা, খরচ নিজের cash/bank source থেকেই। স্টাফ মোডে report দেখা যাবে না
 - **স্টক Edit/Delete ও Deleted Stock archive** — বর্তমান স্টকের প্রতিটি item-এ **Edit** (পরিমাণ, দাম, IMEI, SKU, supplier ঠিক করা) ও **Delete** আছে। স্টক মুছতে **কারণের note বাধ্যতামূলক** এবং ২ সেকেন্ড hold করতে হয়; মোছা স্টক স্টক সেকশনের আলাদা **Deleted Stock** মেনুতে **মাস-wise archive/report** আকারে note-সহ থেকে যায়
 - **মোবাইল-ফার্স্ট UI** — উপরের মেনু বার (আরও/স্টক/মানুষ) **হাত দিয়ে slide/swipe** করা যায়, প্রতিটি মেনুর লেখায় আলাদা রঙ; নিচে ট্যাব বার, বড় টাচ বাটন, নিচ থেকে ওঠা বটম-শিট ফর্ম, প্রতিটি আইকনে click animation
-- ডেটা ব্রাউজারের **localStorage**-এ সেভ থাকে; অ্যাপ খালি অবস্থায় শুরু হয় (কোনো ভুয়া ডেটা নেই)
+- **Cloud database (Neon)** — Vercel-এ host করলে ডেটা **Neon Postgres**-এ সেভ হয় (`/api/state` দিয়ে), তাই যেকোনো device/browser থেকে খুললেই একই ডেটা পাওয়া যাবে; header-এ ছোট sync status দেখাবে (**Cloud-এ save হয়েছে** / শুধু এই device-এ)। প্রথমবার cloud খালি থাকলে এই device-এর পুরনো localStorage ডেটা নিজে থেকে cloud-এ উঠে যাবে। Local file/GitHub Pages/offline-এ আগের মতোই **localStorage**-এ চলবে (fallback)। অ্যাপ খালি অবস্থায় শুরু হয় (কোনো ভুয়া ডেটা নেই)
 
 ## How to run / কীভাবে চালাবেন
 
@@ -56,7 +56,18 @@ python3 -m http.server 8000
 npx serve .
 ```
 
-তারপর ব্রাউজারে `http://localhost:8000` খুলুন। মোবাইলে দেখতে একই Wi-Fi থেকে কম্পিউটারের IP দিয়ে খুলুন, অথবা ব্রাউজারের device toolbar ব্যবহার করুন।
+তারপর ব্রাউজারে `http://localhost:8000` খুলুন। মোবাইলে দেখতে একই Wi-Fi থেকে কম্পিউটারের IP দিয়ে খুলুন, অথবা ব্রাউজারের device toolbar ব্যবহার করুন। (Local-এ cloud sync হবে না, localStorage-এই চলবে।)
+
+### Vercel + Neon cloud database / ক্লাউড ডেটাবেস সেটআপ
+
+1. Repo-টা Vercel-এ import/deploy করুন।
+2. Vercel project → **Storage / Marketplace** → **Neon** → **Free** plan → database তৈরি করে project-এর সাথে **Connect** করুন (Production + Preview)। Vercel নিজেই `DATABASE_URL` environment variable বসিয়ে দেবে — কোনো password copy করতে হবে না, code-এও কোনো credential নেই।
+3. আবার deploy করুন (push করলেই auto deploy)। App খুললে header-এ **Cloud-এ save হয়েছে** দেখাবে; কিছু যোগ করে refresh দিলে বা অন্য browser/device-এ খুললেও ডেটা থাকবে।
+4. Table (`masterkhata_state`) প্রথম ব্যবহারেই নিজে তৈরি হয়ে যায়।
+
+> 🔐 **নিরাপত্তা নোট:** এখন `/api/state` site-এর URL জানা যে কেউ খুলতে পারবে। চাইলে Vercel-এ `MASTERKHATA_API_KEY` নামে একটা environment variable বসান (নিজের পছন্দের গোপন key) — তাহলে app প্রথমবার key চাইবে, একবার দিলেই ওই device-এ সেভ থাকবে। আসল owner login/PIN সার্ভার-সাইডে করা পরের ধাপ।
+>
+> Security note: by default anyone with the site URL can read/write `/api/state`. Set a `MASTERKHATA_API_KEY` env var in Vercel to lock it; the app asks for the key once per device.
 
 ## Project structure / প্রজেক্ট কাঠামো
 
@@ -66,7 +77,11 @@ MasterKhata/
 ├── css/
 │   └── styles.css    # Mobile-first styles, Day/Night themes, animations
 ├── js/
-│   └── app.js        # All app logic: i18n, state (localStorage), views, forms
+│   └── app.js        # All app logic: i18n, state + cloud sync, views, forms
+├── api/
+│   ├── state.js      # Vercel serverless route (Neon via DATABASE_URL)
+│   └── _stateCore.js # Handler logic (validation, optional API key)
+├── package.json      # @neondatabase/serverless dependency (Vercel installs it)
 ├── README.md
 └── .gitignore
 ```
@@ -74,7 +89,8 @@ MasterKhata/
 ## Roadmap / পরবর্তী পরিকল্পনা
 
 - [ ] মোবাইল অ্যাপ (PWA / React Native / Flutter) — একই ডিজাইন ও ফ্লো
-- [ ] ব্যাকএন্ড + ডেটাবেস, মালিক/স্টাফের আসল লগইন ও পারমিশন
+- [x] ব্যাকএন্ড + ডেটাবেস (Vercel serverless API + Neon Postgres, localStorage fallback)
+- [ ] মালিক/স্টাফের আসল লগইন ও সার্ভার-সাইড পারমিশন
 - [x] স্টক এন্ট্রিতে IMEI (ম্যানুয়াল + ক্যামেরা বারকোড স্ক্যান) ও SKU
 - [x] RAM master option (Brand/Storage-এর মতো save-once dropdown)
 - [x] Multi-IMEI stock-in (+ icon, একটা করে scan — scan হলেই camera বন্ধ, আবার খুলে পরেরটা, একসাথে multiple stock add, total cost অনুযায়ী payment)
@@ -91,6 +107,6 @@ MasterKhata/
 - [x] People-এ পাওনা টাকা (customer due) / দেনা টাকা (supplier due) — row-তে amount chip, section total, amount tap-এ report list
 - [ ] ডেটা ব্যাকআপ/এক্সপোর্ট
 
-> ⚠️ এটি ডেমো ফ্রন্টএন্ড: ডেটা শুধু এই ব্রাউজারেই থাকে এবং স্টাফ PIN যাচাই ক্লায়েন্ট-সাইডে হয়। আসল ব্যবহারের আগে ব্যাকএন্ড ও সার্ভার-সাইড নিরাপত্তা যোগ করতে হবে।
+> ⚠️ Vercel + Neon-এ ডেটা cloud database-এ থাকে, কিন্তু স্টাফ PIN যাচাই এখনো ক্লায়েন্ট-সাইডে হয় এবং API default-এ খোলা থাকে (উপরে `MASTERKHATA_API_KEY` নোট দেখুন)। আসল ব্যবহারের আগে owner login ও সার্ভার-সাইড নিরাপত্তা যোগ করা উচিত।
 >
-> This is a demo frontend: data lives only in this browser and staff PIN checks are client-side. Add a backend with server-side security before real use.
+> On Vercel + Neon, data lives in the cloud database, but staff PIN checks are still client-side and the API is open by default (see the `MASTERKHATA_API_KEY` note above). Add owner login and server-side security before real use.
