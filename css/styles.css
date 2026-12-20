@@ -936,3 +936,87 @@ html[data-theme="dark"] .dup-popup.supplier-due h2{color:#fbbf24}
   body.printing-memo .a4-thanks,
   body.printing-memo .a4-signs span{font-size:10pt}
 }
+
+/* ---------- New Sell dropdown (collapsed by default) ---------- */
+.new-sell{margin-top:16px}
+.new-sell-head{
+  width:100%;display:flex;align-items:center;gap:10px;text-align:left;
+  padding:17px 18px;min-height:58px;color:var(--text);
+}
+.new-sell-title{
+  display:flex;align-items:center;gap:9px;flex:none;
+  font-size:16px;font-weight:800;line-height:1.25;
+}
+.new-sell-title svg{width:21px;height:21px;color:var(--teal);flex:none}
+html[data-theme="dark"] .new-sell-title svg{color:var(--teal-2)}
+.new-sell-summary{
+  margin-left:auto;min-width:0;font-size:12.5px;font-weight:700;
+  color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.new-sell-chevron{
+  flex:none;margin-left:auto;width:34px;height:34px;border-radius:11px;
+  display:grid;place-items:center;color:var(--teal);
+  background:rgba(20,184,166,.13);transition:transform .35s ease;
+}
+.new-sell-summary + .new-sell-chevron{margin-left:0}
+.new-sell-chevron svg{width:20px;height:20px}
+.new-sell.open .new-sell-chevron{transform:rotate(180deg)}
+/* Animated pull-down: grid rows 0fr -> 1fr, content clipped while
+   moving; visibility keeps hidden fields out of tab order. */
+.new-sell-body{
+  display:grid;grid-template-rows:0fr;visibility:hidden;
+  transition:grid-template-rows .38s cubic-bezier(.22,1,.36,1),visibility 0s .38s;
+}
+.new-sell.open .new-sell-body{
+  grid-template-rows:1fr;visibility:visible;
+  transition:grid-template-rows .38s cubic-bezier(.22,1,.36,1),visibility 0s;
+}
+.new-sell-inner{overflow:hidden;min-height:0}
+.new-sell-form{padding:2px 18px 18px;border-top:1px solid var(--border)}
+.new-sell-form > .field:first-child{margin-top:14px}
+@media(max-width:360px){
+  .new-sell-head{padding:15px 14px;gap:8px}
+  .new-sell-title{font-size:15px}
+  .new-sell-form{padding:2px 14px 16px}
+}
+
+/* ---------- Stock details card (search / scan / stock list) ---------- */
+.stock-detail{
+  border:1.5px solid var(--border);border-radius:16px;padding:16px;
+  background:var(--surface-2);overflow:hidden;
+}
+.sd-head{display:flex;align-items:flex-start;gap:12px}
+.sd-icon{
+  flex:none;width:46px;height:46px;border-radius:14px;display:grid;
+  place-items:center;background:var(--grad);color:#fff;
+  box-shadow:0 6px 14px rgba(15,118,110,.30);
+}
+.sd-icon svg{width:24px;height:24px}
+.sd-title-wrap{flex:1;min-width:0}
+.sd-model{
+  font-size:16.5px;font-weight:800;line-height:1.4;
+  overflow-wrap:anywhere;word-break:break-word;
+}
+.sd-badges{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
+.sd-badges .pill{margin-right:0}
+.sd-grid{
+  display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;
+  margin-top:15px;padding-top:14px;border-top:1px dashed var(--border);
+}
+.sd-item{min-width:0;display:flex;flex-direction:column;gap:2px}
+.sd-item.full{grid-column:1 / -1}
+.sd-k{font-size:11.5px;font-weight:700;color:var(--muted);line-height:1.3}
+.sd-v{
+  font-size:14.5px;font-weight:700;line-height:1.45;
+  overflow-wrap:anywhere;word-break:break-word;
+}
+.sd-mono .sd-v{letter-spacing:.4px}
+.sd-price .sd-v{color:var(--teal);font-size:16px}
+html[data-theme="dark"] .sd-price .sd-v{color:var(--teal-2)}
+.sd-actions{flex-wrap:wrap}
+.sd-actions .btn{flex:1 1 42%;min-height:50px}
+@media(max-width:360px){
+  .stock-detail{padding:14px}
+  .sd-grid{gap:9px 10px}
+  .sd-model{font-size:15.5px}
+}

@@ -381,6 +381,18 @@ let moreTab = "money";        // money | expenses | report | staff
 let searchQ = "";
 let saleSearchQ = "";       // Sell → Search sale query (kept across re-renders)
 let saleItems = [];         // Sell form mobiles [{batchId,price}] — multi-mobile sale
+let newSellOpen = false;    // New Sell dropdown: collapsed/hidden by default
+let saleDraft = { phone:"", customerId:"", cname:"", caddr:"", payments:null };
+function captureSaleDraft(){
+  const form = document.querySelector('form[data-form="sale"]');
+  if(!form) return;
+  const get = n => { const el = form.querySelector('[name="'+n+'"]'); return el ? el.value : ""; };
+  saleDraft = { phone:get("phone"), customerId:get("customerId"),
+    cname:get("cname"), caddr:get("caddr"), payments:readSalePayments(form) };
+}
+function resetSaleDraft(){
+  saleDraft = { phone:"", customerId:"", cname:"", caddr:"", payments:null };
+}
 
 /* ---------------- Derived helpers ---------------- */
 const modelById = id => S.models.find(m => m.id === id);
@@ -1202,9 +1214,24 @@ function viewSell(){
     '<button class="btn" style="margin-top:16px" data-action="open-stockin">'+icon("box")+esc(t("stockIn"))+"</button>"+
     salesHistoryHtml();
   lastSaleAutoTotal = saleFormTotal();
+  const payRows = (saleDraft.payments && saleDraft.payments.length)
+    ? saleDraft.payments.map(x => salePaymentRow(x.source, x.amount)).join("")
+    : salePaymentRow("cash", saleFormTotal() || "");
   return sellToolsHtml()+
-  '<h3 class="section-title">'+icon("receipt")+esc(t("newSale"))+"</h3>"+
-  '<form data-form="sale" class="card" style="padding:18px" novalidate>'+
+  /* New Sell dropdown/accordion: header only by default; tap pulls the
+     form down, tap again hides it. Toggling never re-renders, so
+     entered items/customer/payment stay exactly as typed. */
+  '<div class="card new-sell'+(newSellOpen ? " open" : "")+'" id="new-sell-card">'+
+    '<button type="button" class="new-sell-head" data-action="toggle-new-sell" '+
+      'aria-expanded="'+(newSellOpen ? "true" : "false")+'" aria-controls="new-sell-body">'+
+      '<span class="new-sell-title">'+icon("receipt")+esc(t("newSale"))+"</span>"+
+      (saleItems.length
+        ? '<span class="new-sell-summary">'+saleItems.length+" "+esc(t("mobilesSelected"))+
+          " · "+money(saleItemsTotal())+"</span>" : "")+
+      '<span class="new-sell-chevron">'+icon("chevron")+"</span>"+
+    "</button>"+
+    '<div class="new-sell-body" id="new-sell-body"><div class="new-sell-inner">'+
+  '<form data-form="sale" class="new-sell-form" novalidate>'+
     '<div class="field"><label>'+esc(t("saleImei"))+' *</label><div class="imei-row sale-imei-row">'+
       '<div id="sale-imei-wrap">'+saleImeiCombo(null, "")+"</div>"+
       '<button type="button" class="add-imei-btn" data-action="add-sale-item" aria-label="'+
@@ -1216,22 +1243,22 @@ function viewSell(){
       '<div id="sale-items">'+saleItemsHtml()+"</div></div>"+
     '<div class="field"><label>'+esc(t("customerPhone"))+' *</label><div class="supplier-combo customer-combo">'+
       '<input name="phone" class="supplier-input customer-input" type="tel" placeholder="'+
-        esc(t("customerSearchPh"))+'" autocomplete="off">'+
-      '<input type="hidden" name="customerId" value="">'+
+        esc(t("customerSearchPh"))+'" autocomplete="off" value="'+esc(saleDraft.phone)+'">'+
+      '<input type="hidden" name="customerId" value="'+esc(saleDraft.customerId)+'">'+
       '<button type="button" class="supplier-arrow" data-action="customer-arrow" aria-label="'+
         esc(t("customers"))+'">'+icon("chevron")+"</button>"+
       '<div class="supplier-list customer-list" hidden></div></div></div>'+
-    '<p class="hint ok" id="autofill-hint" style="display:none;margin:-6px 0 12px">'+esc(t("autofill"))+"</p>"+
-    field(t("customerName"), textIn("cname", t("name")))+
-    field(t("customerAddr"), textIn("caddr", t("address")))+
+    '<p class="hint ok" id="autofill-hint" style="display:'+(saleDraft.customerId ? "block" : "none")+';margin:-6px 0 12px">'+esc(t("autofill"))+"</p>"+
+    field(t("customerName"), textIn("cname", t("name"), saleDraft.cname))+
+    field(t("customerAddr"), textIn("caddr", t("address"), saleDraft.caddr))+
     '<p class="hint" style="margin:-6px 0 12px">'+esc(t("customerNewHint"))+"</p>"+
     '<div class="field"><label>'+esc(t("salePayment"))+"</label>"+
-      '<div id="sale-pay-rows">'+salePaymentRow("cash", saleFormTotal() || "")+"</div>"+
+      '<div id="sale-pay-rows">'+payRows+"</div>"+
       '<button type="button" class="btn small secondary" data-action="add-sale-payment-row" style="margin-top:9px">'+
         icon("plus")+esc(t("addSalePayment"))+"</button>"+
       '<p class="hint" id="sale-pay-remaining"></p></div>'+
     '<button type="submit" class="btn">'+icon("receipt")+esc(t("createMemo"))+"</button>"+
-  "</form>" + salesHistoryHtml();
+  "</form></div></div></div>" + salesHistoryHtml();
 }
 function bindSellForm(){
   lastSaleAutoTotal = saleFormTotal();
@@ -1712,26 +1739,45 @@ function openGlobalSearch(){
 function stockDetailSheet(b){
   const staff = isStaff();
   const supplier = b.supplierId ? personById(b.supplierId) : null;
-  const row = (k, v) => v ? "<tr><td>"+esc(k)+"</td><td>"+esc(v)+"</td></tr>" : "";
-  openSheet(sheetHead("box", t("stockDetail"), modelLabel(modelById(b.modelId)))+
-    '<div class="memo"><table>'+
-      row(t("selectModel"), modelLabel(modelById(b.modelId)))+
-      row("IMEI", (b.imei || "—") + (b.rebuy ? " · " + t("rebuyTag") : ""))+
-      row("SKU", b.sku)+
-      row(t("qty"), b.qty+" "+t("pcs"))+
-      (staff ? "" : row(t("buyPrice"), money(b.buyPrice)))+
-      row(t("sellPrice"), money(b.sellPrice))+
-      (staff ? "" : row(t("supplier"), supplier ? supplierDisplay(supplier) : ""))+
-      row(t("stockDate"), b.date)+
-      (staff ? "" : row(t("paymentMethod"), paymentsLabel(b.payments, b.source)))+
-    "</table></div>"+
-    '<div class="sheet-actions">'+
+  const label = modelLabel(modelById(b.modelId));
+  /* Tidy label:value grid — long model/IMEI/supplier/payment values
+     wrap inside their own cell (the old memo table used nowrap on
+     the value column, which broke the layout from search/scan). */
+  const item = (k, v, cls) => (v === "" || v == null) ? "" :
+    '<div class="sd-item'+(cls ? " "+cls : "")+'"><span class="sd-k">'+esc(k)+
+    '</span><span class="sd-v">'+esc(v)+"</span></div>";
+  openSheet(sheetHead("box", t("stockDetail"), "")+
+    '<div class="stock-detail">'+
+      '<div class="sd-head"><span class="sd-icon">'+icon("phone")+"</span>"+
+        '<div class="sd-title-wrap"><div class="sd-model">'+esc(label)+"</div>"+
+        '<div class="sd-badges"><span class="pill teal">'+esc(t("inStock"))+
+          " · "+b.qty+" "+esc(t("pcs"))+"</span>"+
+          (b.rebuy ? '<span class="pill violet">'+esc(t("rebuyTag"))+"</span>" : "")+
+        "</div></div></div>"+
+      '<div class="sd-grid">'+
+        item("IMEI", b.imei || "—", "full sd-mono")+
+        item("SKU", b.sku)+
+        item(t("qty"), b.qty+" "+t("pcs"))+
+        item(t("stockDate"), b.date)+
+        (staff ? "" : item(t("buyPrice"), money(b.buyPrice)))+
+        item(t("sellPrice"), money(b.sellPrice), "sd-price")+
+        (staff ? "" : item(t("supplier"),
+          supplier ? supplierDisplay(supplier) : "", "full"))+
+        (staff ? "" : item(t("paymentMethod"),
+          paymentsLabel(b.payments, b.source), "full"))+
+      "</div>"+
+    "</div>"+
+    '<div class="sheet-actions sd-actions">'+
+      '<button type="button" class="btn" data-action="sell-stock" data-id="'+b.id+'">'+
+        icon("cart")+esc(t("sell"))+"</button>"+
       (staff ? "" : '<button type="button" class="btn secondary" data-action="edit-stock" data-id="'+b.id+'">'+
         icon("edit")+esc(t("editStock"))+"</button>")+
-      '<button type="button" class="btn" data-action="close-sheet">'+icon("check")+esc(t("close"))+"</button>"+
+      (staff ? "" : '<button type="button" class="btn danger" data-action="delete-stock" data-id="'+b.id+'">'+
+        icon("trash")+esc(t("deleteStock"))+"</button>")+
+      '<button type="button" class="btn secondary" data-action="close-sheet">'+
+        icon("check")+esc(t("close"))+"</button>"+
     "</div>");
 }
-
 /* ---------------- More: money / expenses / report / staff ---------------- */
 function viewMore(){
   const binCount = (S.recycleBin || []).length;
@@ -3711,6 +3757,8 @@ function completeSale(pl){
       items:soldItems });
   pendingSale = null;
   saleItems = [];   // sale done — list cleared for the next sale
+  newSellOpen = false;   // dropdown hides again; memo opens on top
+  resetSaleDraft();
   save(); render(); showMemo(memo, customer);
   toast(pl.due > 0 ? t("saleDone")+" · "+t("due")+": "+money(pl.due) : t("saleDone"));
 }
@@ -3765,7 +3813,21 @@ document.addEventListener("click", e => {
   const el = e.target.closest("[data-action]");
   if(!el) return;
   const a = el.dataset.action, id = el.dataset.id;
-  if(a === "tab"){ view = el.dataset.view; searchQ = ""; render(); if(view === "sell") bindSellForm(); }
+  if(a === "toggle-new-sell"){
+    captureSaleDraft();
+    newSellOpen = !newSellOpen;
+    const card = document.getElementById("new-sell-card");
+    if(card) card.classList.toggle("open", newSellOpen);
+    el.setAttribute("aria-expanded", newSellOpen ? "true" : "false");
+    if(newSellOpen) bindSellForm();
+  }
+  else if(a === "sell-stock"){
+    const b = S.stock.find(x => x.id === id && x.qty > 0);
+    closeSheet(); view = "sell"; newSellOpen = true;
+    if(b) addSaleItem(b);
+    render(); bindSellForm();
+  }
+  else if(a === "tab"){ view = el.dataset.view; searchQ = ""; render(); if(view === "sell") bindSellForm(); }
   else if(a === "stock-tab"){ stockTab = el.dataset.v; render(); }
   else if(a === "people-tab"){ peopleTab = el.dataset.v; render(); bindPeopleSearch(); }
   else if(a === "more-tab"){ moreTab = el.dataset.v; render(); }
@@ -3900,14 +3962,14 @@ document.addEventListener("click", e => {
         readSalePayments(document.querySelector('form[data-form="sale"]')));
       host.insertAdjacentHTML("beforeend",
         salePaymentRow("", calc.due > 0 ? calc.due : ""));
-      updateSalePayUI(false);
+      updateSalePayUI(false); captureSaleDraft();
     }
   }
   else if(a === "remove-sale-payment-row"){
     const row = el.closest(".sale-pay-row");
     const host = document.getElementById("sale-pay-rows");
     if(row && host && host.querySelectorAll(".sale-pay-row").length > 1) row.remove();
-    updateSalePayUI(false);
+    updateSalePayUI(false); captureSaleDraft();
   }
   else if(a === "customer-arrow"){
     const combo = el.closest(".customer-combo");
@@ -3921,7 +3983,7 @@ document.addEventListener("click", e => {
   else if(a === "customer-pick"){
     const person = personById(id);
     const combo = el.closest(".customer-combo");
-    if(person){ fillCustomerFields(person);
+    if(person){ fillCustomerFields(person); captureSaleDraft();
       if(combo) combo.querySelector(".customer-list").hidden = true; }
   }
   else if(a === "supplier-due-yes") confirmSupplierDue();
@@ -4040,6 +4102,9 @@ document.addEventListener("input", e => {
      e.target.name === "qty" || e.target.name === "buyPrice" || e.target.name === "imei"))
     updatePayTotal(e.target.name === "qty" || e.target.name === "buyPrice" ||
                    e.target.name === "imei");
+  /* Keep the New Sell draft across collapse/re-render. */
+  if(e.target.closest && e.target.closest('form[data-form="sale"]'))
+    captureSaleDraft();
 });
 document.addEventListener("change", e => {
   if(e.target.id === "stock-camera-input"){
