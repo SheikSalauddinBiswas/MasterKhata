@@ -1675,3 +1675,199 @@ button.mini.due-mini:active{background:rgba(198,40,40,.5)}
 .hold-delete.wide.danger-hold{background:var(--expense);color:#fff;border-radius:99px;min-height:54px;flex:1;padding:12px 16px;font-weight:700}
 @media(max-width:430px){.danger-row{flex-direction:column;align-items:stretch}.danger-row .btn{max-width:none;width:100%}}
 }
+
+/* ---------- md screenshot fixes: compact reports, people cards,
+   light Quick Access icons, person photo/NID/other data ----------
+   Daily/Monthly report: body/tables max 10, headings max 11,
+   shop name max 12 (screen px / print pt), compact spacing,
+   full-width stacked top tables, no phone-preview overflow. */
+@media screen{
+  .report-wrap{overflow:visible;padding:2px 0 6px}
+  .report-page{width:100%;min-width:0;min-height:0;padding:12px;
+    font-size:10px;line-height:1.3;border-radius:8px}
+  .report-watermark img{width:150px;height:150px;border-radius:24px}
+  .report-watermark span{font-size:20px}
+  .report-head{gap:8px;padding-bottom:6px}
+  .report-brand{gap:7px}
+  .report-logo{width:30px;height:30px;border-radius:7px}
+  .report-name{font-size:12px;letter-spacing:.02em;line-height:1.2}
+  .report-contact{font-size:8.5px}
+  .report-powered{font-size:7.5px}
+  .report-badge{font-size:9.5px;padding:4px 8px}
+  .report-meta{padding:5px 0 1px;font-size:9.5px;gap:6px}
+  .report-summary{grid-template-columns:repeat(2,1fr);gap:5px;margin:7px 0 2px}
+  .report-summary-item{padding:5px 6px;border-width:1px;border-radius:7px}
+  .report-summary-item span{font-size:7.5px;line-height:1.25}
+  .report-summary-item b{font-size:10px;margin-top:1px}
+  .report-section-title{font-size:11px;margin:10px 0 0}
+  .report-table{font-size:10px;margin:4px 0 2px;table-layout:fixed;width:100%}
+  .report-table th{font-size:9px;padding:4px 5px;overflow-wrap:normal;word-break:normal}
+  .report-table td{font-size:10px;padding:3.5px 5px;overflow-wrap:anywhere}
+  .report-table .num,.report-table td.report-date{white-space:nowrap;overflow-wrap:normal}
+  .report-sub{font-size:8.5px}
+  .report-empty{padding:7px 5px!important}
+  .report-top-grid{display:block}
+  .report-foot{margin-top:10px;padding-top:6px;font-size:8.5px}
+  /* Column shares: name/date columns wide, qty/total narrow right. */
+  .report-daily-sales th:nth-child(1){width:15%}
+  .report-daily-sales th:nth-child(2){width:18%}
+  .report-daily-sales th:nth-child(3){width:29%}
+  .report-daily-sales th:nth-child(4){width:12%}
+  .report-daily-sales th:nth-child(5){width:13%}
+  .report-daily-sales th:nth-child(6){width:13%}
+  .report-daily-purchases th:nth-child(1){width:24%}
+  .report-daily-purchases th:nth-child(2){width:37%}
+  .report-daily-purchases th:nth-child(3),
+  .report-daily-purchases th:nth-child(4),
+  .report-daily-purchases th:nth-child(5){width:13%}
+  .report-daily-expenses th:nth-child(1){width:42%}
+  .report-daily-expenses th:nth-child(2){width:28%}
+  .report-daily-expenses th:nth-child(3){width:30%}
+  .report-movement-table th:nth-child(1){width:28%}
+  .report-movement-table th:nth-child(2),
+  .report-movement-table th:nth-child(3),
+  .report-movement-table th:nth-child(4){width:24%}
+  .report-monthly-days th:nth-child(1){width:20%}
+  .report-monthly-days th:nth-child(2){width:16%}
+  .report-monthly-days th:nth-child(3){width:16%}
+  .report-monthly-days th:nth-child(4){width:18%}
+  .report-monthly-days th:nth-child(5){width:14%}
+  .report-monthly-days th:nth-child(6){width:16%}
+  .report-top-table th:nth-child(1){width:64%}
+  .report-top-table th:nth-child(2){width:12%}
+  .report-top-table th:nth-child(3){width:24%}
+  .report-top-name{overflow-wrap:anywhere}
+  /* Report Close/Print buttons: normal height, not fat pills. */
+  .sheet-actions.report-actions{margin-top:12px}
+  .sheet-actions.report-actions .btn{min-height:48px;height:48px;
+    padding:10px 14px;font-size:16px;font-weight:700}
+  .sheet-actions.report-actions .btn svg{width:20px;height:20px;flex:none}
+
+  /* Home Quick Access: stronger colour/contrast in Light only. */
+  html:not([data-theme="dark"]) .quick .qic{border:1px solid currentColor}
+  html:not([data-theme="dark"]) .quick .qic svg{stroke-width:2.4}
+  html:not([data-theme="dark"]) .q-green{background:#c9f0d4;color:#087f35}
+  html:not([data-theme="dark"]) .q-blue{background:#c7e3ff;color:#075fa8}
+  html:not([data-theme="dark"]) .q-pink{background:#ffd3e4;color:#b0004f}
+  html:not([data-theme="dark"]) .q-violet{background:#e3d4ff;color:#5b21b6}
+  html:not([data-theme="dark"]) .q-teal{background:#bfeadd;color:#046c57}
+  html:not([data-theme="dark"]) .q-indigo{background:#c7e3ff;color:#075fa8}
+  html:not([data-theme="dark"]) .q-amber{background:#ffe3ae;color:#92400e}
+  html:not([data-theme="dark"]) .q-rose{background:#ffd3e4;color:#b0004f}
+
+  /* Customer/supplier card: tidy stacked rows, equal action pills. */
+  .people-list{display:grid;gap:12px}
+  .person-card{padding:14px;overflow:hidden}
+  .person-card-top{display:flex;align-items:flex-start;gap:12px;min-width:0}
+  .person-avatar{width:52px;height:52px;flex:none}
+  .person-identity{flex:1;min-width:0}
+  .person-name{font-size:17px;font-weight:700;line-height:1.3;overflow-wrap:anywhere}
+  .person-meta{font-size:14px;color:var(--dim);line-height:1.4;overflow-wrap:anywhere;margin-top:1px}
+  .person-role-chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+  .person-role-chips .pill{margin:0;line-height:1.25;white-space:nowrap}
+  .person-card .due-chips{margin-top:10px}
+  .person-card .due-chip{flex:1 1 150px;justify-content:center;min-height:48px}
+  .person-toggle-row{display:flex;align-items:center;justify-content:space-between;gap:12px;
+    margin-top:10px;padding:9px 12px;border-radius:16px;background:var(--surface-alt);
+    font-size:14px;font-weight:600}
+  .person-actions{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+  .person-action{min-height:46px;border-radius:99px;padding:9px 6px;
+    display:flex;align-items:center;justify-content:center;gap:6px;
+    font-size:14px;font-weight:700;min-width:0}
+  .person-action svg{width:18px;height:18px;flex:none}
+  .person-action span{white-space:nowrap}
+  .person-action.edit{background:var(--violet-bg);color:var(--violet)}
+  .person-action.report{background:var(--teal-bg);color:var(--accent)}
+  .person-action.delete{background:var(--expense-bg);color:var(--expense)}
+  @media(max-width:360px){
+    .person-card{padding:12px}
+    .person-action{gap:4px;font-size:13px;padding:8px 3px}
+    .person-action svg{width:16px;height:16px}
+  }
+
+  /* Person photo / NID card / other data */
+  .photo-preview.nid-preview{width:112px;height:72px;border-radius:16px;background:#fff}
+  .photo-preview.nid-preview img{object-fit:contain}
+  .field textarea{min-height:76px;resize:vertical;line-height:1.45}
+  .person-extra{border:1px solid var(--border);border-radius:20px;
+    background:var(--bg);padding:14px;margin-bottom:14px}
+  .person-extra-head{display:flex;align-items:flex-start;gap:12px;min-width:0}
+  .person-extra-avatar{width:56px;height:56px;flex:none}
+  .person-extra .grow{flex:1;min-width:0}
+  .person-extra .t{font-size:17px;font-weight:700;overflow-wrap:anywhere}
+  .person-extra .s{font-size:14px;color:var(--dim);overflow-wrap:anywhere;margin-top:1px}
+  .person-extra-row{display:flex;justify-content:space-between;gap:14px;
+    padding:10px 0 0;margin-top:10px;border-top:1px solid var(--border);font-size:14px}
+  .person-extra-row span{color:var(--dim);font-weight:600;flex:none}
+  .person-extra-row b{text-align:right;overflow-wrap:anywhere;min-width:0}
+  .person-extra-row.other{align-items:flex-start}
+  .person-extra-row.other b{white-space:pre-wrap;font-weight:600}
+  .nid-card-view{display:block;width:100%;margin-top:12px;padding:0;text-align:left;
+    border:1px solid var(--border);border-radius:16px;overflow:hidden;background:#fff}
+  .nid-card-view img{display:block;width:100%;max-height:240px;object-fit:contain;background:#fff}
+  .nid-card-view span{display:flex;align-items:center;justify-content:center;gap:7px;
+    min-height:44px;padding:9px 12px;background:var(--teal-bg);color:var(--accent);
+    font-size:14px;font-weight:700}
+  .nid-card-view svg{width:18px;height:18px}
+  .nid-card-large{display:block;width:100%;max-height:70dvh;object-fit:contain;
+    border:1px solid var(--border);border-radius:16px;background:#fff}
+}
+@media print{
+  body.printing-report .report-page{width:100%;min-width:0;min-height:0;
+    padding:5mm;font-size:10pt;line-height:1.28}
+  body.printing-report .report-watermark img{width:48mm;height:48mm;border-radius:8mm}
+  body.printing-report .report-watermark span{font-size:14pt}
+  body.printing-report .report-head{padding-bottom:2mm;gap:4mm}
+  body.printing-report .report-logo{width:8mm;height:8mm;border-radius:2mm}
+  body.printing-report .report-name{font-size:12pt;letter-spacing:.02em}
+  body.printing-report .report-contact{font-size:8pt}
+  body.printing-report .report-powered{font-size:7pt}
+  body.printing-report .report-badge{font-size:9.5pt;padding:1mm 2.8mm}
+  body.printing-report .report-meta{padding:1.4mm 0 .4mm;font-size:9.5pt}
+  body.printing-report .report-summary{grid-template-columns:repeat(4,1fr);
+    gap:1.6mm;margin:2.4mm 0 .8mm}
+  body.printing-report .report-summary-item{padding:1.5mm 1.8mm;border-radius:2mm}
+  body.printing-report .report-summary-item span{font-size:7.5pt}
+  body.printing-report .report-summary-item b{font-size:10pt}
+  body.printing-report .report-section-title{font-size:11pt;margin-top:3.4mm}
+  body.printing-report .report-table{margin:1.2mm 0 .8mm;font-size:10pt;
+    table-layout:fixed;width:100%}
+  body.printing-report .report-table th{font-size:9pt;padding:1.2mm 1.5mm;
+    overflow-wrap:normal;word-break:normal}
+  body.printing-report .report-table td{font-size:10pt;padding:1.1mm 1.5mm;
+    overflow-wrap:anywhere}
+  body.printing-report .report-table .num,
+  body.printing-report .report-table td.report-date{white-space:nowrap;overflow-wrap:normal}
+  body.printing-report .report-sub{font-size:8pt}
+  body.printing-report .report-empty{padding:2mm 1.5mm!important}
+  body.printing-report .report-top-grid{display:block}
+  body.printing-report .report-top-grid .report-table{font-size:10pt}
+  body.printing-report .report-foot{margin-top:3.5mm;padding-top:1.8mm;font-size:8pt}
+  body.printing-report .report-daily-sales th:nth-child(1){width:15%}
+  body.printing-report .report-daily-sales th:nth-child(2){width:18%}
+  body.printing-report .report-daily-sales th:nth-child(3){width:29%}
+  body.printing-report .report-daily-sales th:nth-child(4){width:12%}
+  body.printing-report .report-daily-sales th:nth-child(5){width:13%}
+  body.printing-report .report-daily-sales th:nth-child(6){width:13%}
+  body.printing-report .report-daily-purchases th:nth-child(1){width:24%}
+  body.printing-report .report-daily-purchases th:nth-child(2){width:37%}
+  body.printing-report .report-daily-purchases th:nth-child(3),
+  body.printing-report .report-daily-purchases th:nth-child(4),
+  body.printing-report .report-daily-purchases th:nth-child(5){width:13%}
+  body.printing-report .report-daily-expenses th:nth-child(1){width:42%}
+  body.printing-report .report-daily-expenses th:nth-child(2){width:28%}
+  body.printing-report .report-daily-expenses th:nth-child(3){width:30%}
+  body.printing-report .report-movement-table th:nth-child(1){width:28%}
+  body.printing-report .report-movement-table th:nth-child(2),
+  body.printing-report .report-movement-table th:nth-child(3),
+  body.printing-report .report-movement-table th:nth-child(4){width:24%}
+  body.printing-report .report-monthly-days th:nth-child(1){width:20%}
+  body.printing-report .report-monthly-days th:nth-child(2){width:16%}
+  body.printing-report .report-monthly-days th:nth-child(3){width:16%}
+  body.printing-report .report-monthly-days th:nth-child(4){width:18%}
+  body.printing-report .report-monthly-days th:nth-child(5){width:14%}
+  body.printing-report .report-monthly-days th:nth-child(6){width:16%}
+  body.printing-report .report-top-table th:nth-child(1){width:64%}
+  body.printing-report .report-top-table th:nth-child(2){width:12%}
+  body.printing-report .report-top-table th:nth-child(3){width:24%}
+}

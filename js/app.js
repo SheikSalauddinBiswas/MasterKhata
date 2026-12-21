@@ -222,6 +222,9 @@ const T = {
     shopNamePh:'যেমন: Rahman Mobile Gallery', uploadPhoto:'ছবি upload করুন',
     changePhoto:'ছবি বদলান', removePhoto:'ছবি মুছুন', photoOptional:'ছবি (ঐচ্ছিক)',
     staffPhoto:'স্টাফের ছবি', editStaff:'স্টাফ এডিট করুন',
+    personPhoto:'ছবি', nidNumber:'NID নম্বর', nidCardPhoto:'NID কার্ডের ছবি',
+    otherData:'অন্যান্য তথ্য (Other data)', otherDataPh:'অন্যান্য তথ্য লিখুন (ঐচ্ছিক)',
+    nidPh:'NID নম্বর লিখুন (ঐচ্ছিক)', viewNidCard:'NID কার্ড দেখুন', personDetails:'ব্যক্তিগত তথ্য',
     adminOwner:'Main Admin (Owner)', adminNoPhoto:'Main admin user-এর ছবি লাগবে না',
     photoHint:'ছবি auto ছোট/compress হয়ে save হবে—cloud database-এ জায়গা কম লাগবে।',
     photoTooLarge:'ছবিটা অনেক বড়—আরেকটা ছোট ছবি দিন', photoBad:'এই file-টা ছবি হিসেবে পড়া যায়নি',
@@ -413,6 +416,9 @@ const T = {
     shopNamePh:'e.g. Rahman Mobile Gallery', uploadPhoto:'Upload photo',
     changePhoto:'Change photo', removePhoto:'Remove photo', photoOptional:'Photo (optional)',
     staffPhoto:'Staff photo', editStaff:'Edit staff',
+    personPhoto:'Photo', nidNumber:'NID number', nidCardPhoto:'NID card photo',
+    otherData:'Other data', otherDataPh:'Write other data (optional)',
+    nidPh:'NID number (optional)', viewNidCard:'View NID card', personDetails:'Personal details',
     adminOwner:'Main Admin (Owner)', adminNoPhoto:'The main admin user needs no photo',
     photoHint:'The photo is auto-resized/compressed before saving, so it takes little cloud database space.',
     photoTooLarge:'That photo is too large — please pick a smaller one', photoBad:'Could not read that file as a photo',
@@ -462,7 +468,7 @@ function defaultState(){
     variantOptions:["USA","Global","China","India","Official"],
     models:[],                      // {id,brand,name,ram,storage,color,region}
     stock:[],                       // batches {id,modelId,qty,buyPrice,sellPrice,imei,sku,supplierId,date}
-    people:[],                      // {id,name,phone,address,isCustomer,isSupplier}
+    people:[],                      // {id,name,phone,address,isCustomer,isSupplier,photo,nid,nidPhoto,otherData}
     expenseHeads:[],                // {id,name}
     expenses:[],                    // {id,headId,amount,source,date,note} source: "cash" | bankId
     transactions:[],                // {id,type,amount,date,label,personId,modelId,qty,source}
@@ -667,10 +673,11 @@ function processPhotoFile(file, maxDim, cb){
 /* Photo upload field: preview + upload/change + remove. The chosen
    compressed data URI rides in a hidden input named "photoData" so
    the normal form handler saves it into state (and Neon sync). */
-function photoFieldHtml(kind, current, fallbackHtml){
+function photoFieldHtml(kind, current, fallbackHtml, fieldName){
   const has = validPhotoDataUri(current);
   return '<div class="photo-field" data-photo-kind="'+kind+'">' +
-    '<div class="photo-preview'+(kind === "shop-logo" ? " logo-preview" : "")+'">' +
+    '<div class="photo-preview'+(kind === "shop-logo" ? " logo-preview" :
+      kind === "person-nid-card" ? " nid-preview" : "")+'">' +
       (has ? '<img src="'+current+'" alt="" />' : fallbackHtml) + "</div>" +
     '<div class="photo-actions">' +
       '<label class="btn small secondary photo-upload">'+icon("image")+
@@ -680,7 +687,7 @@ function photoFieldHtml(kind, current, fallbackHtml){
         icon("trash")+esc(t("removePhoto"))+"</button>" : "") +
       '<p class="muted photo-hint">'+esc(t("photoHint"))+"</p>" +
     "</div>" +
-    '<input type="hidden" name="photoData" value="'+(has ? current : "")+'">' +
+    '<input type="hidden" class="photo-data" name="'+(fieldName || "photoData")+'" value="'+(has ? current : "")+'">' +
   "</div>";
 }
 function initialsOf(name){
@@ -691,6 +698,39 @@ function staffAvatarHtml(person, cls){
     return '<div class="avatar staff-avatar '+(cls || "")+'"><img src="'+person.photo+'" alt="" /></div>';
   return '<div class="avatar staff-avatar '+(cls || "")+'">'+
     esc(person ? initialsOf(person.name) : "?")+"</div>";
+}
+const personAvatarHtml = (person, cls) => staffAvatarHtml(person, cls);
+/* Customer/supplier extra data (photo, NID number, NID card photo,
+   other data/notes) — all optional, owner-only in report/detail. */
+function personExtraHtml(p){
+  if(!p || isStaff()) return "";
+  const hasNid = !!(p.nid || "").trim();
+  const hasOther = !!(p.otherData || "").trim();
+  const hasCard = validPhotoDataUri(p.nidPhoto);
+  if(!hasNid && !hasOther && !hasCard && !validPhotoDataUri(p.photo)) return "";
+  let h = '<div class="person-extra"><div class="person-extra-head">'+
+    personAvatarHtml(p, "person-extra-avatar")+
+    '<div class="grow"><div class="t">'+esc(p.name)+'</div>'+
+    '<div class="person-role-chips">'+rolePill(p)+"</div>"+
+    (p.phone ? '<div class="s">'+esc(p.phone)+"</div>" : "")+
+    (p.address ? '<div class="s">'+esc(p.address)+"</div>" : "")+
+    "</div></div>";
+  if(hasNid) h += '<div class="person-extra-row"><span>'+esc(t("nidNumber"))+
+    "</span><b>"+esc(p.nid)+"</b></div>";
+  if(hasOther) h += '<div class="person-extra-row other"><span>'+esc(t("otherData"))+
+    "</span><b>"+esc(p.otherData)+"</b></div>";
+  if(hasCard) h += '<button type="button" class="nid-card-view" data-action="view-nid-card" data-id="'+
+    p.id+'" aria-label="'+esc(t("viewNidCard"))+'"><img src="'+p.nidPhoto+
+    '" alt="'+esc(t("nidCardPhoto"))+'" /><span>'+icon("id")+esc(t("viewNidCard"))+"</span></button>";
+  return h + "</div>";
+}
+function nidCardSheet(p){
+  if(!p || isStaff() || !validPhotoDataUri(p.nidPhoto)) return;
+  openSheet(sheetHead("id", t("nidCardPhoto"),
+      p.name + (p.nid ? " · " + t("nidNumber") + ": " + p.nid : ""))+
+    '<img class="nid-card-large" src="'+p.nidPhoto+'" alt="'+esc(t("nidCardPhoto"))+'" />'+
+    '<div class="sheet-actions"><button class="btn" data-action="close-sheet">'+
+    icon("check")+esc(t("close"))+"</button></div>");
 }
 
 /* UI-only state */
@@ -2567,7 +2607,8 @@ function personDueSheet(p, kind){
   openSheet(h);
 }
 function rolePill(p){
-  if(p.isCustomer && p.isSupplier) return '<span class="pill amber">'+esc(t("dualRole"))+"</span>";
+  if(p.isCustomer && p.isSupplier)
+    return '<span class="pill teal">'+esc(t("customerOnly"))+'</span><span class="pill amber">'+esc(t("supplierOnly"))+"</span>";
   if(p.isSupplier) return '<span class="pill indigo">'+esc(t("supplierOnly"))+"</span>";
   return '<span class="pill teal">'+esc(t("customerOnly"))+"</span>";
 }
@@ -2593,22 +2634,29 @@ function viewPeople(){
   }
   let list = inTab;
   if(searchQ) list = list.filter(p =>
-    (p.name + " " + (p.phone || "")).toLowerCase().includes(searchQ.toLowerCase()));
+    (p.name + " " + (p.phone || "") + " " + (p.address || "") + " " +
+     (p.nid || "") + " " + (p.otherData || ""))
+      .toLowerCase().includes(searchQ.toLowerCase()));
   h += list.length
-    ? '<div class="card">'+list.map(p =>
-        '<div class="row-item"><div class="avatar">'+esc((p.name || "?").trim().charAt(0).toUpperCase())+
-        '</div><div class="grow"><div class="t">'+esc(p.name)+'</div><div class="s">'+esc(p.phone || "")+
-        (p.address ? " · "+esc(p.address) : "")+'</div><div style="margin-top:5px">'+rolePill(p)+"</div>"+
-        personDueChips(p)+"</div>"+
-        '<div class="end" style="display:flex;flex-direction:column;align-items:flex-end;gap:7px">'+
+    ? '<div class="people-list">'+list.map(p =>
+        '<article class="card person-card">' +
+          '<div class="person-card-top">' + personAvatarHtml(p, "person-avatar") +
+            '<div class="person-identity"><div class="person-name">'+esc(p.name)+"</div>" +
+            (p.phone ? '<div class="person-meta">'+esc(p.phone)+"</div>" : "") +
+            (p.address ? '<div class="person-meta">'+esc(p.address)+"</div>" : "") +
+            '<div class="person-role-chips">'+rolePill(p)+"</div>" +
+            "</div></div>" +
+          personDueChips(p) +
           (p.isCustomer
-            ? '<label class="switch" title="'+esc(t("asSupplier"))+'"><input type="checkbox" data-action-change="toggle-supplier" data-id="'+p.id+'" '+(p.isSupplier ? "checked" : "")+'><span class="track"></span></label>'+
-              '<span class="muted" style="font-size:11px">'+esc(t("asSupplier"))+"</span>"
-            : "")+
-          '<div class="row-actions"><button class="icon-act" data-action="edit-person" data-id="'+p.id+'" aria-label="'+esc(t("edit"))+'" title="'+esc(t("edit"))+'">'+icon("edit")+"</button>"+
-          '<button class="btn small secondary" data-action="person-report" data-id="'+p.id+'">'+icon("chart")+esc(t("report"))+"</button>"+
-          holdBtn("del-person", p.id)+"</div>"+
-        "</div></div>").join("")+"</div>"
+            ? '<div class="person-toggle-row"><span>'+esc(t("asSupplier"))+"</span>" +
+              '<label class="switch" title="'+esc(t("asSupplier"))+'"><input type="checkbox" data-action-change="toggle-supplier" data-id="'+p.id+'" '+(p.isSupplier ? "checked" : "")+'><span class="track"></span></label></div>'
+            : "") +
+          '<div class="person-actions">' +
+            '<button type="button" class="person-action edit" data-action="edit-person" data-id="'+p.id+'">'+icon("edit")+"<span>"+esc(t("edit"))+"</span></button>" +
+            '<button type="button" class="person-action report" data-action="person-report" data-id="'+p.id+'">'+icon("chart")+"<span>"+esc(t("report"))+"</span></button>" +
+            holdBtn("del-person", p.id, { text:t("delete"), cls:"person-action delete" }) +
+          "</div>" +
+        "</article>").join("")+"</div>"
     : '<div class="empty">'+icon("users")+"<br>"+esc(t("noPeople"))+"</div>";
   h += '<button class="fab" data-action="open-person" aria-label="'+
     esc(peopleTab === "suppliers" ? t("addSupplier") : t("addCustomer"))+'">'+icon("plus")+"</button>";
@@ -2619,6 +2667,7 @@ function personReportSheet(p){
   const title = p.isCustomer && p.isSupplier ? t("report")
     : p.isSupplier ? t("supplierReport") : t("customerReport");
   let h = sheetHead(p.isSupplier && !p.isCustomer ? "truck" : "users", title, sub);
+  h += personExtraHtml(p);
 
   if(p.isCustomer){
     const sales = S.memos.filter(m => m.customerId === p.id);
@@ -2750,7 +2799,7 @@ function globalSearchHtml(q){
     '<h3 class="section-title">'+icon(ic)+esc(title)+"</h3>"+
     '<div class="card">'+list.map(person =>
       '<button type="button" class="row-item search-row" data-action="search-person" data-id="'+person.id+'">'+
-      '<span class="avatar">'+esc((person.name || "?").trim().charAt(0).toUpperCase())+'</span>'+
+      personAvatarHtml(person)+
       '<span class="grow"><span class="t">'+esc(person.name)+'</span><span class="s">'+
       esc(person.phone || "")+(person.address ? " · "+esc(person.address) : "")+"</span></span>"+
       rolePill(person)+"</button>").join("")+"</div>";
@@ -3271,14 +3320,14 @@ function monthlyReportData(month){
     m => m.qty || 1, m => m.total || 0);
   return d;
 }
-function reportTableHtml(title, headers, rows, footRow){
+function reportTableHtml(title, headers, rows, footRow, tableClass){
   const head = headers.map(h =>
     '<th'+(h[1] ? ' class="'+h[1]+'"' : "")+">"+esc(h[0])+"</th>").join("");
   const body = rows.length ? rows.join("")
     : '<tr><td class="report-empty" colspan="'+headers.length+'">'+
       esc(t("noReportData"))+"</td></tr>";
   return '<h3 class="report-section-title">'+esc(title)+"</h3>"+
-    '<table class="report-table"><thead><tr>'+head+"</tr></thead><tbody>"+
+    '<table class="report-table'+(tableClass ? " "+tableClass : "")+'"><thead><tr>'+head+"</tr></thead><tbody>"+
     body+"</tbody>"+(footRow ? "<tfoot>"+footRow+"</tfoot>" : "")+"</table>";
 }
 function reportSummaryHtml(d){
@@ -3310,7 +3359,7 @@ function reportMovementHtml(d){
       "</td></tr>" : "";
   return reportTableHtml(t("moneyMovement"),
     [[t("source")],[t("moneyIn"),"num"],[t("moneyOut"),"num"],[t("netMovement"),"num"]],
-    rows, foot);
+    rows, foot, "report-movement-table");
 }
 function purchaseImeis(x){
   const fromStock = (S.stock || [])
@@ -3362,19 +3411,19 @@ function dailyReportBodyHtml(d){
     reportTableHtml(t("salesList")+" ("+d.memos.length+")",
       [[t("memoNo")],[t("customer")],[t("product")],
        [t("total"),"num"],[t("paidAmount"),"num"],[t("due"),"num"]],
-      saleRows, saleFoot)+
+      saleRows, saleFoot, "report-daily-sales")+
     reportTableHtml(t("purchaseList")+" ("+d.purchases.length+")",
       [[t("supplier")],[t("product")],[t("total"),"num"],
        [t("paidToSupplier"),"num"],[t("due"),"num"]],
-      purchaseRows, purchaseFoot)+
+      purchaseRows, purchaseFoot, "report-daily-purchases")+
     reportTableHtml(t("expenseList")+" ("+d.expenses.length+")",
       [[t("expenseHeads")],[t("source")],[t("amount"),"num"]],
-      expenseRows, expenseFoot)+
+      expenseRows, expenseFoot, "report-daily-expenses")+
     reportMovementHtml(d);
 }
 function monthlyReportBodyHtml(d){
   const dayRows = d.days.map(x =>
-    "<tr><td><b>"+esc(x.date)+"</b></td>"+
+    '<tr><td class="report-date"><b>'+esc(x.date)+"</b></td>"+
     '<td class="num">'+money(x.salesTotal)+"</td>"+
     '<td class="num pos">'+money(x.received)+"</td>"+
     '<td class="num">'+money(x.purchaseTotal)+"</td>"+
@@ -3387,18 +3436,19 @@ function monthlyReportBodyHtml(d){
       '</td><td class="num">'+money(d.profit)+"</td></tr>" : "";
   const topTable = (title, rows) => reportTableHtml(title,
     [[t("name")],[t("qty"),"num"],[t("total"),"num"]],
-    rows.map(x => "<tr><td>"+esc(x.label)+'</td><td class="num">'+x.qty+
-      '</td><td class="num">'+money(x.amount)+"</td></tr>"), "");
+    rows.map(x => '<tr><td class="report-top-name">'+esc(x.label)+'</td><td class="num">'+x.qty+
+      '</td><td class="num">'+money(x.amount)+"</td></tr>"), "", "report-top-table");
   return reportSummaryHtml(d)+
     reportTableHtml(t("dayByDay")+" ("+d.days.length+")",
       [[t("date")],[t("salesTotal"),"num"],[t("paidAmount"),"num"],
        [t("purchaseTotal"),"num"],[t("spent"),"num"],[t("estProfit"),"num"]],
-      dayRows, dayFoot)+
-    '<div class="report-top-grid">'+
-      topTable(t("topModels"), d.topModels)+
-      topTable(t("topSuppliers"), d.topSuppliers)+
-      topTable(t("topCustomers"), d.topCustomers)+
-    "</div>"+
+      dayRows, dayFoot, "report-monthly-days")+
+    /* Top models/suppliers/customers stack full-width: side-by-side
+       squeezed the name column until model names wrapped per word
+       and the phone preview overflowed (md screenshot). */
+    topTable(t("topModels"), d.topModels)+
+    topTable(t("topSuppliers"), d.topSuppliers)+
+    topTable(t("topCustomers"), d.topCustomers)+
     reportMovementHtml(d);
 }
 function a4PeriodReportHtml(kind, period){
@@ -3548,7 +3598,8 @@ function resolveSupplier(get){
     // Picked from the list and left unchanged -> that supplier.
     const picked = personById(get("supplierId"));
     if(picked && typed === supplierDisplay(picked)) return picked;
-    supplier = { id:uid(), name:namePart, phone:"", address:"", isCustomer:false, isSupplier:true };
+    supplier = { id:uid(), name:namePart, phone:"", address:"", isCustomer:false, isSupplier:true,
+      photo:"", nid:"", nidPhoto:"", otherData:"" };
     S.people.unshift(supplier);
     return supplier;
   }
@@ -4845,9 +4896,19 @@ function openPersonSheet(person){
              : (supplierOnly ? t("addSupplier") : t("addCustomer")),
       supplierOnly ? t("supplierOnlyHint") : "")+
   '<form data-form="person" data-role="'+(supplierOnly ? "supplier" : "customer")+'"'+(person ? ' data-id="'+person.id+'"' : "")+">"+
+    field(t("personPhoto")+" — "+t("photoOptional"),
+      photoFieldHtml("person-photo", p.photo,
+        '<span class="photo-initials">'+esc(initialsOf(p.name || "?"))+"</span>", "personPhotoData"))+
     field(t("name"), textIn("name", t("name"), p.name))+
     field(t("phone"), textIn("phone", "01XXXXXXXXX", p.phone, "tel"))+
     field(t("address"), textIn("address", t("address"), p.address))+
+    field(t("nidNumber"), textIn("nid", t("nidPh"), p.nid))+
+    field(t("nidCardPhoto")+" — "+t("photoOptional"),
+      photoFieldHtml("person-nid-card", p.nidPhoto,
+        '<span class="photo-initials">'+icon("id")+"</span>", "nidPhotoData"))+
+    field(t("otherData"),
+      '<textarea name="otherData" rows="3" placeholder="'+esc(t("otherDataPh"))+'">'+
+      esc(p.otherData || "")+"</textarea>")+
     (supplierOnly ? "" :
     '<div class="row-item" style="border:1px solid var(--border);border-radius:14px;margin-bottom:6px">'+
       '<div class="grow"><div class="t">'+esc(t("asSupplier"))+'</div><div class="s">'+esc(t("asSupplierHint"))+"</div></div>"+
@@ -5210,10 +5271,14 @@ function handleForm(form){
   else if(kind === "person"){
     if(!get("name")) return toast(t("required"));
     const existingPerson = form.dataset.id ? personById(form.dataset.id) : null;
+    const personPhoto = get("personPhotoData");
+    const nidPhoto = get("nidPhotoData");
+    const personFields = { name:get("name"), phone:get("phone"),
+      address:get("address"), nid:get("nid"), otherData:get("otherData"),
+      photo: validPhotoDataUri(personPhoto) ? personPhoto : "",
+      nidPhoto: validPhotoDataUri(nidPhoto) ? nidPhoto : "" };
     if(existingPerson){
-      existingPerson.name = get("name");
-      existingPerson.phone = get("phone");
-      existingPerson.address = get("address");
+      Object.assign(existingPerson, personFields);
       if(existingPerson.isSupplier && !existingPerson.isCustomer){
         existingPerson.isCustomer = false; existingPerson.isSupplier = true;   // supplier-only stays supplier-only
       } else {
@@ -5222,11 +5287,10 @@ function handleForm(form){
       }
     }
     else if(form.dataset.role === "supplier"){
-      S.people.unshift({ id:uid(), name:get("name"), phone:get("phone"), address:get("address"),
-        isCustomer:false, isSupplier:true });
+      S.people.unshift(Object.assign({ id:uid(), isCustomer:false, isSupplier:true }, personFields));
     } else {
-      S.people.unshift({ id:uid(), name:get("name"), phone:get("phone"), address:get("address"),
-        isCustomer:true, isSupplier:!!fd.get("asSupplier") });
+      S.people.unshift(Object.assign({ id:uid(), isCustomer:true,
+        isSupplier:!!fd.get("asSupplier") }, personFields));
     }
     save(); closeSheet(); view = "people"; render(); bindPeopleSearch(); toast(t("saved"));
   }
@@ -5346,7 +5410,7 @@ function completeSale(pl){
   let customer = (pl.customerId && personById(pl.customerId)) || customerByPhone(pl.phone);
   if(!customer){
     customer = { id:uid(), name:pl.cname, phone:pl.phone, address:pl.caddr,
-      isCustomer:true, isSupplier:false };
+      isCustomer:true, isSupplier:false, photo:"", nid:"", nidPhoto:"", otherData:"" };
     S.people.unshift(customer);
   } else {
     customer.isCustomer = true;
@@ -5686,17 +5750,20 @@ document.addEventListener("click", e => {
   else if(a === "remove-photo"){
     const wrap = el.closest(".photo-field");
     if(wrap){
-      const hidden = wrap.querySelector('input[name="photoData"]');
+      const hidden = wrap.querySelector(".photo-data");
       if(hidden) hidden.value = "";
       const preview = wrap.querySelector(".photo-preview");
       if(preview) preview.innerHTML = el.dataset.kind === "shop-logo"
         ? '<img src="'+LOGO+'" alt="MasterKhata logo" />'
-        : '<span class="photo-initials">?</span>';
+        : el.dataset.kind === "person-nid-card"
+          ? '<span class="photo-initials">'+icon("id")+"</span>"
+          : '<span class="photo-initials">?</span>';
       el.remove();
     }
   }
   else if(a === "open-staff-login") openStaffLoginSheet();
   else if(a === "person-report"){ const p = personById(id); if(p && !isStaff()) personReportSheet(p); }
+  else if(a === "view-nid-card"){ const p = personById(id); if(p) nidCardSheet(p); }
   else if(a === "person-due"){ const p = personById(id); if(p) personDueSheet(p, el.dataset.kind); }
   else if(a === "restore-bin") restoreBinItem(id);
   else if(a === "exit-staff") logout();
@@ -5796,12 +5863,12 @@ document.addEventListener("change", e => {
     input.value = "";
     if(!file) return;
     const kind = input.dataset.photoInput;
-    const maxDim = kind === "shop-logo" ? 256 : 200;
+    const maxDim = kind === "shop-logo" ? 256 : kind === "person-nid-card" ? 720 : 200;
     processPhotoFile(file, maxDim, uri => {
       if(!uri) return toast(t("photoTooLarge")+" / "+t("photoBad"));
       const wrap = input.closest(".photo-field");
       if(!wrap) return;
-      const hidden = wrap.querySelector('input[name="photoData"]');
+      const hidden = wrap.querySelector(".photo-data");
       if(hidden) hidden.value = uri;
       const preview = wrap.querySelector(".photo-preview");
       if(preview) preview.innerHTML = '<img src="'+uri+'" alt="" />';
@@ -5874,6 +5941,15 @@ function normalizeState(){
     if(typeof S.shop[k] !== "string") S.shop[k] = "";
   });
   if(!validPhotoDataUri(S.shop.logo)) S.shop.logo = "";
+  /* Customer/supplier photo + NID + other data: old data has none. */
+  S.people.forEach(x => {
+    ["name","phone","address","nid","otherData"].forEach(k => {
+      if(typeof x[k] !== "string") x[k] = x[k] == null ? "" : String(x[k]);
+    });
+    if(!validPhotoDataUri(x.photo)) x.photo = "";
+    if(!validPhotoDataUri(x.nidPhoto)) x.nidPhoto = "";
+    x.isCustomer = !!x.isCustomer; x.isSupplier = !!x.isSupplier;
+  });
   if(!Array.isArray(S.staff)) S.staff = [];
   S.staff.forEach(x => { if(!validPhotoDataUri(x.photo)) x.photo = ""; x.pin = String(x.pin == null ? "" : x.pin); });
   if(!Array.isArray(S.models)) S.models = [];
