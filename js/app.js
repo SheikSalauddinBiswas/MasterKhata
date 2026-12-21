@@ -749,7 +749,10 @@ const isStaff = () => S.role === "staff";
 const SESSION_KEY = "masterkhata_session";
 function getSession(){ try{ return JSON.parse(sessionStorage.getItem(SESSION_KEY) || "null"); }catch(e){ return null; } }
 function setSession(sess){
+  const before = getSession();
   try{ if(sess) sessionStorage.setItem(SESSION_KEY, JSON.stringify(sess)); else sessionStorage.removeItem(SESSION_KEY); }catch(e){}
+  if(JSON.stringify(before) !== JSON.stringify(getSession()))
+    navAuthResetPending = true;   // login/logout: new history epoch
   applySession();
 }
 function applySession(){
@@ -765,6 +768,422 @@ function applySession(){
 const isLoggedIn = () => !!applySession();
 function logout(){ setSession(null); closeSheet(); view = "home"; moreTab = "money"; saleItems = []; resetSaleDraft(); authError = ""; render(); }
 let setupStep = 1, setupDraft = null, loginMode = "admin", loginStaffId = "", authError = "";
+/* ---------------- In-app history navigation (Android/browser Back) ----------------
+   Every screen change is a real history entry, so Back walks inside
+   the app instead of leaving it:
+     popup / scanner / sheet  -> closes only that top layer
+     More sub-menu (Settings…) -> back to More, then Home
+     bottom tab                -> back to the previous tab / Home
+     Home root, login, setup step 1 -> Back may leave the app
+   render() syncs the route: a changed view/sub-tab/setup-step pushes
+   one entry, re-renders (save, language, theme, search typing) push
+   nothing. Sheets/popups/scanner push their own entry when opened;
+   closing one with Cancel/backdrop/OK/Cancel-scanner goes through
+   history.back() so the stack stays consistent, and Forward can
+   reopen it. Completing a form closes all sheets and replaces the
+   top entry with the final screen (stale sheet entries below are
+   skipped on Back). Login/logout/setup/factory-reset start a new
+   auth epoch and replace the current entry, so Back after logout
+   can never re-enter the app — it stays on login, then leaves. */
+let navSeq = 0, navEpoch = 1, navCurrent = null, navRootId = null;
+let navApplying = false, navHistoryBroken = false;
+let navOverlayStack = [];                 // [{id,type,element,purpose,popupKind}]
+const navArchivedOverlays = new Map();    // history id -> overlay (for Forward)
+const navInvalidIds = new Set();          // stale entries skipped on Back/Forward
+let navAuthResetPending = false, navReplaceNextOverlay = false;
+let navScannerResult = null, navExpectScannerReturn = false;
+let navIntendedRoute = null, navNeedsHierarchy = false;
+let navRestoreOverlayId = null, navSkipFromRoute = null;
+const NAV_VIEWS = ["home","stock","sell","people","more"];
+const NAV_STOCK_TABS = ["stock","models","options","deleted"];
+const NAV_PEOPLE_TABS = ["customers","suppliers","all"];
+const NAV_MORE_TABS = ["money","expenses","report","settings","staff","shop","bin"];
+function navScreen(){
+  if(cloudCheckPending) return "loading";
+  if(!S.adminPassword) return "setup";
+  return getSession() ? "app" : "login";
+}
+function navTopOverlay(){ return navOverlayStack[navOverlayStack.length - 1] || null; }
+function navSnapshot(){
+  const top = navTopOverlay();
+  return { mkNav:1, id:navCurrent ? navCurrent.id : ++navSeq,
+    rootId:navRootId, epoch:navEpoch, screen:navScreen(),
+    view, stockTab, peopleTab, moreTab, setupStep, loginMode,
+    overlayDepth:navOverlayStack.length,
+    overlayType:top ? top.type : null,
+    overlayIds:navOverlayStack.map(x => x.id) };
+}
+function navRouteKey(r){
+  return [r.screen, r.view, r.stockTab, r.peopleTab, r.moreTab,
+    r.setupStep, r.overlayDepth, r.overlayType].join("|");
+}
+function navHashForRoute(r){
+  if(r.screen === "setup") return "#setup" + (r.setupStep === 2 ? "/2" : "");
+  if(r.screen === "login") return "#login";
+  if(r.screen === "loading") return location.hash || "#home";
+  let h = "#" + r.view;
+  if(r.view === "stock" && r.stockTab !== "stock") h += "/" + r.stockTab;
+  if(r.view === "people" && r.peopleTab !== "customers") h += "/" + r.peopleTab;
+  if(r.view === "more" && r.moreTab !== "money") h += "/" + r.moreTab;
+  if(r.overlayDepth) h += "/" + (r.overlayType || "sheet") +
+    (r.overlayDepth > 1 ? r.overlayDepth : "");
+  return h;
+}
+function navParseHash(hash){
+  const parts = String(hash || "").replace(/^#\/?/, "").split("/").filter(Boolean);
+  if(!parts.length || !NAV_VIEWS.includes(parts[0])) return null;
+  const r = { view:parts[0], stockTab:"stock", peopleTab:"customers", moreTab:"money" };
+  if(r.view === "stock" && NAV_STOCK_TABS.includes(parts[1])) r.stockTab = parts[1];
+  if(r.view === "people" && NAV_PEOPLE_TABS.includes(parts[1])) r.peopleTab = parts[1];
+  if(r.view === "more" && NAV_MORE_TABS.includes(parts[1])) r.moreTab = parts[1];
+  return r;
+}
+function navWrite(route, push){
+  if(push && navCurrent && route.id === navCurrent.id) route.id = ++navSeq;
+  if(route.id > navSeq) navSeq = route.id;
+  if(navRootId == null) navRootId = route.id;
+  route.rootId = navRootId;
+  try{
+    const url = location.pathname + location.search + navHashForRoute(route);
+    if(push) history.pushState(route, "", url);
+    else history.replaceState(route, "", url);
+  }catch(e){ navHistoryBroken = true; }
+  navCurrent = route;
+  return route;
+}
+function navApplyRouteFields(r){
+  if(NAV_VIEWS.includes(r.view)) view = r.view;
+  if(NAV_STOCK_TABS.includes(r.stockTab)) stockTab = r.stockTab;
+  if(NAV_PEOPLE_TABS.includes(r.peopleTab)) peopleTab = r.peopleTab;
+  if(NAV_MORE_TABS.includes(r.moreTab)) moreTab = r.moreTab;
+  if(r.setupStep === 1 || r.setupStep === 2) setupStep = r.setupStep;
+  if(r.loginMode === "admin" || r.loginMode === "staff") loginMode = r.loginMode;
+  if(isStaff()){
+    if(!["home","stock","sell"].includes(view)) view = "home";
+    if(stockTab === "deleted") stockTab = "stock";
+  }
+}
+/* Fresh deep link (e.g. #more/settings) or login into a deep route:
+   insert Home (and the parent menu) below it so Back walks
+   Settings -> More -> Home instead of leaving the app. */
+function navInsertHierarchy(route){
+  const base = Object.assign({}, route,
+    { overlayDepth:0, overlayType:null, overlayIds:[] });
+  const home = Object.assign({}, base,
+    { view:"home", stockTab:"stock", peopleTab:"customers", moreTab:"money" });
+  navWrite(home, false);
+  const parent = Object.assign({}, base);
+  let hasParent = false;
+  if(route.view === "more" && route.moreTab !== "money"){ parent.moreTab = "money"; hasParent = true; }
+  if(route.view === "stock" && route.stockTab !== "stock"){ parent.stockTab = "stock"; hasParent = true; }
+  if(route.view === "people" && route.peopleTab !== "customers"){ parent.peopleTab = "customers"; hasParent = true; }
+  if(hasParent){ parent.id = ++navSeq; navWrite(parent, true); }
+  route.id = ++navSeq;
+  navWrite(route, true);
+}
+function navSyncAfterRender(){
+  if(navApplying) return;
+  const route = navSnapshot();
+  if(!navCurrent){
+    if(navNeedsHierarchy && route.screen === "app" && route.view !== "home"){
+      navNeedsHierarchy = false; navInsertHierarchy(route); return;
+    }
+    navWrite(route, false); return;
+  }
+  if(route.screen === "loading"){
+    if(navCurrent.screen === "loading") navWrite(route, false);
+    return;   // keep the restored/intended route until cloud state lands
+  }
+  if(navAuthResetPending || (route.screen !== navCurrent.screen &&
+      navCurrent.screen !== "loading")){
+    navAuthResetPending = false;
+    navEpoch++; route.epoch = navEpoch;
+    if(navNeedsHierarchy && route.screen === "app" && route.view !== "home"){
+      navNeedsHierarchy = false; navInsertHierarchy(route); return;
+    }
+    navNeedsHierarchy = false;
+    navWrite(route, false);   // login/logout/setup: replace, never push
+    return;
+  }
+  if(navCurrent.screen === "loading"){
+    if(navNeedsHierarchy && route.screen === "app" && route.view !== "home"){
+      navNeedsHierarchy = false; navInsertHierarchy(route); return;
+    }
+    navNeedsHierarchy = false;
+    navWrite(route, false);
+    return;
+  }
+  if(navRouteKey(route) === navRouteKey(navCurrent)){
+    if(route.loginMode !== navCurrent.loginMode) navWrite(route, false);
+    return;   // plain re-render: no history spam
+  }
+  if(route.overlayDepth < navCurrent.overlayDepth){
+    /* Form completion / scanner result / close-all: the top entry
+       becomes the final screen; closed layers below are invalid. */
+    if(navScannerResult) navScannerResult = null;
+    navWrite(route, false);
+    return;
+  }
+  if(navReplaceNextOverlay && route.overlayDepth === navCurrent.overlayDepth){
+    navReplaceNextOverlay = false;
+    navWrite(route, false);
+    return;
+  }
+  navWrite(route, true);
+}
+function navInit(){
+  let st = null;
+  try{ st = history.state; }catch(e){}
+  if(st && st.mkNav){
+    navCurrent = st;
+    navSeq = Math.max(navSeq, st.id || 0);
+    navEpoch = st.epoch || 1;
+    navRootId = st.rootId || st.id;
+    if(st.screen === "app" || st.screen === "setup") navApplyRouteFields(st);
+    if(st.screen === "setup" && setupStep === 2 && !setupDraft)
+      setupStep = 1;   // shop draft does not survive a refresh
+    if(st.screen === "loading" && st.rootId === st.id && st.view &&
+       st.view !== "home"){
+      navApplyRouteFields(st);
+      navNeedsHierarchy = true;
+    }
+    return;   // refresh: restore screen/sub-menu; overlays reopen via Forward only
+  }
+  const parsed = navParseHash(location.hash);
+  if(parsed){
+    navIntendedRoute = parsed;
+    if(navScreen() === "app"){
+      navApplyRouteFields(parsed);
+      if(view !== "home") navNeedsHierarchy = true;
+    }
+  }
+}
+function navApplyIntendedOrHome(){
+  const r = navIntendedRoute;
+  navIntendedRoute = null;
+  view = "home"; moreTab = "money";
+  if(r && !(isStaff() && !["home","stock","sell"].includes(r.view))){
+    navApplyRouteFields(r);
+    if(view !== "home") navNeedsHierarchy = true;
+  }
+}
+/* --- Overlay layers (sheet / scanner / popup) --- */
+function navOverlayOpened(entry, opts){
+  opts = opts || {};
+  let replace = !!opts.replace;
+  if(navScannerResult){ entry.id = navScannerResult.id; navScannerResult = null; replace = true; }
+  else if(navRestoreOverlayId != null){ entry.id = navRestoreOverlayId; navRestoreOverlayId = null; }
+  else if(replace && navCurrent) entry.id = navCurrent.id;
+  else if(navReplaceNextOverlay && navCurrent){ entry.id = navCurrent.id; replace = true; }
+  else entry.id = ++navSeq;
+  navReplaceNextOverlay = false;
+  navOverlayStack.push(entry);
+  const route = navSnapshot();
+  route.id = entry.id;
+  if(opts.noHistory){ navCurrent = route; return entry; }
+  navWrite(route, !replace);
+  return entry;
+}
+function navRemoveOverlayEntry(type, popupKind){
+  for(let i = navOverlayStack.length - 1; i >= 0; i--){
+    const x = navOverlayStack[i];
+    if(x.type === type && (!popupKind || x.popupKind === popupKind)){
+      navOverlayStack.splice(i, 1);
+      return x;
+    }
+  }
+  return null;
+}
+function navCaptureOverlay(entry){
+  if(entry.type === "sheet" && entry.element && entry.element.querySelector &&
+     entry.element.querySelector('[data-action="due-yes"]'))
+    entry.pendingSale = pendingSale;   // due-ask sheet only
+  if(entry.type === "popup" && entry.popupKind === "supplier-due")
+    entry.pendingStock = pendingStock;
+}
+function navRawRemoveOverlay(entry){
+  if(entry.type === "sheet"){
+    const host = document.getElementById("sheet-host");
+    if(host) host.innerHTML = "";
+    if(pendingSale && entry.pendingSale === pendingSale) pendingSale = null;
+  } else if(entry.type === "scanner"){
+    stopScanner();
+  } else if(entry.type === "popup"){
+    if(entry.popupKind === "duplicate") closeDuplicateImeiPopup();
+    else if(entry.popupKind === "memo-result") closeMemoResultPopup();
+    else if(entry.popupKind === "supplier-due") closeSupplierDuePopup(false);
+    else if(entry.element) entry.element.remove();
+  }
+}
+function navRestoreOverlay(entry){
+  if(entry.type === "sheet"){
+    const host = document.getElementById("sheet-host");
+    if(host){ host.innerHTML = ""; host.appendChild(entry.element); }
+    pendingSale = entry.pendingSale || null;
+  } else if(entry.type === "popup"){
+    document.body.appendChild(entry.element);
+    if(entry.popupKind === "duplicate") dupPopupOpen = true;
+    if(entry.popupKind === "memo-result") memoPopupOpen = true;
+    if(entry.popupKind === "supplier-due") pendingStock = entry.pendingStock || null;
+  } else if(entry.type === "scanner"){
+    navRestoreOverlayId = entry.id;
+    openImeiScanner(entry.purpose);   // Forward reopens the camera layer
+  }
+}
+/* Programmatic close of every layer (form completion, logout, reset).
+   The following render() replaces the top history entry with the
+   final screen; layers below it are marked stale and skipped. */
+function navCloseAllOverlays(){
+  const closed = navOverlayStack.slice();
+  navOverlayStack = [];
+  closed.forEach(entry => {
+    /* The current top entry is replaced by the final screen; every
+       other closed layer's entry is stale and skipped on Back. */
+    if(!navCurrent || entry.id !== navCurrent.id) navInvalidIds.add(entry.id);
+    navArchivedOverlays.delete(entry.id);
+    navRawRemoveOverlay(entry);
+  });
+  pendingSale = null; pendingStock = null;
+  navScannerResult = null;
+}
+/* In-app back arrows / Cancel / Close / backdrop: same path as the
+   Android/browser Back button. */
+function requestNavBack(){
+  if(navHistoryBroken){
+    const top = navTopOverlay();
+    if(top){
+      navOverlayStack.pop();
+      navCaptureOverlay(top);
+      navArchivedOverlays.set(top.id, top);
+      navRawRemoveOverlay(top);
+      const below = navTopOverlay();
+      if(below && below.type === "sheet") navRestoreOverlay(below);
+      return;
+    }
+    if(!S.adminPassword && setupStep === 2){ setupStep = 1; authError = ""; render(); return; }
+    if(view === "more" && moreTab !== "money"){ moreTab = "money"; render(); return; }
+    if(view !== "home"){ view = "home"; render(); }
+    return;
+  }
+  history.back();
+}
+function navSkipStale(target, direction){
+  if(!navSkipFromRoute) navSkipFromRoute = navCurrent;
+  navCurrent = target;
+  if(direction < 0) history.back();
+  else if(direction > 0) history.forward();
+}
+window.addEventListener("popstate", e => {
+  const target = e.state;
+  if(!target || !target.mkNav) return;   // leaving the app / external entry
+  const prev = navCurrent;
+  const direction = prev ? Math.sign((target.id || 0) - (prev.id || 0)) : -1;
+  if(navExpectScannerReturn){
+    /* Scanner result returned to the underlying sheet/screen, which
+       is already on display — just adopt the entry, no re-render. */
+    navExpectScannerReturn = false;
+    if(target.overlayDepth === navOverlayStack.length){
+      navCurrent = target;
+      return;
+    }
+  }
+  if(navInvalidIds.has(target.id)){ navSkipStale(target, direction || -1); return; }
+  const screen = navScreen();
+  if(screen !== "app" && target.screen !== screen){
+    /* Back after logout / setup / factory reset: stay on the
+       current login/setup screen, never re-enter the app. */
+    navCloseAllOverlays();
+    navCurrent = target;
+    render();
+    const route = navSnapshot();
+    route.id = target.id;
+    navWrite(route, false);
+    return;
+  }
+  if(target.screen !== "app" && screen === "app"){
+    navSkipStale(target, direction || -1);   // stale login/setup below the app
+    return;
+  }
+  if(target.screen === "app" && target.epoch !== navEpoch){
+    navSkipStale(target, direction || -1);   // previous session's screens
+    return;
+  }
+  const compareRoute = navSkipFromRoute || prev;
+  if(compareRoute && target.id !== compareRoute.id &&
+     navRouteKey(target) === navRouteKey(compareRoute)){
+    /* Duplicate screen left by a form completion replacing its sheet
+       entry: one Back should leave the menu, not land on itself. */
+    if(direction < 0 && target.id === navRootId &&
+       target.screen === "app" && target.view !== "home"){
+      navApplying = true;
+      view = "home"; moreTab = "money";
+      render();
+      navApplying = false;
+      const route = navSnapshot();
+      route.id = target.id;
+      navWrite(route, false);
+      return;
+    }
+    navSkipStale(target, direction || -1);
+    return;
+  }
+  navApplying = true;
+  const targetIds = target.overlayIds || [];
+  while(navOverlayStack.length > target.overlayDepth){
+    const entry = navOverlayStack.pop();
+    navCaptureOverlay(entry);
+    navArchivedOverlays.set(entry.id, entry);
+    navRawRemoveOverlay(entry);
+  }
+  if(navOverlayStack.length && targetIds.length &&
+     navTopOverlay().id !== targetIds[navOverlayStack.length - 1]){
+    const entry = navOverlayStack.pop();
+    navCaptureOverlay(entry);
+    navArchivedOverlays.set(entry.id, entry);
+    navRawRemoveOverlay(entry);
+  }
+  navApplyRouteFields(target);
+  render();
+  if(view === "sell") bindSellForm();
+  if(view === "people") bindPeopleSearch();
+  while(navOverlayStack.length < target.overlayDepth){
+    const id = targetIds[navOverlayStack.length];
+    const entry = navArchivedOverlays.get(id);
+    if(!entry){
+      /* Overlay content is gone (e.g. refresh on a sheet entry):
+         land on the underlying screen instead of breaking. */
+      target.overlayDepth = navOverlayStack.length;
+      target.overlayIds = navOverlayStack.map(x => x.id);
+      target.overlayType = navTopOverlay() ? navTopOverlay().type : null;
+      navWrite(target, false);
+      break;
+    }
+    navArchivedOverlays.delete(id);
+    if(entry.type !== "scanner") navOverlayStack.push(entry);
+    navRestoreOverlay(entry);   // scanner pushes itself when it opens
+  }
+  const below = navTopOverlay();
+  if(below && below.type === "sheet"){
+    const host = document.getElementById("sheet-host");
+    if(host && !host.firstChild) host.appendChild(below.element);
+  }
+  navCurrent = target;
+  navSkipFromRoute = null;
+  navApplying = false;
+});
+window.addEventListener("hashchange", () => {
+  if(navApplying || !navCurrent) return;
+  if(navHashForRoute(navCurrent) === location.hash) return;   // Back/Forward
+  const parsed = navParseHash(location.hash);
+  if(!parsed) return;
+  if(navScreen() !== "app"){ navIntendedRoute = parsed; return; }
+  navCloseAllOverlays();
+  navApplyRouteFields(parsed);
+  render();
+  if(view === "sell") bindSellForm();
+  if(view === "people") bindPeopleSearch();
+});
+
 function passwordField(name, label, ph){
   return field(label, '<div class="password-wrap"><input name="'+name+'" type="password" placeholder="'+esc(ph || "••••")+'" autocomplete="off">' +
     '<button type="button" class="password-eye" data-action="toggle-password" aria-label="'+esc(t("showPassword"))+'">'+icon("eye")+"</button></div>");
@@ -960,6 +1379,7 @@ function showDuplicateImeiPopup(imei, kind){
     (model && model !== "—" ? '<p class="dup-popup-model">'+esc(model)+"</p>" : "") +
     '<button type="button" class="btn dup-popup-ok" data-action="close-dup-popup">'+esc(t("ok"))+"</button></div>";
   document.body.appendChild(ov);
+  navOverlayOpened({ type:"popup", popupKind:"duplicate", element:ov });
   const ok = ov.querySelector(".dup-popup-ok");
   if(ok && ok.focus) ok.focus();
   return true;
@@ -968,6 +1388,7 @@ function closeDuplicateImeiPopup(){
   const ov = document.getElementById("dup-imei-popup");
   if(ov) ov.remove();
   dupPopupOpen = false;
+  navRemoveOverlayEntry("popup", "duplicate");
 }
 
 /* Delete = press & hold 2 seconds (a normal tap never deletes).
@@ -1062,14 +1483,26 @@ if(!Array.isArray(S.soldImeis)) S.soldImeis = [];
 }
 
 /* ---------------- Bottom sheet ---------------- */
-function openSheet(html){
+function openSheet(html, opts){
+  opts = opts || {};
   const host = document.getElementById("sheet-host");
+  const top = navTopOverlay();
+  let replace = !!opts.replace;
+  if(navScannerResult || navReplaceNextOverlay) replace = true;
+  if(replace && top && top.type === "sheet"){
+    navOverlayStack.pop();          // replaced sheet (e.g. memo over due-ask)
+    navArchivedOverlays.delete(top.id);
+  }
+  /* A sheet opened over another sheet archives the one below (its DOM
+     node, typed values included) so Back returns to it. */
   host.innerHTML = '<div class="sheet-backdrop" id="sheet-backdrop"><div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div>'+html+"</div></div>";
-  document.getElementById("sheet-backdrop").addEventListener("click", e => {
-    if(e.target.id === "sheet-backdrop") closeSheet();
+  const backdrop = document.getElementById("sheet-backdrop");
+  backdrop.addEventListener("click", e => {
+    if(e.target.id === "sheet-backdrop") requestNavBack();
   });
+  navOverlayOpened({ type:"sheet", element:backdrop }, { replace });
 }
-function closeSheet(){ stopScanner(); document.getElementById("sheet-host").innerHTML = ""; }
+function closeSheet(){ navCloseAllOverlays(); }
 function sheetHead(ic, title, sub){
   return "<h2>"+icon(ic)+esc(title)+"</h2>"+(sub ? '<p class="sub">'+esc(sub)+"</p>" : "");
 }
@@ -1091,9 +1524,9 @@ function render(){
   /* First-run setup / login gate: no app screen before setup + login.
      While Neon state is loading, show a splash so old/new data and
      setup-vs-login never flash the wrong screen. */
-  if(cloudCheckPending){ document.getElementById("app").innerHTML = renderLoading(); return; }
-  if(!S.adminPassword){ document.getElementById("app").innerHTML = renderSetup(); return; }
-  if(!getSession()){ document.getElementById("app").innerHTML = renderLogin(); return; }
+  if(cloudCheckPending){ document.getElementById("app").innerHTML = renderLoading(); navSyncAfterRender(); return; }
+  if(!S.adminPassword){ document.getElementById("app").innerHTML = renderSetup(); navSyncAfterRender(); return; }
+  if(!getSession()){ document.getElementById("app").innerHTML = renderLogin(); navSyncAfterRender(); return; }
   const tabs = isStaff()
     ? [["home","home"],["stock","box"],["sell","cart"]]
     : [["home","home"],["stock","box"],["sell","cart"],["people","users"],["more","grid"]];
@@ -1131,6 +1564,7 @@ function render(){
     e.currentTarget.classList.add("spinning");
     setTimeout(() => { S.theme = S.theme === "dark" ? "light" : "dark"; save(); render(); }, 180);
   });
+  navSyncAfterRender();
 }
 function renderView(){
   if(view === "stock") return viewStock();
@@ -1841,6 +2275,7 @@ function showMemoResultPopup(authentic, code){
     '<p class="dup-popup-imei">'+esc(code)+"</p>" +
     '<button type="button" class="btn dup-popup-ok" data-action="close-memo-result">'+esc(t("ok"))+"</button></div>";
   document.body.appendChild(ov);
+  navOverlayOpened({ type:"popup", popupKind:"memo-result", element:ov });
   const ok = ov.querySelector(".dup-popup-ok");
   if(ok && ok.focus) ok.focus();
   return true;
@@ -1849,6 +2284,7 @@ function closeMemoResultPopup(){
   const ov = document.getElementById("memo-result-popup");
   if(ov) ov.remove();
   memoPopupOpen = false;
+  navRemoveOverlayEntry("popup", "memo-result");
 }
 /* Verify a scanned/typed memo code: known ID opens the memo with the
    AUTHENTIC badge (staff get the badge popup only, no memo details);
@@ -2027,14 +2463,14 @@ function a4MemoHtml(memo, customer){
     "</section>" +
   "</div></div>";
 }
-function showMemo(memo, customer, verified){
+function showMemo(memo, customer, verified, replaceOverlay){
   openSheet(sheetHead("receipt", t("memo"),
       verified ? t("memoVerified") + ": " + memoUniqueId(memo) : "") +
     a4MemoHtml(memo, customer) +
     '<div class="sheet-actions memo-actions">' +
       '<button type="button" class="btn secondary" data-action="close-sheet">'+icon("check")+esc(t("close"))+"</button>" +
       '<button type="button" class="btn purple" data-action="print-memo">'+icon("printer")+esc(t("printMemo"))+"</button>" +
-    "</div>");
+    "</div>", { replace:!!replaceOverlay });
 }
 function printMemo(){
   document.body.classList.add("printing-memo");
@@ -3307,6 +3743,7 @@ function updatePayTotal(syncAuto){
 let pendingStock = null;
 function showSupplierDuePopup(pl){
   pendingStock = pl;
+  if(document.getElementById("supplier-due-popup")) navReplaceNextOverlay = true;
   closeSupplierDuePopup(true);
   const ov = document.createElement("div");
   ov.id = "supplier-due-popup"; ov.className = "dup-popup-overlay";
@@ -3321,11 +3758,13 @@ function showSupplierDuePopup(pl){
     '<button type="button" class="btn purple" data-action="supplier-due-yes">'+icon("check")+esc(t("supplierDueYes"))+"</button>"+
     "</div></div>";
   document.body.appendChild(ov);
+  navOverlayOpened({ type:"popup", popupKind:"supplier-due", element:ov });
 }
 function closeSupplierDuePopup(keepPending){
   const ov = document.getElementById("supplier-due-popup");
   if(ov) ov.remove();
   if(!keepPending) pendingStock = null;
+  navRemoveOverlayEntry("popup", "supplier-due");
 }
 function confirmSupplierDue(){
   const pl = pendingStock;
@@ -3335,7 +3774,7 @@ function confirmSupplierDue(){
   else completeStockIn(pl);
 }
 function cancelSupplierDue(){
-  closeSupplierDuePopup();   // back to the form, payment editing continues
+  requestNavBack();   // closes only the popup; form editing continues below
 }
 
 /* ---------------- Sheets (entry forms) ---------------- */
@@ -3742,6 +4181,26 @@ function handleSaleImeiScan(value){
    stock-in adds the IMEI chip (or duplicate popup), Sell selects the
    exact unit, edit-stock fills the field (or duplicate popup). */
 function handleScannedValue(rawValue){
+  const value0 = String(rawValue || "").trim();
+  if(!value0 || scanHandled) return false;
+  const top = navTopOverlay();
+  if(top && top.type === "scanner"){
+    navOverlayStack.pop();
+    navScannerResult = { id:top.id };
+  }
+  const result = handleScannedValueInner(rawValue);
+  if(navScannerResult){
+    /* Result stayed on the underlying sheet/screen (IMEI chip added,
+       field filled, search results): consume the scanner entry by
+       going Back to it — the underlying DOM is already showing. */
+    navScannerResult = null;
+    navExpectScannerReturn = true;
+    if(navHistoryBroken) navExpectScannerReturn = false;
+    else history.back();
+  }
+  return result;
+}
+function handleScannedValueInner(rawValue){
   const value = String(rawValue || "").trim();
   if(!value || scanHandled) return false;
   scanHandled = true;   // one scan per camera open — no double-add
@@ -4240,6 +4699,10 @@ async function openImeiScanner(purpose){
           document.querySelector(".sale-imei-input");
   const liveSupported = ("BarcodeDetector" in window) &&
     !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+  const restoringScanner = navRestoreOverlayId != null;
+  const replacingScanner = !restoringScanner &&
+    navTopOverlay() && navTopOverlay().type === "scanner";
+  if(replacingScanner) navOverlayStack.pop();
   stopScanner();
   scanHandled = false;   // fresh camera open = one new scan allowed
   const ov = document.createElement("div");
@@ -4259,6 +4722,8 @@ async function openImeiScanner(purpose){
       '<button type="button" class="btn secondary" data-action="close-scanner">'+esc(t("cancel"))+"</button></div>"+
     '<input type="file" id="stock-camera-input" accept="image/*" capture="environment" hidden /></div>';
   document.body.appendChild(ov);
+  navOverlayOpened({ type:"scanner", element:ov, purpose:scanPurpose },
+    { replace:replacingScanner, noHistory:restoringScanner });
   const status = document.getElementById("scanner-status");
   if(!liveSupported){
     /* No live scanner in this browser: stock camera photo + manual
@@ -4523,13 +4988,13 @@ function handleForm(form){
   }
   else if(kind === "admin-login"){
     if(get("password") !== S.adminPassword){ authError = t("wrongPassword"); render(); return; }
-    authError = ""; setSession({ role:"admin" }); view = "home"; render(); toast(t("welcomeAdmin"));
+    authError = ""; setSession({ role:"admin" }); navApplyIntendedOrHome(); render(); toast(t("welcomeAdmin"));
   }
   else if(kind === "staff-login-page"){
     const person = S.staff.find(x => x.id === loginStaffId && String(x.pin) === get("pin"));
     if(!person){ authError = t("wrongPin"); render(); return; }
     authError = ""; setSession({ role:"staff", staffId:person.id });
-    view = "home"; render(); toast(t("welcomeStaff") + ", " + person.name);
+    navApplyIntendedOrHome(); render(); toast(t("welcomeStaff") + ", " + person.name);
   }
   else if(kind === "change-admin-password"){
     if(isStaff()) return;
@@ -4831,7 +5296,7 @@ function handleForm(form){
     const person = S.staff.find(x => x.staffId === get("staffId") && x.pin === get("pin"));
     if(!person) return toast(t("wrongPin"));
     setSession({ role:"staff", staffId:person.id });
-    closeSheet(); view = "home"; render(); toast(t("welcomeStaff") + ", " + person.name);
+    closeSheet(); navApplyIntendedOrHome(); render(); toast(t("welcomeStaff") + ", " + person.name);
   }
 }
 
@@ -4927,17 +5392,17 @@ function completeSale(pl){
   saleItems = [];   // sale done — list cleared for the next sale
   newSellOpen = false;   // dropdown hides again; memo opens on top
   resetSaleDraft();
-  save(); render(); showMemo(memo, customer);
+  save(); render(); showMemo(memo, customer, false, !!pl.fromDueAsk);
   toast(pl.due > 0 ? t("saleDone")+" · "+t("due")+": "+money(pl.due) : t("saleDone"));
 }
 function confirmDueSale(){
   const pl = pendingSale;
-  if(!pl){ closeSheet(); return; }
+  if(!pl){ requestNavBack(); return; }
+  pl.fromDueAsk = true;
   completeSale(pl);
 }
 function cancelDueSale(){
-  pendingSale = null;
-  closeSheet();   // back to the sell form, payment editing continues
+  requestNavBack();   // closes only the due-ask; sell form continues below
 }
 
 /* ---------------- Global events ---------------- */
@@ -4999,10 +5464,10 @@ document.addEventListener("click", e => {
   else if(a === "stock-tab"){ stockTab = el.dataset.v; render(); }
   else if(a === "people-tab"){ peopleTab = el.dataset.v; render(); bindPeopleSearch(); }
   else if(a === "more-tab"){ moreTab = el.dataset.v; render(); }
-  else if(a === "close-sheet") closeSheet();
+  else if(a === "close-sheet") requestNavBack();
   else if(a === "print-memo") printMemo();
   else if(a === "open-memo"){ const m = (S.memos || []).find(x => x.id === id); if(m) showMemo(m, personById(m.customerId)); }
-  else if(a === "close-dup-popup") closeDuplicateImeiPopup();
+  else if(a === "close-dup-popup") requestNavBack();
   else if(a === "open-model") openModelSheet();
   else if(a === "model-done"){ closeSheet(); stockTab = "models"; view = "stock"; render(); }
   else if(a === "open-search") openGlobalSearch();
@@ -5191,8 +5656,8 @@ document.addEventListener("click", e => {
     if(!document.getElementById("global-search")) openGlobalSearch();
     openImeiScanner("quick");
   }
-  else if(a === "close-memo-result") closeMemoResultPopup();
-  else if(a === "close-scanner") stopScanner();
+  else if(a === "close-memo-result") requestNavBack();
+  else if(a === "close-scanner") requestNavBack();
   else if(a === "stock-camera") openStockCamera();
   else if(a === "live-camera") openImeiScanner(scanPurpose);
   else if(a === "toggle-lang"){ S.lang = S.lang === "bn" ? "en" : "bn"; save(); render(); }
@@ -5204,7 +5669,7 @@ document.addEventListener("click", e => {
       el.innerHTML = icon(input.type === "password" ? "eye" : "eyeOff");
       el.setAttribute("aria-label", t(input.type === "password" ? "showPassword" : "hidePassword")); }
   }
-  else if(a === "setup-back"){ setupStep = 1; authError = ""; render(); }
+  else if(a === "setup-back"){ authError = ""; requestNavBack(); }
   else if(a === "login-mode"){ loginMode = el.dataset.v; authError = ""; render(); }
   else if(a === "login-user"){ loginStaffId = id; authError = ""; render(); }
   else if(a === "logout") logout();
@@ -5420,6 +5885,7 @@ function normalizeState(){
 }
 normalizeState();
 purgeRecycleBin();   // permanently drop bin items older than 2 days
+navInit();            // restore screen from history state / deep-link hash
 render();
 if(view === "sell") bindSellForm();
 initCloudSync();   // Neon cloud state replaces/seeds local cache when available
