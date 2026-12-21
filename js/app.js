@@ -1556,6 +1556,107 @@ const textIn = (name, ph, val, type) =>
 const numIn = (name, ph, val) =>
   '<input name="'+name+'" type="number" inputmode="decimal" min="0" step="any" placeholder="'+esc(ph || "0")+'" value="'+esc(val == null ? "" : val)+'">';
 
+/* ---------------- Theme toggle: circular reveal ----------------
+   Clicking Day/Night spreads the new theme as a circle expanding
+   from the tapped button across the whole screen (View Transitions
+   API + clip-path). Browsers without it get a radial overlay in the
+   new theme colour that expands the same way, then fades to reveal
+   the re-themed app. Reduced-motion users get an instant switch. */
+let themeTransitioning = false;
+function themeButtonAfterRender(origin){
+  if(origin && origin.id === "theme-btn") return document.getElementById("theme-btn");
+  return document.querySelector('[data-action="toggle-theme"]');
+}
+function toggleTheme(origin){
+  if(themeTransitioning) return;
+  const next = S.theme === "dark" ? "light" : "dark";
+  const apply = () => { S.theme = next; save(); render(); };
+  const reduced = window.matchMedia &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const rect = origin && origin.getBoundingClientRect
+    ? origin.getBoundingClientRect() : null;
+  if(reduced || !rect){ apply(); return; }
+  const x = rect.left + rect.width / 2;
+  const y = rect.top + rect.height / 2;
+  const radius = Math.hypot(
+    Math.max(x, window.innerWidth - x),
+    Math.max(y, window.innerHeight - y));
+  const DURATION = 750;
+  const EASING = "cubic-bezier(.22,1,.36,1)";
+
+  if(document.startViewTransition){
+    themeTransitioning = true;
+    const root = document.documentElement;
+    root.classList.add("theme-vt");
+    /* Pair old/new button snapshots so the sun/moon morphs above
+       the expanding circle instead of being covered by it. */
+    origin.style.viewTransitionName = "theme-toggle";
+    let newBtn = null;
+    const vt = document.startViewTransition(() => {
+      apply();
+      newBtn = themeButtonAfterRender(origin);
+      if(newBtn) newBtn.style.viewTransitionName = "theme-toggle";
+    });
+    vt.ready.then(() => {
+      root.animate(
+        { clipPath: [
+            "circle(0px at " + x + "px " + y + "px)",
+            "circle(" + radius + "px at " + x + "px " + y + "px)" ] },
+        { duration: DURATION, easing: EASING,
+          pseudoElement: "::view-transition-new(root)" });
+    }).catch(() => {});
+    const done = () => {
+      root.classList.remove("theme-vt");
+      origin.style.viewTransitionName = "";
+      if(newBtn) newBtn.style.viewTransitionName = "";
+      themeTransitioning = false;
+    };
+    if(vt.finished && vt.finished.then) vt.finished.then(done, done);
+    else setTimeout(done, DURATION + 50);
+    return;
+  }
+
+  /* Fallback: expanding disc in the new theme's background colour
+     with a teal glow ring on its edge; the app re-themes underneath
+     once the disc covers the screen, then the disc fades away. */
+  themeTransitioning = true;
+  const overlay = document.createElement("div");
+  overlay.className = "theme-reveal-overlay";
+  overlay.style.background = next === "dark" ? "#0b1417" : "#e8f1ee";
+  overlay.style.clipPath = "circle(0px at " + x + "px " + y + "px)";
+  const ring = document.createElement("div");
+  ring.className = "theme-reveal-ring";
+  ring.style.left = x + "px";
+  ring.style.top = y + "px";
+  ring.style.width = ring.style.height = (radius * 2) + "px";
+  document.body.appendChild(overlay);
+  document.body.appendChild(ring);
+  const expand = overlay.animate(
+    { clipPath: [
+        "circle(0px at " + x + "px " + y + "px)",
+        "circle(" + radius + "px at " + x + "px " + y + "px)" ] },
+    { duration: 600, easing: EASING, fill: "forwards" });
+  ring.animate(
+    { transform: ["translate(-50%,-50%) scale(0)",
+                  "translate(-50%,-50%) scale(1)"],
+      opacity: [0.9, 0] },
+    { duration: 600, easing: EASING, fill: "forwards" });
+  const finish = () => {
+    apply();
+    const btn = themeButtonAfterRender(origin);
+    if(btn) btn.classList.add("theme-morph");
+    const fade = overlay.animate(
+      { opacity: [1, 0] }, { duration: 280, easing: "ease", fill: "forwards" });
+    const cleanup = () => {
+      overlay.remove(); ring.remove(); themeTransitioning = false;
+    };
+    if(fade.finished && fade.finished.then) fade.finished.then(cleanup, cleanup);
+    else setTimeout(cleanup, 300);
+  };
+  if(expand.finished && expand.finished.then) expand.finished.then(finish, finish);
+  else setTimeout(finish, 620);
+}
+
 /* ---------------- Render: shell ---------------- */
 function render(){
   document.documentElement.lang = S.lang;
@@ -1601,8 +1702,7 @@ function render(){
     setTimeout(() => { S.lang = S.lang === "bn" ? "en" : "bn"; save(); render(); }, 180);
   });
   document.getElementById("theme-btn").addEventListener("click", e => {
-    e.currentTarget.classList.add("spinning");
-    setTimeout(() => { S.theme = S.theme === "dark" ? "light" : "dark"; save(); render(); }, 180);
+    toggleTheme(e.currentTarget);
   });
   navSyncAfterRender();
 }
@@ -5725,7 +5825,7 @@ document.addEventListener("click", e => {
   else if(a === "stock-camera") openStockCamera();
   else if(a === "live-camera") openImeiScanner(scanPurpose);
   else if(a === "toggle-lang"){ S.lang = S.lang === "bn" ? "en" : "bn"; save(); render(); }
-  else if(a === "toggle-theme"){ S.theme = S.theme === "dark" ? "light" : "dark"; save(); render(); }
+  else if(a === "toggle-theme"){ toggleTheme(el); }
   else if(a === "toggle-password"){
     const wrap = el.closest(".password-wrap");
     const input = wrap && wrap.querySelector("input");

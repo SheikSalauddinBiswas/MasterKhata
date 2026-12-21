@@ -1871,3 +1871,59 @@ button.mini.due-mini:active{background:rgba(198,40,40,.5)}
   body.printing-report .report-top-table th:nth-child(2){width:12%}
   body.printing-report .report-top-table th:nth-child(3){width:24%}
 }
+
+/* ---------- Day/Night circular reveal ----------
+   New theme spreads as a circle from the tapped theme button.
+   View Transitions path: old screen stays underneath, new screen
+   is clipped to the expanding circle (clip-path animated in JS);
+   the paired theme button morphs sun<->moon above the circle. */
+@media screen{
+  html.theme-vt::view-transition-old(root),
+  html.theme-vt::view-transition-new(root){
+    animation:none;mix-blend-mode:normal;
+  }
+  html.theme-vt::view-transition-old(root){z-index:1}
+  html.theme-vt::view-transition-new(root){z-index:2}
+  html.theme-vt::view-transition-old(theme-toggle),
+  html.theme-vt::view-transition-new(theme-toggle){
+    animation-duration:.65s;animation-timing-function:cubic-bezier(.22,1,.36,1);
+  }
+  html.theme-vt::view-transition-old(theme-toggle){
+    animation-name:themeIconOut;
+  }
+  html.theme-vt::view-transition-new(theme-toggle){
+    animation-name:themeIconIn;
+  }
+  /* Colour transitions would fight the snapshot reveal. */
+  html.theme-vt *,html.theme-vt *::before,html.theme-vt *::after{
+    transition:none!important;
+  }
+  @keyframes themeIconOut{
+    from{opacity:1;transform:rotate(0) scale(1)}
+    to{opacity:0;transform:rotate(140deg) scale(.4)}
+  }
+  @keyframes themeIconIn{
+    from{opacity:0;transform:rotate(-140deg) scale(.4)}
+    60%{opacity:1;transform:rotate(12deg) scale(1.18)}
+    to{opacity:1;transform:rotate(0) scale(1)}
+  }
+  /* Fallback overlay + glow ring (no View Transitions support). */
+  .theme-reveal-overlay{
+    position:fixed;inset:0;z-index:300;pointer-events:none;
+    will-change:clip-path,opacity;
+  }
+  .theme-reveal-ring{
+    position:fixed;z-index:301;pointer-events:none;border-radius:50%;
+    border:2px solid rgba(45,212,191,.85);
+    box-shadow:0 0 24px rgba(45,212,191,.55),inset 0 0 24px rgba(45,212,191,.35);
+    transform:translate(-50%,-50%) scale(0);opacity:0;
+    will-change:transform,opacity;
+  }
+  .theme-morph svg.ic,.theme-morph>svg{
+    animation:themeIconIn .65s cubic-bezier(.22,1,.36,1);
+  }
+}
+@media (prefers-reduced-motion:reduce){
+  .theme-reveal-overlay,.theme-reveal-ring{display:none!important}
+  .theme-morph svg.ic,.theme-morph>svg{animation:none!important}
+}

@@ -9,7 +9,7 @@ Track products coming in and going out, money coming in and being spent — all 
 ## Features / ফিচার
 
 - **বাংলা / English** — অ্যাপ **default English**-এ খুলবে; ছোট আইকন বাটনে ভাষা বদলান (animated), বদলানো পছন্দ সেভ থাকে
-- **Day / Night mode** — অ্যাপ **default Light (Day) mode**-এ খুলবে; সূর্য/চাঁদ আইকন বাটন, animated transition, বদলানো পছন্দ সেভ থাকে
+- **Day / Night mode** — অ্যাপ **default Light (Day) mode**-এ খুলবে; সূর্য/চাঁদ আইকন বাটনে click করলে নতুন theme-টা **ওই বাটন থেকে বৃত্ত (circle) আকারে পুরো screen-এ ছড়িয়ে** আসবে (smooth circular reveal, সূর্য/চাঁদ আইকন morph সহ; পুরনো browser-এ glow-ring সহ একই effect-এর fallback, reduced-motion-এ instant), বদলানো পছন্দ সেভ থাকে
 - **Font** — পুরো অ্যাপে standard সুন্দর font: বাংলা **Hind Siliguri**, English **Inter** (Google Fonts, অফলাইনে system font fallback)
 - **দুই ধাপের স্টক (Two-step stock)**
   1. **মডেল প্যানেল:** আগে মডেল/ভেরিয়েন্ট এন্ট্রি — যেমন `iPhone 16 Pro Max · 256GB · USA` আর অন্য স্টোরেজ/ভেরিয়েন্ট আলাদা এন্ট্রি
