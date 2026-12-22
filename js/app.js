@@ -102,7 +102,7 @@ const T = {
     newExpense:'নতুন খরচ', selectHead:'খাত সিলেক্ট করুন', source:'কোথা থেকে দেওয়া হলো', note:'নোট (ঐচ্ছিক)',
     noExpenses:'এখনো কোনো খরচের এন্ট্রি নেই।', expenseDone:'খরচ সেভ হয়েছে',
     staff:'স্টাফ/ওয়ার্কার', addStaff:'স্টাফ যোগ করুন', staffId:'স্টাফ আইডি', pin:'PIN',
-    staffHint:'স্টাফ শুধু বিক্রি আর স্টকে অ্যাড করতে পারবে—ক্যাশ, ব্যাংক, খরচ ও রিপোর্ট দেখতে পারবে না।',
+    staffHint:'Default-এ স্টাফ শুধু বিক্রি আর স্টকে অ্যাড করতে পারবে। Admin চাইলে নিচের access toggle দিয়ে আরও অনুমতি দিতে পারবে।',
     staffMode:'স্টাফ মোডে ঢুকুন', exitStaff:'স্টাফ মোড থেকে বের হোন', wrongPin:'আইডি বা PIN ভুল!',
     welcomeStaff:'স্বাগতম', noStaff:'এখনো কোনো স্টাফ নেই।',
     report:'রিপোর্ট', income:'আয় (বিক্রি)', spent:'খরচ', purchases:'কেনাকাটা', estProfit:'আনুমানিক লাভ',
@@ -251,11 +251,11 @@ const T = {
     resetConfirmHint:'নিশ্চিত করতে admin password দিন, RESET লিখুন, তারপর বাটনটা ২ সেকেন্ড চেপে ধরে রাখুন।',
     typeReset:'নিশ্চিত করতে RESET লিখুন', resetDone:'Business data clean হয়ে গেছে', factoryDone:'Factory reset হয়ে গেছে — নতুন সেটআপ করুন',
     showPassword:'Password দেখুন', hidePassword:'Password লুকান', loading:'Loading…',
-    staffPasswordHint:'User-এর password/PIN admin-ই সেট করে দেবে। User শুধু stock add আর sell করতে পারবে।',
+    staffPasswordHint:'User-এর password/PIN আর access admin-ই সেট করে দেবে।',
     duplicateStaffId:'এই Staff ID আগেই আছে — অন্য ID দিন',
     backupRestore:'Backup ও Restore', backupDownload:'Backup download করুন',
-    backupHint:'এক tap-এ পুরো data (দোকান, user, stock, sale/memo, customer/supplier ছবি-NID সহ, bank, খরচ, settings) একটা JSON file-এ download হবে।',
-    backupWarn:'সতর্কতা: backup file-এর ভিতরে admin/user password আর NID তথ্য থাকে — file-টা নিরাপদ জায়গায় রাখুন, কারো সাথে share করবেন না।',
+    backupHint:'Admin password দিয়ে encrypted পুরো data (দোকান, user, stock, sale/memo, customer/supplier ছবি-NID সহ, bank, খরচ, settings) একটা JSON file-এ download হবে — raw data পড়া যাবে না।',
+    backupWarn:'Backup file encrypted থাকে, তবু admin password কারো সাথে share করবেন না — password জানলে file খোলা যাবে।',
     backupDone:'Backup download হয়েছে',
     restoreBackup:'Backup থেকে Restore করুন',
     restoreHint:'আগের backup file select করলে summary দেখাবে; confirm করলেই বর্তমান সব data ওই file-এর data দিয়ে বদলে যাবে (cloud-এও)।',
@@ -283,7 +283,21 @@ const T = {
     crSortTotalDesc:'মোট বেশি → কম', crSortTotalAsc:'মোট কম → বেশি',
     crBuy:'কেনা', crSell:'বিক্রি', crPaidCol:'পরিশোধ', crDueCol:'Due',
     crPurchasesCol:'কেনাকাটা', crBoughtCol:'কিনেছেন', crKind:'ধরন',
-    crRows:'টা row', crPreview:'Preview — filter/sort বদলালেই update হবে'
+    crRows:'টা row', crPreview:'Preview — filter/sort বদলালেই update হবে',
+    access:'Access / অনুমতি', accessHint:'Admin ঠিক করে দেবে এই user কী কী করতে পারবে। Default: শুধু stock add আর sell। User management, backup আর reset সবসময় admin-only।',
+    permStockAdd:'Stock add', permSell:'Sell', permBalance:'Balance / টাকা দেখা', permBuyPrice:'কেনা দাম দেখা',
+    permReports:'Report দেখা', permPeopleView:'Customer/Supplier দেখা', permPeopleEdit:'Customer/Supplier add/edit',
+    permExpenseAdd:'খরচ add', permStockEditDelete:'Stock edit/delete', permModelEdit:'Model add/edit/delete',
+    permDueView:'Due (পাওনা/দেনা) দেখা', permSettingsView:'Settings দেখা',
+    accessDefault:'Default access', noAccess:'এই কাজের access admin দেয়নি',
+    dayMode:'Day', nightMode:'Night', currentState:'এখন',
+    backupPassword:'Backup password (admin password)', backupEncrypted:'Encrypted backup',
+    backupEncryptHint:'Download-এর আগে admin password confirm করুন — file-টা AES-GCM দিয়ে encrypted থাকবে, raw data কেউ পড়তে পারবে না। Restore-এর সময় একই password লাগবে।',
+    backupWrongPassword:'Backup password ভুল — data decrypt হয়নি, বর্তমান data-তে কিছু হয়নি',
+    backupPlainWarn:'সতর্কতা: এটা পুরনো unencrypted backup — raw data পড়া যায়। Restore করা যাবে, তবে নতুন backup encrypted হবে।',
+    backupDecrypting:'Backup decrypt হচ্ছে…', backupEncrypting:'Backup encrypt হচ্ছে…',
+    backupCryptoUnavailable:'এই browser-এ encryption পাওয়া যাচ্ছে না — HTTPS-এ খুলে আবার চেষ্টা করুন',
+    restorePasswordHint:'Encrypted backup — decrypt করতে backup password (admin password) দিন। তারপর বর্তমান admin password দিয়ে confirm করে Restore hold করুন।'
 
   },
   en:{
@@ -327,7 +341,7 @@ const T = {
     newExpense:'New expense', selectHead:'Select head', source:'Paid from', note:'Note (optional)',
     noExpenses:'No expense entries yet.', expenseDone:'Expense saved',
     staff:'Staff/Worker', addStaff:'Add staff', staffId:'Staff ID', pin:'PIN',
-    staffHint:'Staff can only sell and add inventory — no cash, bank, expense or report access.',
+    staffHint:'By default staff can only sell and add inventory. The admin can grant more access with the toggles below.',
     staffMode:'Enter staff mode', exitStaff:'Exit staff mode', wrongPin:'Wrong ID or PIN!',
     welcomeStaff:'Welcome', noStaff:'No staff yet.',
     report:'Report', income:'Income (sales)', spent:'Expenses', purchases:'Purchases', estProfit:'Estimated profit',
@@ -476,11 +490,11 @@ const T = {
     resetConfirmHint:'To confirm, enter the admin password, type RESET, then hold the button for 2 seconds.',
     typeReset:'Type RESET to confirm', resetDone:'Business data cleaned', factoryDone:'Factory reset done — please set up again',
     showPassword:'Show password', hidePassword:'Hide password', loading:'Loading…',
-    staffPasswordHint:'The admin sets each user password/PIN. Users can only add stock and sell.',
+    staffPasswordHint:'The admin sets each user password/PIN and access.',
     duplicateStaffId:'This Staff ID already exists — use another ID',
     backupRestore:'Backup & Restore', backupDownload:'Download backup',
-    backupHint:'One tap downloads the full data (shop, users, stock, sales/memos, customers/suppliers incl. photo/NID, banks, expenses, settings) as one JSON file.',
-    backupWarn:'Warning: the backup file contains admin/user passwords and NID details — keep it somewhere safe and do not share it.',
+    backupHint:'Downloads the full data (shop, users, stock, sales/memos, customers/suppliers incl. photo/NID, banks, expenses, settings) as one JSON file encrypted with the admin password — raw data is not readable.',
+    backupWarn:'The backup file is encrypted, but never share the admin password — anyone with it can open the file.',
     backupDone:'Backup downloaded',
     restoreBackup:'Restore from backup',
     restoreHint:'Pick a previous backup file to see its summary; confirming replaces all current data with the file data (cloud too).',
@@ -508,7 +522,21 @@ const T = {
     crSortTotalDesc:'Total high → low', crSortTotalAsc:'Total low → high',
     crBuy:'Buy', crSell:'Sell', crPaidCol:'Paid', crDueCol:'Due',
     crPurchasesCol:'Purchases', crBoughtCol:'Bought', crKind:'Type',
-    crRows:'row(s)', crPreview:'Preview — updates as you change filter/sort'
+    crRows:'row(s)', crPreview:'Preview — updates as you change filter/sort',
+    access:'Access / permissions', accessHint:'The admin chooses what this user can do. Default: stock add and sell only. User management, backup and reset are always admin-only.',
+    permStockAdd:'Add stock', permSell:'Sell', permBalance:'View balance / money', permBuyPrice:'View buy price',
+    permReports:'View reports', permPeopleView:'View customers/suppliers', permPeopleEdit:'Add/edit customers/suppliers',
+    permExpenseAdd:'Add expenses', permStockEditDelete:'Edit/delete stock', permModelEdit:'Add/edit/delete models',
+    permDueView:'View due (pawa/dena)', permSettingsView:'View settings',
+    accessDefault:'Default access', noAccess:'The admin has not given access for this',
+    dayMode:'Day', nightMode:'Night', currentState:'Now',
+    backupPassword:'Backup password (admin password)', backupEncrypted:'Encrypted backup',
+    backupEncryptHint:'Confirm the admin password before download — the file is AES-GCM encrypted, so nobody can read the raw data. The same password is needed to restore.',
+    backupWrongPassword:'Wrong backup password — nothing was decrypted and current data was not touched',
+    backupPlainWarn:'Warning: this is an old unencrypted backup — its raw data is readable. It can still be restored; new backups are encrypted.',
+    backupDecrypting:'Decrypting backup…', backupEncrypting:'Encrypting backup…',
+    backupCryptoUnavailable:'Encryption is not available in this browser — open the site over HTTPS and try again',
+    restorePasswordHint:'Encrypted backup — enter the backup password (admin password) to decrypt it. Then confirm with the current admin password and hold Restore.'
 
   }
 };
@@ -539,7 +567,7 @@ function defaultState(){
     transactions:[],                // {id,type,amount,date,label,personId,modelId,qty,source}
     memos:[],                       // {id,date,customerId,label,qty,price,total,source}
     shop:{ name:"", logo:"", phone:"", address:"" }, // white-label shop identity (empty = MasterKhata defaults)
-    staff:[],                       // {id,name,staffId,pin,photo} photo = compressed data URI, optional
+    staff:[],                       // {id,name,staffId,pin,photo,permissions} photo optional; permissions default stockAdd+sell
     recycleBin:[],                  // {id,kind,label,deletedAt,data} soft-deleted, auto-purged after 2 days
     deletedStock:[],                // month-wise archive {id,label,qty,buyPrice,sellPrice,imei,sku,supplierName,stockDate,deletedAt,note}
     soldImeis:[]                    // permanent sold-IMEI history {imei,modelId,label,customerId,customerName,date,price,memoId}
@@ -850,6 +878,93 @@ const stockQtyTotal = () => stockAgg().reduce((a,x) => a + x.qty, 0);
 const stockValueTotal = () => stockAgg().reduce((a,x) => a + x.value, 0);
 const isStaff = () => S.role === "staff";
 
+/* ---------------- Per-user access permissions ----------------
+   Admin chooses each user's access with toggles in the user form.
+   Default staff = stock add + sell only (the original rule).
+   User management, backup/restore, reset, admin password and
+   NID details are ALWAYS admin-only, whatever is granted. */
+const PERMISSIONS = [
+  ["stockAdd","permStockAdd","box",true],
+  ["sell","permSell","cart",true],
+  ["balance","permBalance","wallet",false],
+  ["buyPrice","permBuyPrice","tag",false],
+  ["reports","permReports","chart",false],
+  ["peopleView","permPeopleView","users",false],
+  ["peopleEdit","permPeopleEdit","edit",false],
+  ["expenseAdd","permExpenseAdd","receipt",false],
+  ["stockEditDelete","permStockEditDelete","trash",false],
+  ["modelEdit","permModelEdit","phone",false],
+  ["dueView","permDueView","alert",false],
+  ["settingsView","permSettingsView","gear",false]
+];
+function defaultPermissions(){
+  const out = {};
+  PERMISSIONS.forEach(([key,, ,def]) => { out[key] = !!def; });
+  return out;
+}
+function normalizePermissions(raw){
+  const out = defaultPermissions();
+  if(raw && typeof raw === "object" && !Array.isArray(raw))
+    PERMISSIONS.forEach(([key]) => {
+      if(typeof raw[key] === "boolean") out[key] = raw[key];
+    });
+  if(out.peopleEdit) out.peopleView = true;   // edit implies view
+  return out;
+}
+const currentUser = () => isStaff()
+  ? ((S.staff || []).find(x => x.id === S.currentStaff) || null) : null;
+function can(perm){
+  if(!isStaff()) return true;                  // admin: everything
+  const me = currentUser();
+  if(!me) return false;
+  return !!normalizePermissions(me.permissions)[perm];
+}
+const canAny = perms => perms.some(p => can(p));
+function allowedViews(){
+  if(!isStaff()) return ["home","stock","sell","people","more"];
+  const views = ["home"];
+  if(canAny(["stockAdd","stockEditDelete","modelEdit","buyPrice"])) views.push("stock");
+  if(can("sell")) views.push("sell");
+  if(canAny(["peopleView","peopleEdit"])) views.push("people");
+  if(allowedMoreTabs().length) views.push("more");
+  return views;
+}
+function allowedMoreTabs(){
+  if(!isStaff()) return ["money","expenses","report","settings","bin"];
+  const tabs = [];
+  if(can("balance")) tabs.push("money");
+  if(can("expenseAdd")) tabs.push("expenses");
+  if(can("reports")) tabs.push("report");
+  if(can("settingsView")) tabs.push("settings");
+  return tabs;
+}
+function permissionChipsHtml(user){
+  const perms = normalizePermissions(user && user.permissions);
+  const granted = PERMISSIONS.filter(([key]) => perms[key]);
+  const isDefault = PERMISSIONS.every(([key,, ,def]) => perms[key] === !!def);
+  if(isDefault)
+    return '<div class="access-chips"><span class="pill teal">'+
+      esc(t("accessDefault"))+": "+esc(t("permStockAdd"))+" + "+esc(t("permSell"))+"</span></div>";
+  return '<div class="access-chips">'+granted.map(([key,label]) =>
+    '<span class="pill teal">'+esc(t(label))+"</span>").join("")+"</div>";
+}
+function permissionTogglesHtml(user){
+  const perms = normalizePermissions(user && user.permissions);
+  return '<div class="field"><label>'+esc(t("access"))+'</label>'+
+    '<p class="hint" style="margin:0 0 8px">'+esc(t("accessHint"))+"</p>"+
+    '<div class="perm-list">'+PERMISSIONS.map(([key,label,ic]) =>
+      '<label class="perm-row"><span class="perm-label">'+icon(ic)+
+        "<span>"+esc(t(label))+"</span></span>"+
+        '<span class="switch"><input type="checkbox" name="perm-'+key+'"'+
+          (perms[key] ? " checked" : "")+'><span class="track"></span></span></label>'
+    ).join("")+"</div></div>";
+}
+function readPermissions(fd){
+  const out = {};
+  PERMISSIONS.forEach(([key]) => { out[key] = !!fd.get("perm-" + key); });
+  return normalizePermissions(out);
+}
+
 /* ---------------- Login session (per browser session) ---------------- */
 const SESSION_KEY = "masterkhata_session";
 function getSession(){ try{ return JSON.parse(sessionStorage.getItem(SESSION_KEY) || "null"); }catch(e){ return null; } }
@@ -968,8 +1083,10 @@ function navApplyRouteFields(r){
   if(r.setupStep === 1 || r.setupStep === 2) setupStep = r.setupStep;
   if(r.loginMode === "admin" || r.loginMode === "staff") loginMode = r.loginMode;
   if(isStaff()){
-    if(!["home","stock","sell"].includes(view)) view = "home";
-    if(stockTab === "deleted") stockTab = "stock";
+    if(!allowedViews().includes(view)) view = "home";
+    if(view === "more" && !allowedMoreTabs().includes(moreTab))
+      moreTab = allowedMoreTabs()[0] || "money";
+    if(stockTab === "deleted" && !can("stockEditDelete")) stockTab = "stock";
   }
 }
 /* Fresh deep link (e.g. #more/settings) or login into a deep route:
@@ -1071,7 +1188,7 @@ function navApplyIntendedOrHome(){
   const r = navIntendedRoute;
   navIntendedRoute = null;
   view = "home"; moreTab = "money";
-  if(r && !(isStaff() && !["home","stock","sell"].includes(r.view))){
+  if(r && !(isStaff() && !allowedViews().includes(r.view))){
     navApplyRouteFields(r);
     if(view !== "home") navNeedsHierarchy = true;
   }
@@ -1378,17 +1495,22 @@ function flushCloudSave(){
   cloudSavePending = true; clearTimeout(cloudSaveTimer); pushCloudState();
 }
 
-/* ---------------- Backup download & Restore (admin only) ----------------
+/* ---------------- Encrypted Backup & Restore (admin only) ----------------
    One JSON file with the ENTIRE state (shop/logo, users/photos,
    models/options, stock, sales/memos, people incl. photo/NID/NID
    card/other data, banks, expense heads, money, settings, deleted/
-   sold archives). The file contains passwords + NID details, so the
-   UI warns to keep it safe. Restore validates first and only touches
-   current data after admin-password + hold confirmation. */
+   sold archives), encrypted with the admin password via WebCrypto
+   AES-GCM + PBKDF2 so raw data (names/NID/passwords) is unreadable
+   in the file. Restore decrypts with the backup password first,
+   then validates and only touches current data after the current
+   admin password + hold confirmation. Old plain backups still
+   restore, with a warning. */
 const BACKUP_APP = "MasterKhata";
 const BACKUP_VERSION = 1;
 const BACKUP_MAX_BYTES = 10 * 1024 * 1024;
-let pendingRestore = null;   // { payload, summary, fileName } awaiting confirm
+let pendingRestore = null;   // { payload, summary, fileName, plain } awaiting confirm
+let pendingEncryptedRestore = null; // { envelope, fileName } awaiting backup password
+const BACKUP_KDF_ITERATIONS = 210000;
 function backupFileName(date){
   const d = date || new Date();
   const pad = n => String(n).padStart(2, "0");
@@ -1401,17 +1523,116 @@ function makeBackupPayload(){
   return { app:BACKUP_APP, version:BACKUP_VERSION, source:"vercel",
     exportedAt:new Date().toISOString(), shopName:shopName(), data };
 }
-function downloadBackup(){
+function bytesToBase64(bytes){
+  let bin = "";
+  const chunk = 0x8000;
+  for(let i = 0; i < bytes.length; i += chunk)
+    bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+  return btoa(bin);
+}
+function base64ToBytes(b64){
+  const bin = atob(String(b64 || ""));
+  const bytes = new Uint8Array(bin.length);
+  for(let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return bytes;
+}
+const backupCrypto = () =>
+  (typeof crypto !== "undefined" && crypto.subtle &&
+   typeof TextEncoder !== "undefined") ? crypto.subtle : null;
+async function deriveBackupKey(password, salt, iterations){
+  const subtle = backupCrypto();
+  if(!subtle) throw new Error("crypto-unavailable");
+  const material = await subtle.importKey("raw",
+    new TextEncoder().encode(String(password)), "PBKDF2", false, ["deriveKey"]);
+  return subtle.deriveKey(
+    { name:"PBKDF2", salt, iterations:iterations || BACKUP_KDF_ITERATIONS,
+      hash:"SHA-256" },
+    material, { name:"AES-GCM", length:256 }, false, ["encrypt","decrypt"]);
+}
+/* Envelope keeps only non-sensitive metadata readable: app, source,
+   date, salt/iv and the base64 ciphertext. No shop name, no NID,
+   no passwords in plain text. */
+async function encryptBackupPayload(payload, password){
+  const subtle = backupCrypto();
+  if(!subtle) throw new Error("crypto-unavailable");
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const key = await deriveBackupKey(password, salt, BACKUP_KDF_ITERATIONS);
+  const cipher = await subtle.encrypt({ name:"AES-GCM", iv }, key,
+    new TextEncoder().encode(JSON.stringify(payload)));
+  return { app:BACKUP_APP, version:2, source:"vercel", encrypted:true,
+    exportedAt:payload.exportedAt || new Date().toISOString(),
+    encryption:{ algorithm:"AES-GCM", kdf:"PBKDF2", hash:"SHA-256",
+      iterations:BACKUP_KDF_ITERATIONS,
+      salt:bytesToBase64(salt), iv:bytesToBase64(iv) },
+    data:bytesToBase64(new Uint8Array(cipher)) };
+}
+function isEncryptedBackup(payload){
+  return !!(payload && typeof payload === "object" && !Array.isArray(payload) &&
+    payload.app === BACKUP_APP && payload.encrypted === true &&
+    typeof payload.data === "string" && payload.encryption &&
+    typeof payload.encryption === "object");
+}
+function validateEncryptedBackup(payload, fileSize){
+  if(fileSize != null && fileSize > BACKUP_MAX_BYTES)
+    return { ok:false, error:"tooLarge" };
+  if(!isEncryptedBackup(payload)) return { ok:false, error:"invalid" };
+  if(payload.source != null && payload.source !== "vercel")
+    return { ok:false, error:"otherVersion" };
+  const enc = payload.encryption;
+  if(enc.algorithm !== "AES-GCM" || enc.kdf !== "PBKDF2" ||
+     typeof enc.salt !== "string" || typeof enc.iv !== "string" ||
+     !(Number(enc.iterations) >= 10000) || Number(enc.iterations) > 2000000)
+    return { ok:false, error:"invalid" };
+  try{
+    if(base64ToBytes(enc.salt).length < 8 ||
+       base64ToBytes(enc.iv).length < 8 ||
+       base64ToBytes(payload.data).length < 16)
+      return { ok:false, error:"invalid" };
+  }catch(e){ return { ok:false, error:"invalid" }; }
+  return { ok:true };
+}
+async function decryptBackupEnvelope(envelope, password){
+  const subtle = backupCrypto();
+  if(!subtle) throw new Error("crypto-unavailable");
+  const enc = envelope.encryption;
+  const key = await deriveBackupKey(password,
+    base64ToBytes(enc.salt), Number(enc.iterations));
+  const plain = await subtle.decrypt(
+    { name:"AES-GCM", iv:base64ToBytes(enc.iv) }, key,
+    base64ToBytes(envelope.data));   // wrong password throws here
+  return JSON.parse(new TextDecoder().decode(plain));
+}
+function openBackupDownloadSheet(){
   if(isStaff()) return;
-  const payload = makeBackupPayload();
-  const blob = new Blob([JSON.stringify(payload, null, 2)],
+  if(!backupCrypto()){ toast(t("backupCryptoUnavailable")); return; }
+  openSheet(sheetHead("lock", t("backupEncrypted"), t("backupEncryptHint")) +
+    '<form data-form="backup-download">' +
+    passwordField("backupPassword", t("backupPassword")) +
+    '<div class="sheet-actions"><button type="button" class="btn secondary" data-action="close-sheet">'+
+      esc(t("cancel"))+"</button>"+
+    '<button type="submit" class="btn">'+icon("download")+
+      esc(t("backupDownload"))+"</button></div></form>");
+}
+async function downloadBackup(password){
+  if(isStaff()) return false;
+  if(password == null){ openBackupDownloadSheet(); return false; }
+  if(String(password) !== S.adminPassword){ toast(t("wrongPassword")); return false; }
+  if(!backupCrypto()){ toast(t("backupCryptoUnavailable")); return false; }
+  toast(t("backupEncrypting"));
+  let envelope;
+  try{ envelope = await encryptBackupPayload(makeBackupPayload(), password); }
+  catch(e){ toast(t("backupCryptoUnavailable")); return false; }
+  const blob = new Blob([JSON.stringify(envelope, null, 2)],
     { type:"application/json" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url; a.download = backupFileName();
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 4000);
+  closeSheet();
   toast(t("backupDone"));
+  return true;
 }
 const BACKUP_ARRAY_KEYS = ["banks","brandOptions","ramOptions","storageOptions",
   "colorOptions","variantOptions","models","stock","people","expenseHeads",
@@ -1498,6 +1719,9 @@ function backupSummaryHtml(summary, fileName){
 function openRestoreSheet(){
   if(isStaff() || !pendingRestore) return;
   openSheet(sheetHead("upload", t("restoreBackup"), t("restoreConfirmHint")) +
+    (pendingRestore.plain
+      ? '<div class="backup-warn">'+icon("alert")+"<span>"+
+        esc(t("backupPlainWarn"))+"</span></div>" : "") +
     backupSummaryHtml(pendingRestore.summary, pendingRestore.fileName) +
     '<div class="backup-warn">'+icon("alert")+"<span>"+
       esc(t("restoreOverwriteWarn"))+"</span></div>" +
@@ -1509,19 +1733,69 @@ function openRestoreSheet(){
       { text:t("restoreHold"), cls:"wide danger-hold", icon:"upload" }) +
     "</div></form>");
 }
+function openDecryptRestoreSheet(){
+  if(isStaff() || !pendingEncryptedRestore) return;
+  openSheet(sheetHead("lock", t("backupEncrypted"), t("restorePasswordHint")) +
+    '<form data-form="decrypt-backup">' +
+    passwordField("backupPassword", t("backupPassword")) +
+    '<div class="sheet-actions"><button type="button" class="btn secondary" data-action="close-sheet">'+
+      esc(t("cancel"))+"</button>"+
+    '<button type="submit" class="btn">'+icon("lock")+
+      esc(t("restoreBackup"))+"</button></div></form>");
+}
+async function decryptPendingRestore(password){
+  if(isStaff() || !pendingEncryptedRestore) return false;
+  if(!backupCrypto()){ toast(t("backupCryptoUnavailable")); return false; }
+  toast(t("backupDecrypting"));
+  let payload;
+  try{
+    payload = await decryptBackupEnvelope(
+      pendingEncryptedRestore.envelope, String(password || ""));
+  }catch(e){
+    toast(t(e && e.message === "crypto-unavailable"
+      ? "backupCryptoUnavailable" : "backupWrongPassword"));
+    return false;   // wrong password: current data untouched
+  }
+  const check = validateBackup(payload);
+  if(!check.ok){
+    pendingEncryptedRestore = null;
+    toast(t(check.error === "otherVersion"
+      ? "backupOtherVersion" : "backupInvalid"));
+    return false;
+  }
+  pendingRestore = { payload, summary:check.summary,
+    fileName:pendingEncryptedRestore.fileName, plain:false };
+  pendingEncryptedRestore = null;
+  openRestoreSheet();
+  return true;
+}
 async function handleRestoreFile(file){
   if(isStaff() || !file) return;
   if(file.size > BACKUP_MAX_BYTES){ toast(t("backupTooLarge")); return; }
   let payload;
   try{ payload = JSON.parse(await file.text()); }
   catch(e){ toast(t("backupInvalid")); return; }
+  if(isEncryptedBackup(payload)){
+    const encCheck = validateEncryptedBackup(payload, file.size);
+    if(!encCheck.ok){
+      toast(t(encCheck.error === "tooLarge" ? "backupTooLarge"
+        : encCheck.error === "otherVersion" ? "backupOtherVersion" : "backupInvalid"));
+      return;
+    }
+    pendingEncryptedRestore = { envelope:payload, fileName:file.name || "" };
+    pendingRestore = null;
+    openDecryptRestoreSheet();
+    return;
+  }
   const check = validateBackup(payload, file.size);
   if(!check.ok){
     toast(t(check.error === "tooLarge" ? "backupTooLarge"
       : check.error === "otherVersion" ? "backupOtherVersion" : "backupInvalid"));
     return;   // current data untouched
   }
-  pendingRestore = { payload, summary:check.summary, fileName:file.name || "" };
+  pendingEncryptedRestore = null;
+  pendingRestore = { payload, summary:check.summary,
+    fileName:file.name || "", plain:true };   // legacy plain backup
   openRestoreSheet();
 }
 /* Replace ALL state with the validated backup, save local + Neon,
@@ -1718,8 +1992,10 @@ function performHoldDelete(el){
     else { resetBusinessData(); view = "more"; moreTab = "settings"; render(); toast(t("resetDone")); }
     return;
   }
-  if(isStaff() && a !== "del-stock") return;   // staff: stock add + sell only, no deletes/settings
-  if(a === "del-stock" && isStaff()) return;
+  const HOLD_PERM = { "del-stock":"stockEditDelete", "del-model":"modelEdit",
+    "del-person":"peopleEdit" };
+  if(HOLD_PERM[a]){ if(!can(HOLD_PERM[a])) return; }
+  else if(isStaff()) return;   // staff/head/option/bin deletes: admin only
   if(a === "del-model"){
     const m = modelById(id); if(!m) return;
     const batches = S.stock.filter(b => b.modelId === id);
@@ -1827,14 +2103,21 @@ let themeTransitioning = false;
 function themeButtonAfterRender(origin){
   /* Pair with the same toggle that was tapped (Settings button or
      login/setup icon button) so the morph stays at the tap point. */
-  const all = document.querySelectorAll('[data-action="toggle-theme"]');
+  const all = document.querySelectorAll(
+    '[data-action="toggle-theme"],[data-action="set-theme"]');
+  if(origin && origin.dataset && origin.dataset.v)
+    for(const b of all)
+      if(b.dataset && b.dataset.v === origin.dataset.v &&
+         b.dataset.action === origin.dataset.action) return b;
   if(origin && origin.className)
     for(const b of all) if(b.className === origin.className) return b;
   return all[0] || null;
 }
-function toggleTheme(origin){
+function toggleTheme(origin, wanted){
   if(themeTransitioning) return;
-  const next = S.theme === "dark" ? "light" : "dark";
+  const next = (wanted === "dark" || wanted === "light")
+    ? wanted : (S.theme === "dark" ? "light" : "dark");
+  if(next === S.theme) return;
   const apply = () => { S.theme = next; save(); render(); };
   const reduced = window.matchMedia &&
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -1933,17 +2216,18 @@ function render(){
   if(cloudCheckPending){ document.getElementById("app").innerHTML = renderLoading(); navSyncAfterRender(); return; }
   if(!S.adminPassword){ document.getElementById("app").innerHTML = renderSetup(); navSyncAfterRender(); return; }
   if(!getSession()){ document.getElementById("app").innerHTML = renderLogin(); navSyncAfterRender(); return; }
-  const tabs = isStaff()
-    ? [["home","home"],["stock","box"],["sell","cart"]]
-    : [["home","home"],["stock","box"],["sell","cart"],["people","users"],["more","grid"]];
-  if(isStaff() && !["home","stock","sell"].includes(view)) view = "home";
+  const TAB_ICONS = { home:"home", stock:"box", sell:"cart", people:"users", more:"grid" };
+  const tabs = allowedViews().map(v => [v, TAB_ICONS[v]]);
+  if(isStaff() && !allowedViews().includes(view)) view = "home";
+  if(view === "more" && isStaff() && !allowedMoreTabs().includes(moreTab))
+    moreTab = allowedMoreTabs()[0] || "money";
 
   document.title = shopName() + " — " + POWERED_BY;
   const customShop = !!(shopInfo().name || "").trim();
   document.getElementById("app").innerHTML =
     '<header class="header">' +
       '<div class="logo'+(validPhotoDataUri(shopInfo().logo) ? " shop-logo" : "")+
-        '"'+(isStaff() ? "" : ' data-action="open-shop-settings" role="button" aria-label="'+esc(t("shopSettings"))+'"')+
+        '"'+((isStaff() && !can("settingsView")) ? "" : ' data-action="open-shop-settings" role="button" aria-label="'+esc(t("shopSettings"))+'"')+
         '><img src="'+shopLogo()+'" alt="'+esc(shopName())+' logo" /></div>' +
       '<div class="titles"><div class="app-name">'+
         (customShop ? esc(shopName()) : 'Master<span>Khata</span>')+
@@ -1978,7 +2262,7 @@ function viewHome(){
   const isEmpty = !S.models.length && !S.transactions.length && !S.banks.length && !S.cash;
 
   let h = "";
-  if(isStaff()){
+  if(isStaff() && !can("balance")){
     const me = S.staff.find(x => x.id === S.currentStaff);
     h += '<div class="hero"><div class="label">'+icon("id")+esc(t("welcomeStaff"))+", "+esc(me ? me.name : "")+
       '</div><div class="amount" style="font-size:26px">'+stockQtyTotal()+" "+esc(t("pcs"))+" "+esc(t("stockCount"))+"</div>"+
@@ -1995,14 +2279,16 @@ function viewHome(){
          the big number, customer/supplier breakdown small below.
          Tap opens the due details sheet. Owner only — staff hero
          above never shows balances or due. */
+      ((isStaff() && !can("dueView")) ? "" :
       '<button type="button" class="mini due-mini" data-action="open-due-details" aria-label="'+esc(t("dueDetails"))+'">'+
         '<span class="k">'+icon("alert")+esc(t("due"))+"</span>"+
         '<span class="v due-total">'+money(customerDue + supplierDue)+"</span>"+
         '<span class="due-breakdown">'+esc(t("customer"))+" "+money(customerDue)+
           "<br>"+esc(t("supplier"))+" "+money(supplierDue)+"</span>"+
-      "</button></div></div>"+
+      "</button>")+"</div></div>"+
       '<div class="grid2">'+
-        '<div class="stat"><div class="k">'+icon("box")+esc(t("stockValue"))+'</div><div class="v">'+money(stockValueTotal())+"</div></div>"+
+        ((isStaff() && !can("buyPrice")) ? "" :
+        '<div class="stat"><div class="k">'+icon("box")+esc(t("stockValue"))+'</div><div class="v">'+money(stockValueTotal())+"</div></div>")+
         '<div class="stat'+(low.length ? " warn" : "")+'"><div class="k">'+icon("alert")+esc(t("lowStock"))+'</div><div class="v">'+low.length+" / "+stockQtyTotal()+" "+esc(t("pcs"))+"</div></div>"+
       "</div>";
   }
@@ -2013,13 +2299,11 @@ function viewHome(){
       '<button type="button" class="quick-scan-btn" data-action="scan-quick-search" aria-label="'+
         esc(t("scanImei"))+'" title="'+esc(t("scanImei"))+'">'+icon("barcode")+"</button></div>"+
     '<div class="quick">'+
-    '<button data-action="tab" data-view="sell"><span class="qic q-green">'+icon("cart")+"</span>"+esc(t("sale"))+"</button>"+
-    '<button data-action="open-stockin"><span class="qic q-blue">'+icon("box")+"</span>"+esc(t("stockIn"))+"</button>"+
-    (isStaff()
-      ? '<button data-action="open-model"><span class="qic q-violet">'+icon("phone")+"</span>"+esc(t("newModel"))+"</button>"+
-        '<button data-action="exit-staff"><span class="qic q-amber">'+icon("logout")+"</span>"+esc(t("exitStaff"))+"</button>"
-      : '<button data-action="open-expense"><span class="qic q-pink">'+icon("receipt")+"</span>"+esc(t("expense"))+"</button>"+
-        '<button data-action="open-model"><span class="qic q-violet">'+icon("phone")+"</span>"+esc(t("newModel"))+"</button>")+
+    (can("sell") ? '<button data-action="tab" data-view="sell"><span class="qic q-green">'+icon("cart")+"</span>"+esc(t("sale"))+"</button>" : "")+
+    (can("stockAdd") ? '<button data-action="open-stockin"><span class="qic q-blue">'+icon("box")+"</span>"+esc(t("stockIn"))+"</button>" : "")+
+    (can("expenseAdd") ? '<button data-action="open-expense"><span class="qic q-pink">'+icon("receipt")+"</span>"+esc(t("expense"))+"</button>" : "")+
+    (can("modelEdit") ? '<button data-action="open-model"><span class="qic q-violet">'+icon("phone")+"</span>"+esc(t("newModel"))+"</button>" : "")+
+    (isStaff() ? '<button data-action="exit-staff"><span class="qic q-amber">'+icon("logout")+"</span>"+esc(t("exitStaff"))+"</button>" : "")+
     "</div>";
 
   if(isEmpty && !isStaff()){
@@ -2036,7 +2320,7 @@ function viewHome(){
         '</div></div><span class="pill rose">'+x.qty+" "+esc(t("pcs"))+"</span></div>").join("")+"</div>";
   }
 
-  if(recent.length && !isStaff()){
+  if(recent.length && canAny(["balance","reports"])){
     const ic = { sale:"cart", purchase:"truck", expense:"receipt", income:"cash", adjust:"swap" };
     h += '<h3 class="section-title">'+icon("history")+esc(t("recent"))+'</h3><div class="card">'+
       recent.map(x => '<div class="row-item"><div class="avatar">'+icon(ic[x.type] || "history")+
@@ -2070,8 +2354,8 @@ function monthLabel(ym){
 function viewStock(){
   const delCount = (S.deletedStock || []).length;
   const tabs = [["stock","box",t("inStock")], ["models","phone",t("models")]]; // master options: Settings only
-  if(!isStaff()) tabs.push(["deleted","trash",t("deletedStock") + (delCount ? " ("+delCount+")" : "")]);
-  if(isStaff() && stockTab === "deleted") stockTab = "stock";
+  if(can("stockEditDelete")) tabs.push(["deleted","trash",t("deletedStock") + (delCount ? " ("+delCount+")" : "")]);
+  if(isStaff() && stockTab === "deleted" && !can("stockEditDelete")) stockTab = "stock";
   let h = segBtns(stockTab, tabs, "stock-tab");
 
   if(stockTab === "models"){
@@ -2082,11 +2366,11 @@ function viewStock(){
             esc([m.brand,m.name].filter(Boolean).join(" "))+'</div><div class="s">'+
             [m.ram,m.storage,m.color,m.region].filter(Boolean).map(x => '<span class="pill teal">'+esc(x)+"</span>").join("")+
             '</div></div><div class="end"><div class="amt">'+(q ? q.qty : 0)+" "+esc(t("pcs"))+'</div>'+
-            '<div class="row-actions"><button class="icon-act" data-action="edit-model" data-id="'+m.id+'" aria-label="'+esc(t("edit"))+'" title="'+esc(t("edit"))+'">'+icon("edit")+"</button>"+
-            holdBtn("del-model", m.id)+"</div></div></div>";
+            (can("modelEdit") ? '<div class="row-actions"><button class="icon-act" data-action="edit-model" data-id="'+m.id+'" aria-label="'+esc(t("edit"))+'" title="'+esc(t("edit"))+'">'+icon("edit")+"</button>"+
+            holdBtn("del-model", m.id)+"</div>" : "")+"</div></div>";
         }).join("")+"</div>"
       : '<div class="empty">'+icon("phone")+"<br>"+esc(t("noModels"))+"</div>";
-    h += '<button class="fab" data-action="open-model" aria-label="'+esc(t("addModel"))+'">'+icon("plus")+"</button>";
+    if(can("modelEdit")) h += '<button class="fab" data-action="open-model" aria-label="'+esc(t("addModel"))+'">'+icon("plus")+"</button>";
   }
   else if(stockTab === "deleted"){
     h += '<p class="muted" style="margin-bottom:12px;line-height:1.6">'+esc(t("deletedStockHint"))+"</p>";
@@ -2124,7 +2408,7 @@ function viewStock(){
           const supplier = b.supplierId ? personById(b.supplierId) : null;
           return '<div class="row-item"><div class="avatar">'+icon("phone")+'</div><div class="grow"><div class="t">'+
             esc(modelLabel(m))+'</div><div class="s">'+
-            (isStaff() ? "" : esc(t("buyPrice"))+": "+money(b.buyPrice)+" · ")+
+            (can("buyPrice") ? esc(t("buyPrice"))+": "+money(b.buyPrice)+" · " : "")+
             esc(t("sellPrice"))+": "+money(b.sellPrice)+"</div>"+
             (b.imei ? '<div class="s">'+icon("barcode")+" IMEI: "+esc(b.imei)+
               (b.rebuy ? ' <span class="pill violet">'+esc(t("rebuyTag"))+"</span>" : "")+"</div>" : "")+
@@ -2133,7 +2417,7 @@ function viewStock(){
               (supplier && b.date ? " · " : "")+(b.date ? esc(b.date) : "")+"</div>" : "")+
             '</div><div class="end"><span class="pill '+(b.qty <= 2 ? "rose" : "teal")+'">'+
             b.qty+" "+esc(t("pcs"))+"</span>"+
-            (isStaff() ? "" :
+            (!can("stockEditDelete") ? "" :
             '<div class="row-actions" style="justify-content:flex-end;margin-top:4px">'+
               '<button class="icon-act" data-action="edit-stock" data-id="'+b.id+'" aria-label="'+esc(t("editStock"))+'" title="'+esc(t("editStock"))+'">'+icon("edit")+"</button>"+
               '<button class="icon-act danger" data-action="delete-stock" data-id="'+b.id+'" aria-label="'+esc(t("deleteStock"))+'" title="'+esc(t("deleteStock"))+'">'+icon("trash")+"</button>"+
@@ -2141,7 +2425,7 @@ function viewStock(){
             "</div></div>";
         }).join("")+"</div>"
       : '<div class="empty">'+icon("box")+"<br>"+esc(t("noStock"))+"</div>";
-    h += '<button class="fab" data-action="open-stockin" aria-label="'+esc(t("stockIn"))+'">'+icon("plus")+"</button>";
+    if(can("stockAdd")) h += '<button class="fab" data-action="open-stockin" aria-label="'+esc(t("stockIn"))+'">'+icon("plus")+"</button>";
   }
   return h;
 }
@@ -2213,7 +2497,7 @@ const totalSupplierDueAll = () => (S.transactions || [])
 function salePaymentRow(source, amount){
   return '<div class="pay-row sale-pay-row">' +
     sourceCombo(null, false, { placeholder:t("selectPaySource") + " — " + t("comboPh"),
-      selected:source || "", hideBalances:isStaff(), hiddenClass:"sale-pay-source",
+      selected:source || "", hideBalances:!can("balance"), hiddenClass:"sale-pay-source",
       label:t("payTo"), onPick:"sale-pay-source" }) +
     '<input class="pay-amount sale-pay-amount" type="number" inputmode="decimal" min="0" step="any" placeholder="' +
       esc(t("payAmount")) + '" value="' + esc(amount == null ? "" : amount) + '">' +
@@ -2394,7 +2678,7 @@ function salesHistoryHtml(){
       esc(m.label)+'</div><div class="s">'+esc(m.date)+" · × "+m.qty+
       (m.items && m.items.length > 1 ? " · "+money(m.total)
                                      : " · "+money(m.price)+" / "+esc(t("pcs")))+
-      (!isStaff() && c ? " · "+esc(c.name)+(c.phone ? " · "+esc(c.phone) : "") : "")+"</div>"+
+      (canAny(["peopleView","reports"]) && c ? " · "+esc(c.name)+(c.phone ? " · "+esc(c.phone) : "") : "")+"</div>"+
       ((m.imeis && m.imeis.length)
         ? '<div class="s">'+icon("barcode")+" IMEI: "+esc(m.imeis.join(", "))+"</div>" : "")+
       (memoDue(m) > 0 ? '<div class="s due-text">'+esc(t("due"))+": "+money(memoDue(m))+
@@ -2402,7 +2686,7 @@ function salesHistoryHtml(){
       '</div><div class="end"><div class="amt pos">'+money(m.total)+'</div>'+
       '<span class="pill rose">'+esc(t("sold"))+"</span>"+
       (memoDue(m) > 0 ? '<span class="pill due-pill">'+esc(t("due"))+" "+money(memoDue(m))+"</span>" : "")+
-      (!isStaff() ? '<button class="btn small secondary" data-action="open-memo" data-id="'+m.id+'" style="margin-top:6px">'+icon("receipt")+esc(t("viewMemo"))+"</button>" : "")+
+      (canAny(["peopleView","reports"]) ? '<button class="btn small secondary" data-action="open-memo" data-id="'+m.id+'" style="margin-top:6px">'+icon("receipt")+esc(t("viewMemo"))+"</button>" : "")+
       "</div></div>";
   }).join("")+"</div>";
 }
@@ -2419,7 +2703,7 @@ function saleSearchMatches(q){
   if(!query) return { total:0, items:[] };
   const digits = query.replace(/\D/g, "");
   const normQ = normCode(query);
-  const staff = isStaff();
+  const staff = !canAny(["peopleView","reports"]);
   const scored = [];
   (S.memos || []).forEach((m, idx) => {
     let score = -1;
@@ -2463,7 +2747,7 @@ function saleSearchResultsHtml(q){
   const r = saleSearchMatches(q);
   if(!r.total)
     return '<p class="sale-search-empty">'+icon("search")+esc(t("saleSearchNoResult"))+"</p>";
-  const staff = isStaff();
+  const staff = !canAny(["peopleView","reports"]);
   const count = '<p class="sale-search-count">'+r.total+" "+esc(t("salesFound"))+
     (r.total > r.items.length ? " · "+esc(t("showingFirst50")) : "")+"</p>";
   return count + r.items.map(m => {
@@ -2495,7 +2779,7 @@ function applySaleSearch(value, openSingle){
   const host = document.getElementById("sale-search-results");
   if(host) host.innerHTML = saleSearchResultsHtml(saleSearchQ);
   const r = saleSearchMatches(saleSearchQ);
-  if(openSingle && !isStaff() && r.total === 1){
+  if(openSingle && canAny(["peopleView","reports"]) && r.total === 1){
     showMemo(r.items[0], personById(r.items[0].customerId));
     return r;
   }
@@ -2522,7 +2806,7 @@ function sellToolsHtml(){
         "<span>"+esc(t("searchSale"))+"</span></span>"+
       '<span class="sell-tool-field">'+
         '<input name="saleSearch" id="sale-search-input" placeholder="'+
-          esc(t(isStaff() ? "saleSearchPhStaff" : "saleSearchPh"))+
+          esc(t(canAny(["peopleView","reports"]) ? "saleSearchPh" : "saleSearchPhStaff"))+
           '" autocomplete="off" value="'+esc(saleSearchQ)+'">'+
         scanBtn("scan-sale-search", t("scanSaleSearch"))+
       "</span>"+
@@ -2534,7 +2818,7 @@ function viewSell(){
   const agg = stockAgg();
   if(!agg.length) return sellToolsHtml()+
     '<div class="empty">'+icon("cart")+"<br>"+esc(t("noStock"))+"</div>"+
-    '<button class="btn" style="margin-top:16px" data-action="open-stockin">'+icon("box")+esc(t("stockIn"))+"</button>"+
+    (can("stockAdd") ? '<button class="btn" style="margin-top:16px" data-action="open-stockin">'+icon("box")+esc(t("stockIn"))+"</button>" : "")+
     salesHistoryHtml();
   lastSaleAutoTotal = saleFormTotal();
   const payRows = (saleDraft.payments && saleDraft.payments.length)
@@ -2687,7 +2971,7 @@ function verifyMemoCode(value){
   const memo = memoByCode(code);
   if(memo){
     buzz(90);
-    if(isStaff()) showMemoResultPopup(true, memoUniqueId(memo));
+    if(!canAny(["peopleView","reports"])) showMemoResultPopup(true, memoUniqueId(memo));
     else showMemo(memo, personById(memo.customerId), true);
     toast(t("memoVerified") + ": " + memoUniqueId(memo));
     return true;
@@ -2890,7 +3174,7 @@ const personPawa = p => p.isCustomer
 const personDena = p => p.isSupplier
   ? supplierDueEntries(p).reduce((a,x) => a + purchaseDue(x), 0) : 0;
 function personDueChips(p){
-  if(isStaff()) return "";
+  if(!can("dueView")) return "";
   const pawa = personPawa(p), dena = personDena(p);
   if(pawa <= 0 && dena <= 0) return "";
   return '<div class="due-chips">'+
@@ -2909,7 +3193,7 @@ function personDueChips(p){
    received/paid, due). Entry tap opens the memo (pawa) or the
    supplier report (dena). */
 function personDueSheet(p, kind){
-  if(isStaff() || !p) return;
+  if(!can("dueView") || !p) return;
   const isPawa = kind !== "dena";
   const entries = isPawa ? customerDueEntries(p) : supplierDueEntries(p);
   const total = entries.reduce((a,x) => a + (isPawa ? memoDue(x) : purchaseDue(x)), 0);
@@ -2973,7 +3257,7 @@ function viewPeople(){
     peopleTab === "all" ? true : peopleTab === "customers" ? p.isCustomer : p.isSupplier);
   /* Section totals: total pawa (customers) / total dena (suppliers),
      over the whole section, not just the search-filtered rows. */
-  if(!isStaff() && inTab.length){
+  if(can("dueView") && inTab.length){
     const totPawa = inTab.reduce((a,p) => a + personPawa(p), 0);
     const totDena = inTab.reduce((a,p) => a + personDena(p), 0);
     const pawaCard = '<div class="stat people-due-total pawa-hero"><div class="k">'+icon("users")+
@@ -2987,7 +3271,7 @@ function viewPeople(){
   let list = inTab;
   if(searchQ) list = list.filter(p =>
     (p.name + " " + (p.phone || "") + " " + (p.address || "") + " " +
-     (p.nid || "") + " " + (p.otherData || ""))
+     (isStaff() ? "" : (p.nid || "") + " " + (p.otherData || "")))
       .toLowerCase().includes(searchQ.toLowerCase()));
   h += list.length
     ? '<div class="people-list">'+list.map(p =>
@@ -2999,22 +3283,23 @@ function viewPeople(){
             '<div class="person-role-chips">'+rolePill(p)+"</div>" +
             "</div></div>" +
           personDueChips(p) +
-          (p.isCustomer
+          (p.isCustomer && can("peopleEdit")
             ? '<div class="person-toggle-row"><span>'+esc(t("asSupplier"))+"</span>" +
               '<label class="switch" title="'+esc(t("asSupplier"))+'"><input type="checkbox" data-action-change="toggle-supplier" data-id="'+p.id+'" '+(p.isSupplier ? "checked" : "")+'><span class="track"></span></label></div>'
             : "") +
           '<div class="person-actions">' +
-            '<button type="button" class="person-action edit" data-action="edit-person" data-id="'+p.id+'">'+icon("edit")+"<span>"+esc(t("edit"))+"</span></button>" +
-            '<button type="button" class="person-action report" data-action="person-report" data-id="'+p.id+'">'+icon("chart")+"<span>"+esc(t("report"))+"</span></button>" +
-            holdBtn("del-person", p.id, { text:t("delete"), cls:"person-action delete" }) +
+            (can("peopleEdit") ? '<button type="button" class="person-action edit" data-action="edit-person" data-id="'+p.id+'">'+icon("edit")+"<span>"+esc(t("edit"))+"</span></button>" : "") +
+            (can("peopleView") ? '<button type="button" class="person-action report" data-action="person-report" data-id="'+p.id+'">'+icon("chart")+"<span>"+esc(t("report"))+"</span></button>" : "") +
+            (can("peopleEdit") ? holdBtn("del-person", p.id, { text:t("delete"), cls:"person-action delete" }) : "") +
           "</div>" +
         "</article>").join("")+"</div>"
     : '<div class="empty">'+icon("users")+"<br>"+esc(t("noPeople"))+"</div>";
-  h += '<button class="fab" data-action="open-person" aria-label="'+
+  if(can("peopleEdit")) h += '<button class="fab" data-action="open-person" aria-label="'+
     esc(peopleTab === "suppliers" ? t("addSupplier") : t("addCustomer"))+'">'+icon("plus")+"</button>";
   return h;
 }
 function personReportSheet(p){
+  if(!can("peopleView") || !p) return;
   const sub = p.name + (p.phone ? " · " + p.phone : "") + (p.address ? " · " + p.address : "");
   const title = p.isCustomer && p.isSupplier ? t("report")
     : p.isSupplier ? t("supplierReport") : t("customerReport");
@@ -3089,8 +3374,8 @@ function globalSearch(q){
     if(digits && String(b.imei || "").replace(/\D/g, "").includes(digits)) return true;
     if(b.sku && b.sku.toLowerCase().includes(query)) return true;
     if(priceHit(b.sellPrice)) return true;
-    if(!staff && priceHit(b.buyPrice)) return true;
-    if(!staff && b.supplierId){
+    if(can("buyPrice") && priceHit(b.buyPrice)) return true;
+    if(canAny(["peopleView","peopleEdit"]) && b.supplierId){
       const sup = personById(b.supplierId);
       if(sup && (sup.name.toLowerCase().includes(query) ||
          (digits && String(sup.phone || "").replace(/\D/g, "").includes(digits)))) return true;
@@ -3101,13 +3386,13 @@ function globalSearch(q){
     person.name.toLowerCase().includes(query) ||
     (person.address && person.address.toLowerCase().includes(query)) ||
     (!!digits && String(person.phone || "").replace(/\D/g, "").includes(digits));
-  const suppliers = staff ? [] : S.people.filter(x => x.isSupplier && personHit(x)).slice(0, 20);
-  const customers = staff ? [] : S.people.filter(x => x.isCustomer && personHit(x)).slice(0, 20);
+  const suppliers = !can("peopleView") ? [] : S.people.filter(x => x.isSupplier && personHit(x)).slice(0, 20);
+  const customers = !can("peopleView") ? [] : S.people.filter(x => x.isCustomer && personHit(x)).slice(0, 20);
   const models = S.models.filter(m => modelLabel(m).toLowerCase().includes(query)).slice(0, 20);
   /* Memo authentic lookup: Unique ID or memo number (owner only —
      memos carry customer/payment details staff must not see). */
   const normQ = normCode(query);
-  const memos = (staff || normQ.length < 4) ? [] : (S.memos || []).filter(m =>
+  const memos = (!canAny(["peopleView","reports"]) || normQ.length < 4) ? [] : (S.memos || []).filter(m =>
     normCode(memoUniqueId(m)).includes(normQ) ||
     normCode(memoNumber(m)).includes(normQ)).slice(0, 20);
   return { stock, suppliers, customers, models, memos };
@@ -3139,11 +3424,11 @@ function globalSearchHtml(q){
           esc(modelLabel(modelById(b.modelId)))+'</span>'+
           (b.imei ? '<span class="s">'+icon("barcode")+" IMEI: "+esc(b.imei)+
             (b.rebuy ? ' <span class="pill violet">'+esc(t("rebuyTag"))+"</span>" : "")+"</span>" : "")+
-          '<span class="s">'+(staff ? "" : esc(t("buyPrice"))+": "+money(b.buyPrice)+" · ")+
+          '<span class="s">'+(can("buyPrice") ? esc(t("buyPrice"))+": "+money(b.buyPrice)+" · " : "")+
           esc(t("sellPrice"))+": "+money(b.sellPrice)+"</span>"+
-          (!staff && supplier || b.date ? '<span class="s">'+
-            (!staff && supplier ? esc(t("supplier"))+": "+esc(supplier.name) : "")+
-            (!staff && supplier && b.date ? " · " : "")+(b.date ? esc(b.date) : "")+"</span>" : "")+
+          (canAny(["peopleView","peopleEdit"]) && supplier || b.date ? '<span class="s">'+
+            (canAny(["peopleView","peopleEdit"]) && supplier ? esc(t("supplier"))+": "+esc(supplier.name) : "")+
+            (canAny(["peopleView","peopleEdit"]) && supplier && b.date ? " · " : "")+(b.date ? esc(b.date) : "")+"</span>" : "")+
           '</span><span class="pill teal">'+b.qty+" "+esc(t("pcs"))+"</span></button>";
       }).join("")+"</div>";
   }
@@ -3162,7 +3447,8 @@ function globalSearchHtml(q){
     h += '<h3 class="section-title">'+icon("phone")+esc(t("models"))+"</h3>"+
       '<div class="card">'+r.models.map(m => {
         const a = agg.find(x => x.modelId === m.id);
-        return '<button type="button" class="row-item search-row" data-action="search-model" data-id="'+m.id+'">'+
+        return '<button type="button" class="row-item search-row"'+
+          (can("modelEdit") ? ' data-action="search-model" data-id="'+m.id+'"' : "")+">"+
           '<span class="avatar">'+icon("phone")+'</span><span class="grow"><span class="t">'+
           esc(modelLabel(m))+'</span><span class="s">'+esc(t("available"))+": "+(a ? a.qty : 0)+" "+esc(t("pcs"))+
           (a && a.sellPrice ? " · "+esc(t("sellPrice"))+": "+money(a.sellPrice) : "")+"</span></span></button>";
@@ -3203,21 +3489,21 @@ function stockDetailSheet(b){
         item("SKU", b.sku)+
         item(t("qty"), b.qty+" "+t("pcs"))+
         item(t("stockDate"), b.date)+
-        (staff ? "" : item(t("buyPrice"), money(b.buyPrice)))+
+        (can("buyPrice") ? item(t("buyPrice"), money(b.buyPrice)) : "")+
         item(t("sellPrice"), money(b.sellPrice), "sd-price")+
-        (staff ? "" : item(t("supplier"),
-          supplier ? supplierDisplay(supplier) : "", "full"))+
-        (staff ? "" : item(t("paymentMethod"),
-          paymentsLabel(b.payments, b.source), "full"))+
+        (canAny(["peopleView","peopleEdit"]) ? item(t("supplier"),
+          supplier ? supplierDisplay(supplier) : "", "full") : "")+
+        (canAny(["balance","buyPrice"]) ? item(t("paymentMethod"),
+          paymentsLabel(b.payments, b.source), "full") : "")+
       "</div>"+
     "</div>"+
     '<div class="sheet-actions sd-actions">'+
-      '<button type="button" class="btn" data-action="sell-stock" data-id="'+b.id+'">'+
-        icon("cart")+esc(t("sell"))+"</button>"+
-      (staff ? "" : '<button type="button" class="btn secondary" data-action="edit-stock" data-id="'+b.id+'">'+
-        icon("edit")+esc(t("editStock"))+"</button>")+
-      (staff ? "" : '<button type="button" class="btn danger" data-action="delete-stock" data-id="'+b.id+'">'+
-        icon("trash")+esc(t("deleteStock"))+"</button>")+
+      (can("sell") ? '<button type="button" class="btn" data-action="sell-stock" data-id="'+b.id+'">'+
+        icon("cart")+esc(t("sell"))+"</button>" : "")+
+      (can("stockEditDelete") ? '<button type="button" class="btn secondary" data-action="edit-stock" data-id="'+b.id+'">'+
+        icon("edit")+esc(t("editStock"))+"</button>" : "")+
+      (can("stockEditDelete") ? '<button type="button" class="btn danger" data-action="delete-stock" data-id="'+b.id+'">'+
+        icon("trash")+esc(t("deleteStock"))+"</button>" : "")+
       '<button type="button" class="btn secondary" data-action="close-sheet">'+
         icon("check")+esc(t("close"))+"</button>"+
     "</div>");
@@ -3251,7 +3537,7 @@ function usersHtml(){
   h += S.staff.length
     ? '<div class="card" style="margin-top:12px">'+S.staff.map(x =>
         '<div class="row-item">'+staffAvatarHtml(x)+'<div class="grow"><div class="t">'+esc(x.name)+
-        '</div><div class="s">'+esc(t("staffId"))+": "+esc(x.staffId)+'</div></div>'+
+        '</div><div class="s">'+esc(t("staffId"))+": "+esc(x.staffId)+'</div>'+permissionChipsHtml(x)+'</div>'+
         '<button type="button" class="icon-btn small" data-action="edit-staff" data-id="'+x.id+
           '" aria-label="'+esc(t("editStaff"))+'">'+icon("edit")+"</button>"+
         holdBtn("del-staff", x.id)+"</div>").join("")+"</div>"
@@ -3297,12 +3583,58 @@ function expenseHeadsHtml(){
     '<input name="name" placeholder="'+esc(t("headName"))+'" autocomplete="off" class="inline-input">' +
     '<button type="submit" class="btn small">'+icon("plus")+esc(t("addHead"))+"</button></form></div>";
 }
+
+/* Settings Language + Day/Night: clear labelled segmented controls
+   showing current state. Theme keeps the circular reveal spreading
+   from the tapped Day/Night pill. */
+function languageThemeSettingsHtml(){
+  const seg = (action, value, active, ic, label) =>
+    '<button type="button" class="pref-seg-item'+(active ? " active" : "")+'" data-action="'+
+      action+'" data-v="'+value+'" aria-pressed="'+(active ? "true" : "false")+'">'+
+      icon(ic)+"<span>"+esc(label)+"</span>"+
+      (active ? '<span class="pref-check">'+icon("check")+"</span>" : "")+"</button>";
+  return '<div class="card settings-prefs">' +
+    '<div class="pref-row"><div class="pref-label">'+icon("globe")+
+      "<span>"+esc(t("language"))+'</span><small>'+esc(t("currentState"))+": "+
+      (S.lang === "bn" ? "বাংলা" : "English")+"</small></div>"+
+      '<div class="pref-seg" role="group" aria-label="'+esc(t("language"))+'">' +
+        seg("set-lang","bn",S.lang === "bn","globe","বাংলা") +
+        seg("set-lang","en",S.lang === "en","globe","English") +
+      "</div></div>" +
+    '<div class="pref-row"><div class="pref-label">'+
+      icon(S.theme === "dark" ? "moon" : "sun")+
+      "<span>"+esc(t("theme"))+'</span><small>'+esc(t("currentState"))+": "+
+      esc(t(S.theme === "dark" ? "nightMode" : "dayMode"))+"</small></div>"+
+      '<div class="pref-seg" role="group" aria-label="'+esc(t("theme"))+'">' +
+        seg("set-theme","light",S.theme !== "dark","sun",t("dayMode")) +
+        seg("set-theme","dark",S.theme === "dark","moon",t("nightMode")) +
+      "</div></div></div>";
+}
 function settingsHtml(){
   let h = '<p class="muted" style="margin-bottom:4px;line-height:1.6">'+esc(t("settingsHint"))+"</p>";
   h += '<h3 class="section-title">'+icon("globe")+esc(t("language"))+" / "+esc(t("theme"))+"</h3>" +
-    '<div class="card settings-shortcuts">' +
-    '<button type="button" class="btn secondary" data-action="toggle-lang">'+icon("globe")+esc(t("language"))+": "+(S.lang === "bn" ? "বাংলা" : "English")+"</button>" +
-    '<button type="button" class="btn secondary" data-action="toggle-theme">'+icon(S.theme === "dark" ? "sun" : "moon")+esc(t("theme"))+": "+(S.theme === "dark" ? "Night" : "Day")+"</button></div>";
+    languageThemeSettingsHtml();
+  if(isStaff()){
+    /* Settings view grant: language/theme + read-only manual lists.
+       Shop edit, users, admin password, backup, reset stay admin. */
+    const chips = list => '<div class="chips">'+(list || []).map(o =>
+      '<span class="chip">'+esc(o)+"</span>").join("")+"</div>";
+    h += '<h3 class="section-title">'+icon("store")+esc(t("shopSettings"))+"</h3>"+
+      '<div class="card" style="padding:16px"><div class="t"><b>'+esc(shopName())+"</b></div>"+
+      (shopContact() ? '<div class="s muted">'+esc(shopContact())+"</div>" : "")+"</div>";
+    h += '<h3 class="section-title">'+icon("palette")+esc(t("masterOptions"))+"</h3>"+
+      '<div class="card" style="padding:16px">'+
+      chips(S.brandOptions)+chips(S.ramOptions)+chips(S.storageOptions)+
+      chips(S.colorOptions)+chips(S.variantOptions)+"</div>";
+    h += '<h3 class="section-title">'+icon("bank")+esc(t("banks"))+"</h3>"+
+      '<div class="card" style="padding:16px">'+chips((S.banks || []).map(b => b.name))+"</div>";
+    h += '<h3 class="section-title">'+icon("tag")+esc(t("expenseHeads"))+"</h3>"+
+      '<div class="card" style="padding:16px">'+
+      chips((S.expenseHeads || []).map(x => x.name))+"</div>";
+    h += '<button class="btn secondary" style="margin-top:16px" data-action="logout">'+
+      icon("logout")+esc(t("logout"))+"</button>";
+    return h;
+  }
   h += '<h3 class="section-title">'+icon("store")+esc(t("shopSettings"))+"</h3>" + shopSettingsHtml();
   h += '<h3 class="section-title">'+icon("users")+esc(t("users"))+"</h3>" + usersHtml();
   h += '<h3 class="section-title">'+icon("palette")+esc(t("masterOptions"))+"</h3>" +
@@ -3354,20 +3686,24 @@ function openOptionSheet(kind, value){
 
 /* ---------------- More: money / expenses / report / staff / settings ---------------- */
 function viewMore(){
-  if(isStaff()) return "";   // balances/reports/users/shop settings: owner only
+  if(isStaff() && !allowedMoreTabs().length) return "";
+  if(isStaff() && !allowedMoreTabs().includes(moreTab))
+    moreTab = allowedMoreTabs()[0];
   const binCount = (S.recycleBin || []).length;
-  let h = segBtns(moreTab, [
-    ["money","wallet",t("money")], ["expenses","receipt",t("expense")],
-    ["report","chart",t("report")], ["settings","gear",t("settingsHub")],
-    ["bin","trash",t("recycleBin") + (binCount ? " ("+binCount+")" : "")]
-  ], "more-tab");
+  const MORE_META = {
+    money:["wallet",t("money")], expenses:["receipt",t("expense")],
+    report:["chart",t("report")], settings:["gear",t("settingsHub")],
+    bin:["trash",t("recycleBin") + (binCount ? " ("+binCount+")" : "")]
+  };
+  let h = segBtns(moreTab,
+    allowedMoreTabs().map(k => [k, MORE_META[k][0], MORE_META[k][1]]), "more-tab");
 
   if(moreTab === "money"){
     h += '<div class="hero"><div class="label">'+icon("wallet")+esc(t("totalBalance"))+
       '</div><div class="amount">'+money(totalBalance())+"</div>"+
       '<div class="row"><div class="mini"><div class="k">'+icon("cash")+esc(t("cash"))+'</div><div class="v">'+money(S.cash)+"</div></div>"+
       '<div class="mini"><div class="k">'+icon("bank")+esc(t("bank"))+'</div><div class="v">'+money(bankTotal())+"</div></div></div></div>";
-    h += '<h3 class="section-title">'+icon("cash")+esc(t("setCash"))+'</h3><form data-form="set-cash" class="card inline-form" style="padding:16px">'+
+    if(!isStaff()) h += '<h3 class="section-title">'+icon("cash")+esc(t("setCash"))+'</h3><form data-form="set-cash" class="card inline-form" style="padding:16px">'+
       '<input name="amount" type="number" inputmode="decimal" min="0" step="any" value="'+S.cash+'" class="inline-input">'+
       '<button type="submit" class="btn small">'+icon("check")+esc(t("save"))+"</button></form>";
     h += '<h3 class="section-title">'+icon("bank")+esc(t("banks"))+"</h3>";
@@ -3375,7 +3711,7 @@ function viewMore(){
       ? '<div class="card">'+S.banks.map(b =>
           '<div class="row-item"><div class="avatar">'+icon("bank")+'</div><div class="grow"><div class="t">'+esc(b.name)+
           '</div><div class="s">'+esc(t("balance"))+'</div></div><div class="end"><div class="amt">'+money(b.balance)+"</div>"+
-          '<button data-action="open-bank-balance" data-id="'+b.id+'" style="color:var(--teal);font-weight:700;font-size:12.5px;padding:5px">'+esc(t("setBalance"))+"</button></div></div>"
+          (isStaff() ? "" : '<button data-action="open-bank-balance" data-id="'+b.id+'" style="color:var(--teal);font-weight:700;font-size:12.5px;padding:5px">'+esc(t("setBalance"))+"</button>")+"</div></div>"
         ).join("")+"</div>"
       : '<div class="empty">'+icon("bank")+"<br>"+esc(t("noBanks"))+"</div>";
     /* Bank add/edit lives in Settings only (no duplicate entry). */
@@ -3489,6 +3825,7 @@ function breakdownSection(title, ic, rows, barCls, valCls){
     Math.max(2, Math.round(Math.abs(amt) / max * 100))+'%"></i></div></div>').join("")+"</div>";
 }
 function reportDetailSheet(kind){
+  if(!can("reports")) return;
   const income = S.transactions.filter(x => x.type === "sale").reduce((a,x) => a + x.amount, 0);
   const spent = S.expenses.reduce((a,x) => a + x.amount, 0);
   const purchases = S.transactions.filter(x => x.type === "purchase").reduce((a,x) => a + Math.abs(x.amount), 0);
@@ -4090,7 +4427,7 @@ function customReportControlsHtml(){
   return h + "</div>";
 }
 function openCustomReport(){
-  if(isStaff()) return;   // staff never see reports/balances/due
+  if(!can("reports")) return;
   openSheet(sheetHead("chart", t("customReport"), t("customReportHint"))+
     '<div id="custom-report-controls">'+customReportControlsHtml()+"</div>"+
     '<p class="muted cr-preview-note">'+esc(t("crPreview"))+"</p>"+
@@ -4110,7 +4447,7 @@ function refreshCustomReport(rebuildControls){
 }
 
 function openPeriodReport(kind){
-  if(isStaff()) return;   // staff never see reports/balances/due
+  if(!can("reports")) return;
   const isDaily = kind === "daily";
   if(isDaily && !/^\d{4}-\d{2}-\d{2}$/.test(reportDate)) reportDate = today();
   if(!isDaily && !/^\d{4}-\d{2}$/.test(reportMonth)) reportMonth = today().slice(0, 7);
@@ -4131,7 +4468,7 @@ function openPeriodReport(kind){
     "</div>");
 }
 function printPeriodReport(){
-  if(isStaff()) return;
+  if(!can("reports")) return;
   document.body.classList.add("printing-report");
   const done = () => document.body.classList.remove("printing-report");
   window.addEventListener("afterprint", done, { once:true });
@@ -4141,7 +4478,7 @@ function printPeriodReport(){
 /* Due details (Home Due card tap): total due big, customer dues and
    supplier dues listed separately. Owner only. */
 function dueDetailsSheet(){
-  if(isStaff()) return;
+  if(!can("dueView")) return;
   const customerDue = totalDueAll();
   const supplierDue = totalSupplierDueAll();
   const dueMemos = (S.memos || []).filter(m => memoDue(m) > 0);
@@ -4325,7 +4662,7 @@ function headCombo(name, selectedId){
 function paymentRow(source, amount){
   return '<div class="pay-row stock-pay-row">'+
     sourceCombo(null, false, { placeholder:t("selectPayment")+" — "+t("comboPh"),
-      selected:source || "", hideBalances:isStaff(), hiddenClass:"pay-source", label:t("payFrom"),
+      selected:source || "", hideBalances:!can("balance"), hiddenClass:"pay-source", label:t("payFrom"),
       onPick:"stock-pay-source" })+
     '<input class="pay-amount stock-pay-amount" type="number" inputmode="decimal" min="0" step="any" placeholder="'+
       esc(t("payAmount"))+'" value="'+esc(amount == null ? "" : amount)+'">'+
@@ -4476,6 +4813,7 @@ function findDuplicateModel(fields, excludeId){
   return S.models.find(m => m.id !== excludeId && modelKey(m) === key) || null;
 }
 function openModelSheet(model){
+  if(!can("modelEdit")) return;
   const m = model || {};
   openSheet(sheetHead("phone", model ? t("editModel") : t("addModel"),
       model ? t("optHint") : t("modelStayHint"))+
@@ -4589,6 +4927,7 @@ function imeiField(value, multi){
     rebuyBoxHtml(multi ? "" : value)+"</div>";
 }
 function openStockInSheet(){
+  if(!can("stockAdd")) return;
   if(!S.models.length){ toast(t("noModels")); stockTab = "models"; view = "stock"; render(); return; }
   pendingImeis = [];
   openSheet(sheetHead("box", t("stockIn"))+
@@ -4607,6 +4946,7 @@ function openStockInSheet(){
   updatePayTotal(true);
 }
 function openEditStockSheet(b){
+  if(!can("stockEditDelete") || !b) return;
   openSheet(sheetHead("edit", t("editStock"), modelLabel(modelById(b.modelId)))+
   '<form data-form="edit-stock" data-id="'+b.id+'" data-sold-qty="'+
     Math.max(0, (b.originalQty || b.qty || 0) - (b.qty || 0))+'" novalidate>'+
@@ -4624,6 +4964,7 @@ function openEditStockSheet(b){
   updatePayTotal(false);
 }
 function openDeleteStockSheet(b){
+  if(!can("stockEditDelete") || !b) return;
   openSheet(sheetHead("trash", t("deleteStock"), modelLabel(modelById(b.modelId))+
       " · "+b.qty+" "+t("pcs")+" · IMEI: "+(b.imei || "—"))+
     '<div class="field"><label>'+esc(t("deleteReason"))+'</label>'+
@@ -5520,6 +5861,7 @@ async function openImeiScanner(purpose){
   }
 }
 function openPersonSheet(person){
+  if(!can("peopleEdit")) return;
   const p = person || {};
   const supplierOnly = person ? (person.isSupplier && !person.isCustomer) : peopleTab === "suppliers";
   openSheet(sheetHead(supplierOnly ? "truck" : "users",
@@ -5533,13 +5875,14 @@ function openPersonSheet(person){
     field(t("name"), textIn("name", t("name"), p.name))+
     field(t("phone"), textIn("phone", "01XXXXXXXXX", p.phone, "tel"))+
     field(t("address"), textIn("address", t("address"), p.address))+
+    (isStaff() ? "" :
     field(t("nidNumber"), textIn("nid", t("nidPh"), p.nid))+
     field(t("nidCardPhoto")+" — "+t("photoOptional"),
       photoFieldHtml("person-nid-card", p.nidPhoto,
         '<span class="photo-initials">'+icon("id")+"</span>", "nidPhotoData"))+
     field(t("otherData"),
       '<textarea name="otherData" rows="3" placeholder="'+esc(t("otherDataPh"))+'">'+
-      esc(p.otherData || "")+"</textarea>")+
+      esc(p.otherData || "")+"</textarea>"))+
     (supplierOnly ? "" :
     '<div class="row-item" style="border:1px solid var(--border);border-radius:14px;margin-bottom:6px">'+
       '<div class="grow"><div class="t">'+esc(t("asSupplier"))+'</div><div class="s">'+esc(t("asSupplierHint"))+"</div></div>"+
@@ -5565,6 +5908,7 @@ function openBankBalanceSheet(b){
   "</form>");
 }
 function openExpenseSheet(){
+  if(!can("expenseAdd")) return;
   // Head combobox is searchable and a typed new head is created on save.
   openSheet(sheetHead("receipt", t("newExpense"))+
   '<form data-form="expense">'+
@@ -5586,6 +5930,7 @@ function openStaffSheet(person){
     field(t("name"), textIn("name", t("name"), x.name)) +
     '<div class="field-row">'+field(t("staffId"), textIn("staffId", "STF-01", x.staffId)) +
       field(t("userPassword"), textIn("pin", person ? "••••" : "1234", "", "password"))+"</div>" +
+    permissionTogglesHtml(x) +
     formActions() +
   "</form>");
 }
@@ -5688,6 +6033,14 @@ function handleForm(form){
     authError = ""; setSession({ role:"staff", staffId:person.id });
     navApplyIntendedOrHome(); render(); toast(t("welcomeStaff") + ", " + person.name);
   }
+  else if(kind === "backup-download"){
+    if(isStaff()) return;
+    downloadBackup(get("backupPassword"));
+  }
+  else if(kind === "decrypt-backup"){
+    if(isStaff()) return;
+    decryptPendingRestore(get("backupPassword"));
+  }
   else if(kind === "change-admin-password"){
     if(isStaff()) return;
     if(get("currentPassword") !== S.adminPassword) return toast(t("wrongPassword"));
@@ -5724,6 +6077,7 @@ function handleForm(form){
     applySaleSearch(get("saleSearch"), true);   // Enter: single match opens
   }
   else if(kind === "model"){
+    if(!can("modelEdit")) return toast(t("noAccess"));
     if(!get("name")) return toast(t("required"));
     const fields = { brand:get("brand"), name:get("name"), ram:get("ram"),
       storage:get("storage"), color:get("color"), region:get("region") };
@@ -5758,6 +6112,7 @@ function handleForm(form){
     save(); render(); toast(t("saved"));
   }
   else if(kind === "stockin"){
+    if(!can("stockAdd")) return toast(t("noAccess"));
     const model = modelById(get("modelId"));
     const buyPrice = num(get("buyPrice")), sellPrice = num(get("sellPrice"));
     // Required: model, IMEI, supplier name, buying price, payment method (cash / which bank).
@@ -5798,6 +6153,7 @@ function handleForm(form){
     completeStockIn(payload);
   }
   else if(kind === "edit-stock"){
+    if(!can("stockEditDelete")) return toast(t("noAccess"));
     const b = S.stock.find(x => x.id === form.dataset.id);
     const model = modelById(get("modelId"));
     if(!b) return toast(t("required"));
@@ -5833,6 +6189,7 @@ function handleForm(form){
     completeEditStock(payload);
   }
   else if(kind === "sale"){
+    if(!can("sell")) return toast(t("noAccess"));
     const phone = get("phone");
     if(!phone) return toast(t("required"));
     /* Mobiles in this sale: the added list (1..10+). If the list is
@@ -5900,14 +6257,18 @@ function handleForm(form){
     completeSale(payload);
   }
   else if(kind === "person"){
+    if(!can("peopleEdit")) return toast(t("noAccess"));
     if(!get("name")) return toast(t("required"));
     const existingPerson = form.dataset.id ? personById(form.dataset.id) : null;
     const personPhoto = get("personPhotoData");
     const nidPhoto = get("nidPhotoData");
     const personFields = { name:get("name"), phone:get("phone"),
-      address:get("address"), nid:get("nid"), otherData:get("otherData"),
+      address:get("address"),
+      nid:isStaff() ? (existingPerson ? existingPerson.nid || "" : "") : get("nid"),
+      otherData:isStaff() ? (existingPerson ? existingPerson.otherData || "" : "") : get("otherData"),
       photo: validPhotoDataUri(personPhoto) ? personPhoto : "",
-      nidPhoto: validPhotoDataUri(nidPhoto) ? nidPhoto : "" };
+      nidPhoto:isStaff() ? (existingPerson ? existingPerson.nidPhoto || "" : "")
+        : (validPhotoDataUri(nidPhoto) ? nidPhoto : "") };
     if(existingPerson){
       Object.assign(existingPerson, personFields);
       if(existingPerson.isSupplier && !existingPerson.isCustomer){
@@ -5934,15 +6295,18 @@ function handleForm(form){
     save(); closeSheet(); render(); toast(t("saved"));
   }
   else if(kind === "bank-balance"){
+    if(isStaff()) return;
     const b = bankById(form.dataset.id);
     if(b) b.balance = num(get("balance"));
     save(); closeSheet(); render(); toast(t("saved"));
   }
   else if(kind === "set-cash"){
+    if(isStaff()) return;
     S.cash = num(get("amount"));
     save(); render(); toast(t("saved"));
   }
   else if(kind === "add-head"){
+    if(isStaff()) return;
     const name = get("name");
     if(!name){ toast(t("required")); const el = form.querySelector('[name="name"]'); if(el) el.focus(); return; }
     if(S.expenseHeads.some(x => x.name.toLowerCase() === name.toLowerCase()))
@@ -5951,6 +6315,7 @@ function handleForm(form){
     save(); if(moreTab !== "settings") moreTab = "expenses"; view = "more"; render(); toast(t("headAdded"));
   }
   else if(kind === "expense"){
+    if(!can("expenseAdd")) return toast(t("noAccess"));
     const amount = num(get("amount"));
     if(amount <= 0) return toast(t("required"));
     let head = S.expenseHeads.find(x => x.id === get("headId"));
@@ -5981,7 +6346,8 @@ function handleForm(form){
       return toast(t("duplicateStaffId"));
     const photo = get("photoData");
     const fields = { name:get("name"), staffId:get("staffId"),
-      photo: validPhotoDataUri(photo) ? photo : "" };
+      photo: validPhotoDataUri(photo) ? photo : "",
+      permissions: readPermissions(fd) };
     if(get("pin")) fields.pin = get("pin");
     if(existing) Object.assign(existing, fields);
     else S.staff.unshift(Object.assign({ id:uid(), pin:get("pin") }, fields));
@@ -6150,6 +6516,7 @@ document.addEventListener("click", e => {
     if(newSellOpen) bindSellForm();
   }
   else if(a === "sell-stock"){
+    if(!can("sell")) return;
     const b = S.stock.find(x => x.id === id && x.qty > 0);
     closeSheet(); view = "sell"; newSellOpen = true;
     if(b) addSaleItem(b);
@@ -6167,15 +6534,15 @@ document.addEventListener("click", e => {
   else if(a === "model-done"){ closeSheet(); stockTab = "models"; view = "stock"; render(); }
   else if(a === "open-search") openGlobalSearch();
   else if(a === "search-stock"){ const b = S.stock.find(x => x.id === id); if(b) stockDetailSheet(b); }
-  else if(a === "search-person"){ const p = personById(id); if(p && !isStaff()) personReportSheet(p); }
+  else if(a === "search-person"){ const p = personById(id); if(p && can("peopleView")) personReportSheet(p); }
   else if(a === "search-model"){ const m = modelById(id); if(m) openModelSheet(m); }
   else if(a === "search-memo"){ const m = (S.memos || []).find(x => x.id === id);
-    if(m && !isStaff()){ showMemo(m, personById(m.customerId), true); toast(t("memoVerified")); } }
+    if(m && canAny(["peopleView","reports"])){ showMemo(m, personById(m.customerId), true); toast(t("memoVerified")); } }
   else if(a === "edit-model"){ const m = modelById(id); if(m) openModelSheet(m); }
   else if(a === "open-stockin") openStockInSheet();
   else if(a === "edit-stock"){ const b = S.stock.find(x => x.id === id); if(b) openEditStockSheet(b); }
   else if(a === "delete-stock"){ const b = S.stock.find(x => x.id === id); if(b) openDeleteStockSheet(b); }
-  else if(a === "report-detail"){ if(!isStaff()) reportDetailSheet(el.dataset.kind); }
+  else if(a === "report-detail"){ if(can("reports")) reportDetailSheet(el.dataset.kind); }
   else if(a === "open-period-report") openPeriodReport(el.dataset.kind);
   else if(a === "open-custom-report") openCustomReport();
   else if(a === "print-report") printPeriodReport();
@@ -6357,7 +6724,13 @@ document.addEventListener("click", e => {
   else if(a === "stock-camera") openStockCamera();
   else if(a === "live-camera") openImeiScanner(scanPurpose);
   else if(a === "toggle-lang"){ S.lang = S.lang === "bn" ? "en" : "bn"; save(); render(); }
+  else if(a === "set-lang"){
+    if(el.dataset.v === "bn" || el.dataset.v === "en"){
+      S.lang = el.dataset.v; save(); render();
+    }
+  }
   else if(a === "toggle-theme"){ toggleTheme(el); }
+  else if(a === "set-theme"){ toggleTheme(el, el.dataset.v); }
   else if(a === "toggle-password"){
     const wrap = el.closest(".password-wrap");
     const input = wrap && wrap.querySelector("input");
@@ -6379,7 +6752,7 @@ document.addEventListener("click", e => {
   else if(a === "open-expense") openExpenseSheet();
   else if(a === "open-staff"){ if(!isStaff()) openStaffSheet(); }
   else if(a === "edit-staff"){ const x = S.staff.find(y => y.id === id); if(x && !isStaff()) openStaffSheet(x); }
-  else if(a === "open-shop-settings"){ if(!isStaff()){ view = "more"; moreTab = "settings"; render(); } }
+  else if(a === "open-shop-settings"){ if(can("settingsView")){ view = "more"; moreTab = "settings"; render(); } }
   else if(a === "remove-photo"){
     const wrap = el.closest(".photo-field");
     if(wrap){
@@ -6395,10 +6768,10 @@ document.addEventListener("click", e => {
     }
   }
   else if(a === "open-staff-login") openStaffLoginSheet();
-  else if(a === "person-report"){ const p = personById(id); if(p && !isStaff()) personReportSheet(p); }
+  else if(a === "person-report"){ const p = personById(id); if(p && can("peopleView")) personReportSheet(p); }
   else if(a === "view-nid-card"){ const p = personById(id); if(p) nidCardSheet(p); }
   else if(a === "person-due"){ const p = personById(id); if(p) personDueSheet(p, el.dataset.kind); }
-  else if(a === "restore-bin") restoreBinItem(id);
+  else if(a === "restore-bin"){ if(!isStaff()) restoreBinItem(id); }
   else if(a === "exit-staff") logout();
 });
 document.addEventListener("input", e => {
@@ -6477,7 +6850,7 @@ document.addEventListener("input", e => {
 });
 document.addEventListener("change", e => {
   if(e.target.dataset && e.target.dataset.cr){
-    if(isStaff()) return;
+    if(!can("reports")) return;
     const key = e.target.dataset.cr;
     if(key === "section"){
       customReport.section = e.target.value;
@@ -6550,7 +6923,7 @@ document.addEventListener("change", e => {
   const el = e.target.closest('[data-action-change="toggle-supplier"]');
   if(!el) return;
   const p = personById(el.dataset.id);
-  if(p){ p.isSupplier = el.checked; save(); render(); bindPeopleSearch(); toast(t("saved")); }
+  if(p && can("peopleEdit")){ p.isSupplier = el.checked; save(); render(); bindPeopleSearch(); toast(t("saved")); }
 });
 document.addEventListener("submit", e => {
   const form = e.target.closest("form[data-form]");
@@ -6604,7 +6977,7 @@ function normalizeState(){
     x.isCustomer = !!x.isCustomer; x.isSupplier = !!x.isSupplier;
   });
   if(!Array.isArray(S.staff)) S.staff = [];
-  S.staff.forEach(x => { if(!validPhotoDataUri(x.photo)) x.photo = ""; x.pin = String(x.pin == null ? "" : x.pin); });
+  S.staff.forEach(x => { if(!validPhotoDataUri(x.photo)) x.photo = ""; x.pin = String(x.pin == null ? "" : x.pin); x.permissions = normalizePermissions(x.permissions); });
   if(!Array.isArray(S.models)) S.models = [];
   S.models.forEach(m => {
     if(m.brand && !S.brandOptions.includes(m.brand)) S.brandOptions.push(m.brand);
