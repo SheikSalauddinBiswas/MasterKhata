@@ -3804,7 +3804,7 @@ function a4PeriodReportHtml(kind, period){
   const generated = today()+" "+
     String(now.getHours()).padStart(2,"0")+":"+String(now.getMinutes()).padStart(2,"0");
   const periodLabel = isDaily ? period : monthLabel(period)+" ("+period+")";
-  return '<div class="report-wrap"><div class="report-page" id="a4-report">'+
+  return '<div class="report-wrap"><div class="report-page report-page-custom" id="a4-report">'+
     '<div class="report-watermark" aria-hidden="true"><img src="'+LOGO+'" alt="" />'+
       "<span>MASTERKHATA</span></div>"+
     '<div class="report-head"><div class="report-brand">' +
@@ -3884,12 +3884,12 @@ function customReportData(){
     });
     headers = [[t("model")],["IMEI"],["Qty","num"],[t("crBuy"),"num"],
       [t("crSell"),"num"],[t("supplier")],[t("date")]];
-    rows = list.map(b => "<tr><td><b>"+esc(modelLabel(modelById(b.modelId)))+"</b></td>"+
-      "<td>"+esc(b.imei || b.sku || "—")+"</td>"+
+    rows = list.map(b => '<tr><td title="'+esc(modelLabel(modelById(b.modelId)))+'"><b>'+esc(modelLabel(modelById(b.modelId)))+"</b></td>"+
+      '<td title="'+esc(b.imei || b.sku || "")+'">'+esc(b.imei || b.sku || "—")+"</td>"+
       '<td class="num">'+(b.qty || 0)+"</td>"+
       '<td class="num">'+money(b.buyPrice)+"</td>"+
       '<td class="num"><b>'+money(b.sellPrice)+"</b></td>"+
-      "<td>"+esc(reportPersonName(b.supplierId))+"</td>"+
+      '<td title="'+esc(reportPersonName(b.supplierId))+'">'+esc(reportPersonName(b.supplierId))+"</td>"+
       '<td class="report-date">'+esc(b.date || "")+"</td></tr>");
     count = list.length;
     if(list.length) foot = '<tr><td colspan="2">'+esc(t("total"))+" ("+count+" "+esc(t("crRows"))+")</td>"+
@@ -3907,8 +3907,9 @@ function customReportData(){
     headers = [[t("date")],[t("memoNo")],[t("customer")],[t("product")],
       [t("total"),"num"],[t("crPaidCol"),"num"],[t("crDueCol"),"num"]];
     rows = list.map(m => '<tr><td class="report-date">'+esc(m.date || "")+"</td>"+
-      "<td><b>"+esc(memoNumber(m))+"</b></td><td>"+esc(memoCustomer(m).name)+"</td>"+
-      "<td>"+esc(m.label)+"</td>"+
+      "<td><b>"+esc(memoNumber(m))+"</b></td>"+
+      '<td title="'+esc(memoCustomer(m).name)+'">'+esc(memoCustomer(m).name)+"</td>"+
+      '<td title="'+esc(m.label)+'">'+esc(m.label)+"</td>"+
       '<td class="num">'+money(m.total)+"</td>"+
       '<td class="num pos">'+money(memoPaid(m))+"</td>"+
       '<td class="num'+(memoDue(m) > 0 ? " due" : "")+'">'+money(memoDue(m))+"</td></tr>");
@@ -3929,7 +3930,8 @@ function customReportData(){
     headers = [[t("date")],[t("supplier")],[t("product")],["Qty","num"],
       [t("total"),"num"],[t("crPaidCol"),"num"],[t("crDueCol"),"num"]];
     rows = list.map(x => '<tr><td class="report-date">'+esc(x.date || "")+"</td>"+
-      "<td><b>"+esc(reportPersonName(x.personId))+"</b></td><td>"+esc(x.label)+"</td>"+
+      '<td title="'+esc(reportPersonName(x.personId))+'"><b>'+esc(reportPersonName(x.personId))+"</b></td>"+
+      '<td title="'+esc(x.label)+'">'+esc(x.label)+"</td>"+
       '<td class="num">'+(x.qty || 1)+"</td>"+
       '<td class="num">'+money(Math.abs(x.amount || 0))+"</td>"+
       '<td class="num">'+money(purchasePaid(x))+"</td>"+
@@ -3963,7 +3965,7 @@ function customReportData(){
     headers = [[t("name")],[t("phone")],
       [isCust ? t("crBoughtCol") : t("crPurchasesCol"),"num"],
       [t("crPaidCol"),"num"],[t("crDueCol"),"num"]];
-    rows = list.map(x => "<tr><td><b>"+esc(x.p.name)+"</b></td><td>"+esc(x.p.phone || "—")+"</td>"+
+    rows = list.map(x => '<tr><td title="'+esc(x.p.name)+'"><b>'+esc(x.p.name)+"</b></td><td>"+esc(x.p.phone || "—")+"</td>"+
       '<td class="num">'+money(x.total)+"</td>"+
       '<td class="num pos">'+money(x.paid)+"</td>"+
       '<td class="num'+(x.due > 0 ? " due" : "")+'">'+money(x.due)+"</td></tr>");
@@ -3981,8 +3983,9 @@ function customReportData(){
     });
     headers = [[t("date")],[t("expenseHeads")],[t("source")],[t("amount"),"num"]];
     rows = list.map(x => '<tr><td class="report-date">'+esc(x.date || "")+"</td>"+
-      "<td><b>"+esc(reportHeadName(x.headId))+"</b>"+
-      (x.note ? '<span class="report-sub">'+esc(x.note)+"</span>" : "")+"</td>"+
+      '<td title="'+esc(reportHeadName(x.headId)+(x.note ? " · "+x.note : ""))+'"><b>'+
+      esc(reportHeadName(x.headId))+"</b>"+
+      (x.note ? " · "+esc(x.note) : "")+"</td>"+
       "<td>"+esc(sourceLabel(x.source))+"</td>"+
       '<td class="num neg">'+money(x.amount)+"</td></tr>");
     count = list.length;
@@ -4004,7 +4007,7 @@ function customReportData(){
       "name-az":crStrAsc(x => x.p.name)
     });
     headers = [[t("name")],[t("phone")],[t("crKind")],[t("crDueCol"),"num"]];
-    rows = list.map(x => "<tr><td><b>"+esc(x.p.name)+"</b></td><td>"+esc(x.p.phone || "—")+"</td>"+
+    rows = list.map(x => '<tr><td title="'+esc(x.p.name)+'"><b>'+esc(x.p.name)+"</b></td><td>"+esc(x.p.phone || "—")+"</td>"+
       "<td>"+esc(x.kind === "customer" ? t("pawaTaka") : t("denaTaka"))+"</td>"+
       '<td class="num due">'+money(x.due)+"</td></tr>");
     count = list.length;
@@ -4020,7 +4023,7 @@ function customReportHtml(){
   const now = new Date();
   const generated = today()+" "+
     String(now.getHours()).padStart(2,"0")+":"+String(now.getMinutes()).padStart(2,"0");
-  return '<div class="report-wrap"><div class="report-page" id="a4-report">'+
+  return '<div class="report-wrap"><div class="report-page report-page-custom" id="a4-report">'+
     '<div class="report-watermark" aria-hidden="true"><img src="'+LOGO+'" alt="" />'+
       "<span>MASTERKHATA</span></div>"+
     '<div class="report-head"><div class="report-brand">' +
@@ -4035,7 +4038,7 @@ function customReportHtml(){
       esc(sortLabel)+" · "+d.count+" "+esc(t("crRows"))+"</span>"+
       "<span><b>"+esc(t("generated"))+":</b> "+esc(generated)+"</span></div>"+
     reportTableHtml(d.title+" ("+d.count+")", d.headers, d.rows, d.foot,
-      "report-custom-table")+
+      "report-custom-table report-custom-"+customReport.section)+
     '<div class="report-foot">'+esc(shopName())+" · "+esc(d.title)+
       "<br>"+esc(creditLine())+"</div>" +
     "</div></div>";

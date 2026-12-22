@@ -1974,3 +1974,128 @@ button.mini.due-mini:active{background:rgba(198,40,40,.5)}
   body.printing-report #custom-report-controls,
   body.printing-report .cr-preview-note{display:none!important}
 }
+
+/* ---------- Custom report: compact single-line rows ----------
+   md: smaller text, one item per line, ~15-25 items per page.
+   Scoped to .report-page-custom / .report-custom-table only, so
+   Daily/Monthly reports keep their existing layout. Long model/
+   name text ellipsises on one line (full text in title attr);
+   IMEI / price / due columns keep balanced fixed shares. */
+@media screen{
+  .report-page-custom{padding:10px;font-size:9px;line-height:1.25}
+  .report-page-custom .report-head{gap:7px;padding-bottom:5px}
+  .report-page-custom .report-logo{width:26px;height:26px;border-radius:6px}
+  .report-page-custom .report-name{font-size:10px}
+  .report-page-custom .report-contact{font-size:8px}
+  .report-page-custom .report-powered{font-size:7px}
+  .report-page-custom .report-badge{font-size:8.5px;padding:3px 7px}
+  .report-page-custom .report-meta{padding:4px 0 0;font-size:8.5px;gap:5px}
+  .report-page-custom .report-section-title{font-size:9.5px;margin:7px 0 0}
+  .report-page-custom .report-foot{margin-top:7px;padding-top:5px;font-size:8px}
+  .report-custom-table{font-size:9px;line-height:1.25;margin:3px 0 2px;
+    table-layout:fixed;width:100%}
+  .report-custom-table th{font-size:8.5px;padding:3px 4px;line-height:1.25;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .report-custom-table td{font-size:9px;padding:2.5px 4px;line-height:1.25;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+    overflow-wrap:normal;vertical-align:middle}
+  .report-custom-table .report-empty{white-space:normal;padding:6px 4px!important}
+  .report-custom-stock th:nth-child(1){width:27%}
+  .report-custom-stock th:nth-child(2){width:19%}
+  .report-custom-stock th:nth-child(3){width:5%}
+  .report-custom-stock th:nth-child(4){width:11%}
+  .report-custom-stock th:nth-child(5){width:11%}
+  .report-custom-stock th:nth-child(6){width:15%}
+  .report-custom-stock th:nth-child(7){width:12%}
+  .report-custom-sales th:nth-child(1){width:12%}
+  .report-custom-sales th:nth-child(2){width:11%}
+  .report-custom-sales th:nth-child(3){width:16%}
+  .report-custom-sales th:nth-child(4){width:27%}
+  .report-custom-sales th:nth-child(5){width:12%}
+  .report-custom-sales th:nth-child(6){width:11%}
+  .report-custom-sales th:nth-child(7){width:11%}
+  .report-custom-purchases th:nth-child(1){width:12%}
+  .report-custom-purchases th:nth-child(2){width:16%}
+  .report-custom-purchases th:nth-child(3){width:28%}
+  .report-custom-purchases th:nth-child(4){width:5%}
+  .report-custom-purchases th:nth-child(5){width:13%}
+  .report-custom-purchases th:nth-child(6){width:13%}
+  .report-custom-purchases th:nth-child(7){width:13%}
+  .report-custom-customers th:nth-child(1),
+  .report-custom-suppliers th:nth-child(1){width:28%}
+  .report-custom-customers th:nth-child(2),
+  .report-custom-suppliers th:nth-child(2){width:20%}
+  .report-custom-customers th:nth-child(3),
+  .report-custom-suppliers th:nth-child(3){width:18%}
+  .report-custom-customers th:nth-child(4),
+  .report-custom-suppliers th:nth-child(4){width:17%}
+  .report-custom-customers th:nth-child(5),
+  .report-custom-suppliers th:nth-child(5){width:17%}
+  .report-custom-expenses th:nth-child(1){width:15%}
+  .report-custom-expenses th:nth-child(2){width:45%}
+  .report-custom-expenses th:nth-child(3){width:20%}
+  .report-custom-expenses th:nth-child(4){width:20%}
+  .report-custom-due th:nth-child(1){width:34%}
+  .report-custom-due th:nth-child(2){width:22%}
+  .report-custom-due th:nth-child(3){width:22%}
+  .report-custom-due th:nth-child(4){width:22%}
+}
+@media print{
+  body.printing-report .report-page-custom{padding:4mm;font-size:9pt;line-height:1.25}
+  body.printing-report .report-page-custom .report-head{padding-bottom:1.6mm;gap:3mm}
+  body.printing-report .report-page-custom .report-logo{width:7mm;height:7mm;border-radius:1.6mm}
+  body.printing-report .report-page-custom .report-name{font-size:10pt}
+  body.printing-report .report-page-custom .report-contact{font-size:7.5pt}
+  body.printing-report .report-page-custom .report-powered{font-size:6.5pt}
+  body.printing-report .report-page-custom .report-badge{font-size:8.5pt;padding:.8mm 2.4mm}
+  body.printing-report .report-page-custom .report-meta{padding:1.1mm 0 0;font-size:8.5pt}
+  body.printing-report .report-page-custom .report-section-title{font-size:9.5pt;margin-top:2.4mm}
+  body.printing-report .report-page-custom .report-foot{margin-top:2.6mm;padding-top:1.5mm;font-size:7.5pt}
+  body.printing-report .report-custom-table{font-size:9pt;line-height:1.25;
+    margin:1mm 0 .6mm;table-layout:fixed;width:100%}
+  body.printing-report .report-custom-table th{font-size:8.5pt;padding:.9mm 1.2mm;
+    line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  body.printing-report .report-custom-table td{font-size:9pt;padding:.7mm 1.2mm;
+    line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+    overflow-wrap:normal;vertical-align:middle}
+  body.printing-report .report-custom-table .report-empty{white-space:normal;padding:1.6mm 1.2mm!important}
+  body.printing-report .report-custom-stock th:nth-child(1){width:27%}
+  body.printing-report .report-custom-stock th:nth-child(2){width:19%}
+  body.printing-report .report-custom-stock th:nth-child(3){width:5%}
+  body.printing-report .report-custom-stock th:nth-child(4){width:11%}
+  body.printing-report .report-custom-stock th:nth-child(5){width:11%}
+  body.printing-report .report-custom-stock th:nth-child(6){width:15%}
+  body.printing-report .report-custom-stock th:nth-child(7){width:12%}
+  body.printing-report .report-custom-sales th:nth-child(1){width:12%}
+  body.printing-report .report-custom-sales th:nth-child(2){width:11%}
+  body.printing-report .report-custom-sales th:nth-child(3){width:16%}
+  body.printing-report .report-custom-sales th:nth-child(4){width:27%}
+  body.printing-report .report-custom-sales th:nth-child(5){width:12%}
+  body.printing-report .report-custom-sales th:nth-child(6){width:11%}
+  body.printing-report .report-custom-sales th:nth-child(7){width:11%}
+  body.printing-report .report-custom-purchases th:nth-child(1){width:12%}
+  body.printing-report .report-custom-purchases th:nth-child(2){width:16%}
+  body.printing-report .report-custom-purchases th:nth-child(3){width:28%}
+  body.printing-report .report-custom-purchases th:nth-child(4){width:5%}
+  body.printing-report .report-custom-purchases th:nth-child(5){width:13%}
+  body.printing-report .report-custom-purchases th:nth-child(6){width:13%}
+  body.printing-report .report-custom-purchases th:nth-child(7){width:13%}
+  body.printing-report .report-custom-customers th:nth-child(1),
+  body.printing-report .report-custom-suppliers th:nth-child(1){width:28%}
+  body.printing-report .report-custom-customers th:nth-child(2),
+  body.printing-report .report-custom-suppliers th:nth-child(2){width:20%}
+  body.printing-report .report-custom-customers th:nth-child(3),
+  body.printing-report .report-custom-suppliers th:nth-child(3){width:18%}
+  body.printing-report .report-custom-customers th:nth-child(4),
+  body.printing-report .report-custom-suppliers th:nth-child(4){width:17%}
+  body.printing-report .report-custom-customers th:nth-child(5),
+  body.printing-report .report-custom-suppliers th:nth-child(5){width:17%}
+  body.printing-report .report-custom-expenses th:nth-child(1){width:15%}
+  body.printing-report .report-custom-expenses th:nth-child(2){width:45%}
+  body.printing-report .report-custom-expenses th:nth-child(3){width:20%}
+  body.printing-report .report-custom-expenses th:nth-child(4){width:20%}
+  body.printing-report .report-custom-due th:nth-child(1){width:34%}
+  body.printing-report .report-custom-due th:nth-child(2){width:22%}
+  body.printing-report .report-custom-due th:nth-child(3){width:22%}
+  body.printing-report .report-custom-due th:nth-child(4){width:22%}
+}
