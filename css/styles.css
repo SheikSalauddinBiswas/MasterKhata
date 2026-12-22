@@ -1678,8 +1678,8 @@ button.mini.due-mini:active{background:rgba(198,40,40,.5)}
 
 /* ---------- md screenshot fixes: compact reports, people cards,
    light Quick Access icons, person photo/NID/other data ----------
-   Daily/Monthly report: body/tables max 10, headings max 11,
-   shop name max 12 (screen px / print pt), compact spacing,
+   Daily/Monthly report: every text size max 10 including
+   headings and shop name (screen px / print pt), compact spacing,
    full-width stacked top tables, no phone-preview overflow. */
 @media screen{
   .report-wrap{overflow:visible;padding:2px 0 6px}
@@ -1690,7 +1690,7 @@ button.mini.due-mini:active{background:rgba(198,40,40,.5)}
   .report-head{gap:8px;padding-bottom:6px}
   .report-brand{gap:7px}
   .report-logo{width:30px;height:30px;border-radius:7px}
-  .report-name{font-size:12px;letter-spacing:.02em;line-height:1.2}
+  .report-name{font-size:10px;letter-spacing:.02em;line-height:1.2}
   .report-contact{font-size:8.5px}
   .report-powered{font-size:7.5px}
   .report-badge{font-size:9.5px;padding:4px 8px}
@@ -1699,7 +1699,7 @@ button.mini.due-mini:active{background:rgba(198,40,40,.5)}
   .report-summary-item{padding:5px 6px;border-width:1px;border-radius:7px}
   .report-summary-item span{font-size:7.5px;line-height:1.25}
   .report-summary-item b{font-size:10px;margin-top:1px}
-  .report-section-title{font-size:11px;margin:10px 0 0}
+  .report-section-title{font-size:10px;margin:10px 0 0}
   .report-table{font-size:10px;margin:4px 0 2px;table-layout:fixed;width:100%}
   .report-table th{font-size:9px;padding:4px 5px;overflow-wrap:normal;word-break:normal}
   .report-table td{font-size:10px;padding:3.5px 5px;overflow-wrap:anywhere}
@@ -1819,7 +1819,7 @@ button.mini.due-mini:active{background:rgba(198,40,40,.5)}
   body.printing-report .report-watermark span{font-size:14pt}
   body.printing-report .report-head{padding-bottom:2mm;gap:4mm}
   body.printing-report .report-logo{width:8mm;height:8mm;border-radius:2mm}
-  body.printing-report .report-name{font-size:12pt;letter-spacing:.02em}
+  body.printing-report .report-name{font-size:10pt;letter-spacing:.02em}
   body.printing-report .report-contact{font-size:8pt}
   body.printing-report .report-powered{font-size:7pt}
   body.printing-report .report-badge{font-size:9.5pt;padding:1mm 2.8mm}
@@ -1829,7 +1829,7 @@ button.mini.due-mini:active{background:rgba(198,40,40,.5)}
   body.printing-report .report-summary-item{padding:1.5mm 1.8mm;border-radius:2mm}
   body.printing-report .report-summary-item span{font-size:7.5pt}
   body.printing-report .report-summary-item b{font-size:10pt}
-  body.printing-report .report-section-title{font-size:11pt;margin-top:3.4mm}
+  body.printing-report .report-section-title{font-size:10pt;margin-top:3.4mm}
   body.printing-report .report-table{margin:1.2mm 0 .8mm;font-size:10pt;
     table-layout:fixed;width:100%}
   body.printing-report .report-table th{font-size:9pt;padding:1.2mm 1.5mm;
@@ -1926,4 +1926,25 @@ button.mini.due-mini:active{background:rgba(198,40,40,.5)}
 @media (prefers-reduced-motion:reduce){
   .theme-reveal-overlay,.theme-reveal-ring{display:none!important}
   .theme-morph svg.ic,.theme-morph>svg{animation:none!important}
+}
+
+/* ---------- Backup & Restore (Settings, admin only) ---------- */
+.backup-card{padding:6px 16px 14px}
+.backup-card .danger-row .btn{max-width:46%}
+.backup-pick{cursor:pointer;text-align:center;justify-content:center}
+.backup-warn{display:flex;gap:9px;align-items:flex-start;margin-top:12px;
+  padding:11px 13px;border-radius:14px;font-size:13.5px;line-height:1.55;
+  background:var(--amber-bg,#fdf0dc);color:var(--amber,#b45309)}
+.backup-warn svg.ic{width:19px;height:19px;flex:none;margin-top:1px}
+.backup-summary{border:1px solid var(--border);border-radius:16px;
+  padding:6px 14px;margin-bottom:4px;background:var(--bg)}
+.backup-sum-row{display:flex;justify-content:space-between;gap:14px;
+  padding:8px 0;border-bottom:1px solid var(--border);font-size:14.5px}
+.backup-sum-row:last-child{border-bottom:none}
+.backup-sum-row span{color:var(--dim);font-weight:600;flex:none}
+.backup-sum-row b{text-align:right;overflow-wrap:anywhere;min-width:0}
+.backup-sum-head{font-weight:800;font-size:13px;letter-spacing:.04em;
+  text-transform:uppercase;color:var(--accent,#0a7a63);padding:10px 0 2px}
+@media(max-width:430px){
+  .backup-card .danger-row .btn{max-width:none;width:100%}
 }

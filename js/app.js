@@ -50,7 +50,10 @@ const ICONS = {
   image:'<rect x="3" y="4.5" width="18" height="15" rx="2.5"/><circle cx="8.5" cy="9.5" r="1.8"/><path d="m4.5 18 5-5 3.5 3.5 3-3 3.5 3.5"/>',
   gear:'<circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/>',
   eyeOff:'<path d="M3 3l18 18"/><path d="M10.6 6.1A9.8 9.8 0 0 1 12 6c6 0 9.5 6 9.5 6a17 17 0 0 1-3.3 3.7M6.6 6.9A16.6 16.6 0 0 0 2.5 12S6 18 12 18c1.5 0 2.9-.4 4.1-1"/>',
-  scissors:'<circle cx="6" cy="6.5" r="2.8"/><circle cx="6" cy="17.5" r="2.8"/><path d="M8.2 8.2 20 19M8.2 15.8 20 5"/>'
+  scissors:'<circle cx="6" cy="6.5" r="2.8"/><circle cx="6" cy="17.5" r="2.8"/><path d="M8.2 8.2 20 19M8.2 15.8 20 5"/>',
+  download:'<path d="M12 3.5v11M7.5 10.5 12 15l4.5-4.5"/><path d="M4 17v2.5A1.5 1.5 0 0 0 5.5 21h13A1.5 1.5 0 0 0 20 19.5V17"/>',
+  upload:'<path d="M12 15V4M7.5 8 12 3.5 16.5 8"/><path d="M4 17v2.5A1.5 1.5 0 0 0 5.5 21h13A1.5 1.5 0 0 0 20 19.5V17"/>',
+  database:'<ellipse cx="12" cy="5.5" rx="8" ry="3"/><path d="M4 5.5v13c0 1.7 3.6 3 8 3s8-1.3 8-3v-13"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>'
 };
 function icon(name, cls){
   return '<svg class="ic '+(cls||'')+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(ICONS[name]||ICONS.box)+'</svg>';
@@ -249,7 +252,22 @@ const T = {
     typeReset:'নিশ্চিত করতে RESET লিখুন', resetDone:'Business data clean হয়ে গেছে', factoryDone:'Factory reset হয়ে গেছে — নতুন সেটআপ করুন',
     showPassword:'Password দেখুন', hidePassword:'Password লুকান', loading:'Loading…',
     staffPasswordHint:'User-এর password/PIN admin-ই সেট করে দেবে। User শুধু stock add আর sell করতে পারবে।',
-    duplicateStaffId:'এই Staff ID আগেই আছে — অন্য ID দিন'
+    duplicateStaffId:'এই Staff ID আগেই আছে — অন্য ID দিন',
+    backupRestore:'Backup ও Restore', backupDownload:'Backup download করুন',
+    backupHint:'এক tap-এ পুরো data (দোকান, user, stock, sale/memo, customer/supplier ছবি-NID সহ, bank, খরচ, settings) একটা JSON file-এ download হবে।',
+    backupWarn:'সতর্কতা: backup file-এর ভিতরে admin/user password আর NID তথ্য থাকে — file-টা নিরাপদ জায়গায় রাখুন, কারো সাথে share করবেন না।',
+    backupDone:'Backup download হয়েছে',
+    restoreBackup:'Backup থেকে Restore করুন',
+    restoreHint:'আগের backup file select করলে summary দেখাবে; confirm করলেই বর্তমান সব data ওই file-এর data দিয়ে বদলে যাবে (cloud-এও)।',
+    restorePick:'Backup file বাছুন', restoreFile:'File', restoreExported:'Backup নেওয়া হয়েছিল',
+    restoreCounts:'Backup-এ যা আছে', restoreOverwriteWarn:'সতর্কতা: Restore করলে এখনকার সব data মুছে backup file-এর data বসবে। এটা ফেরানো যাবে না — আগে দরকার হলে এখনকার data-রও একটা backup নিয়ে রাখুন।',
+    restoreConfirmHint:'নিশ্চিত করতে বর্তমান admin password দিন, তারপর Restore বাটনটা ২ সেকেন্ড চেপে ধরে রাখুন। Restore-এর পর login page আসবে (backup-এর admin password দিয়ে ঢুকুন)।',
+    restoreHold:'Restore করুন (hold)', restoreDone:'Restore হয়ে গেছে — login করুন',
+    backupInvalid:'এই file-টা সঠিক MasterKhata backup নয় — বর্তমান data-তে কিছু হয়নি',
+    backupTooLarge:'Backup file-টা অনেক বড় — বর্তমান data-তে কিছু হয়নি',
+    backupReadFailed:'Backup file পড়া যায়নি — আবার চেষ্টা করুন',
+    countStock:'Stock (pcs)', countSales:'Sale / memo', countPeople:'Customer / supplier',
+    countUsers:'User', countModels:'Model'
 
   },
   en:{
@@ -443,7 +461,22 @@ const T = {
     typeReset:'Type RESET to confirm', resetDone:'Business data cleaned', factoryDone:'Factory reset done — please set up again',
     showPassword:'Show password', hidePassword:'Hide password', loading:'Loading…',
     staffPasswordHint:'The admin sets each user password/PIN. Users can only add stock and sell.',
-    duplicateStaffId:'This Staff ID already exists — use another ID'
+    duplicateStaffId:'This Staff ID already exists — use another ID',
+    backupRestore:'Backup & Restore', backupDownload:'Download backup',
+    backupHint:'One tap downloads the full data (shop, users, stock, sales/memos, customers/suppliers incl. photo/NID, banks, expenses, settings) as one JSON file.',
+    backupWarn:'Warning: the backup file contains admin/user passwords and NID details — keep it somewhere safe and do not share it.',
+    backupDone:'Backup downloaded',
+    restoreBackup:'Restore from backup',
+    restoreHint:'Pick a previous backup file to see its summary; confirming replaces all current data with the file data (cloud too).',
+    restorePick:'Choose backup file', restoreFile:'File', restoreExported:'Backed up on',
+    restoreCounts:'In this backup', restoreOverwriteWarn:'Warning: Restore erases all current data and puts the backup data in its place. This cannot be undone — take a backup of the current data first if needed.',
+    restoreConfirmHint:'To confirm, enter the current admin password, then hold the Restore button for 2 seconds. After restore you will see the login page (log in with the backup admin password).',
+    restoreHold:'Restore (hold)', restoreDone:'Restore complete — please log in',
+    backupInvalid:'This file is not a valid MasterKhata backup — current data was not touched',
+    backupTooLarge:'That backup file is too large — current data was not touched',
+    backupReadFailed:'Could not read the backup file — please try again',
+    countStock:'Stock (pcs)', countSales:'Sales / memos', countPeople:'Customers / suppliers',
+    countUsers:'Users', countModels:'Models'
 
   }
 };
@@ -1308,6 +1341,185 @@ function flushCloudSave(){
   if(location.protocol === "file:" || cloudAvailable === false) return;
   cloudSavePending = true; clearTimeout(cloudSaveTimer); pushCloudState();
 }
+
+/* ---------------- Backup download & Restore (admin only) ----------------
+   One JSON file with the ENTIRE state (shop/logo, users/photos,
+   models/options, stock, sales/memos, people incl. photo/NID/NID
+   card/other data, banks, expense heads, money, settings, deleted/
+   sold archives). The file contains passwords + NID details, so the
+   UI warns to keep it safe. Restore validates first and only touches
+   current data after admin-password + hold confirmation. */
+const BACKUP_APP = "MasterKhata";
+const BACKUP_VERSION = 1;
+const BACKUP_MAX_BYTES = 10 * 1024 * 1024;
+let pendingRestore = null;   // { payload, summary, fileName } awaiting confirm
+function backupFileName(date){
+  const d = date || new Date();
+  const pad = n => String(n).padStart(2, "0");
+  return "masterkhata-backup-" + d.getFullYear() + "-" + pad(d.getMonth() + 1) +
+    "-" + pad(d.getDate()) + ".json";
+}
+function makeBackupPayload(){
+  const data = JSON.parse(JSON.stringify(S));
+  data.role = "owner"; data.currentStaff = null;   // session state is not data
+  return { app:BACKUP_APP, version:BACKUP_VERSION,
+    exportedAt:new Date().toISOString(), shopName:shopName(), data };
+}
+function downloadBackup(){
+  if(isStaff()) return;
+  const payload = makeBackupPayload();
+  const blob = new Blob([JSON.stringify(payload, null, 2)],
+    { type:"application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = backupFileName();
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+  toast(t("backupDone"));
+}
+const BACKUP_ARRAY_KEYS = ["banks","brandOptions","ramOptions","storageOptions",
+  "colorOptions","variantOptions","models","stock","people","expenseHeads",
+  "expenses","transactions","memos","staff","recycleBin","deletedStock","soldImeis"];
+/* Validate a parsed backup WITHOUT touching current data.
+   Returns { ok:true, summary } or { ok:false, error:"invalid"|"tooLarge" }. */
+function validateBackup(payload, fileSize){
+  if(fileSize != null && fileSize > BACKUP_MAX_BYTES)
+    return { ok:false, error:"tooLarge" };
+  if(!payload || typeof payload !== "object" || Array.isArray(payload))
+    return { ok:false, error:"invalid" };
+  if(payload.app !== BACKUP_APP) return { ok:false, error:"invalid" };
+  if(typeof payload.version !== "number" || !(payload.version >= 1) ||
+     payload.version > BACKUP_VERSION) return { ok:false, error:"invalid" };
+  const data = payload.data;
+  if(!data || typeof data !== "object" || Array.isArray(data))
+    return { ok:false, error:"invalid" };
+  let recognised = 0;
+  for(const k of BACKUP_ARRAY_KEYS){
+    if(k in data){
+      recognised++;
+      if(!Array.isArray(data[k])) return { ok:false, error:"invalid" };
+      if(data[k].some(x => x == null || typeof x !== "object" && typeof x !== "string"))
+        return { ok:false, error:"invalid" };
+    }
+  }
+  if("shop" in data){
+    recognised++;
+    if(!data.shop || typeof data.shop !== "object" || Array.isArray(data.shop))
+      return { ok:false, error:"invalid" };
+  }
+  if("cash" in data){ recognised++;
+    if(typeof data.cash !== "number" || !isFinite(data.cash))
+      return { ok:false, error:"invalid" }; }
+  if("adminPassword" in data){ recognised++;
+    if(typeof data.adminPassword !== "string")
+      return { ok:false, error:"invalid" }; }
+  if("lang" in data && !["bn","en"].includes(data.lang))
+    return { ok:false, error:"invalid" };
+  if("theme" in data && !["light","dark"].includes(data.theme))
+    return { ok:false, error:"invalid" };
+  if(recognised < 3) return { ok:false, error:"invalid" };
+  let exportedAt = "";
+  if(payload.exportedAt != null){
+    if(typeof payload.exportedAt !== "string" ||
+       isNaN(Date.parse(payload.exportedAt)))
+      return { ok:false, error:"invalid" };
+    exportedAt = payload.exportedAt;
+  }
+  const len = k => Array.isArray(data[k]) ? data[k].length : 0;
+  const summary = {
+    shopName:(typeof payload.shopName === "string" && payload.shopName.trim()) ||
+      (data.shop && typeof data.shop.name === "string" && data.shop.name.trim()) ||
+      "MasterKhata",
+    exportedAt,
+    stock:(data.stock || []).reduce((a,b) => a + (Number(b && b.qty) || 0), 0),
+    sales:len("memos"), people:len("people"),
+    users:len("staff"), models:len("models")
+  };
+  return { ok:true, summary };
+}
+function backupSummaryHtml(summary, fileName){
+  const when = summary.exportedAt
+    ? new Date(summary.exportedAt).toLocaleString(S.lang === "bn" ? "bn-BD" : "en-GB")
+    : "—";
+  const row = (label, value) => '<div class="backup-sum-row"><span>'+esc(label)+
+    "</span><b>"+esc(value)+"</b></div>";
+  return '<div class="backup-summary">' +
+    row(t("shopName"), summary.shopName) +
+    row(t("restoreExported"), when) +
+    (fileName ? row(t("restoreFile"), fileName) : "") +
+    '<div class="backup-sum-head">'+esc(t("restoreCounts"))+"</div>" +
+    row(t("countStock"), summary.stock) +
+    row(t("countSales"), summary.sales) +
+    row(t("countPeople"), summary.people) +
+    row(t("countUsers"), summary.users) +
+    row(t("countModels"), summary.models) +
+    "</div>";
+}
+function openRestoreSheet(){
+  if(isStaff() || !pendingRestore) return;
+  openSheet(sheetHead("upload", t("restoreBackup"), t("restoreConfirmHint")) +
+    backupSummaryHtml(pendingRestore.summary, pendingRestore.fileName) +
+    '<div class="backup-warn">'+icon("alert")+"<span>"+
+      esc(t("restoreOverwriteWarn"))+"</span></div>" +
+    '<form data-form="restore-backup">' +
+    passwordField("adminPassword", t("adminPassword")) +
+    '<div class="sheet-actions"><button type="button" class="btn secondary" data-action="close-sheet">'+
+      esc(t("cancel"))+"</button>" +
+    holdBtn("restore-backup", "restore",
+      { text:t("restoreHold"), cls:"wide danger-hold", icon:"upload" }) +
+    "</div></form>");
+}
+async function handleRestoreFile(file){
+  if(isStaff() || !file) return;
+  if(file.size > BACKUP_MAX_BYTES){ toast(t("backupTooLarge")); return; }
+  let payload;
+  try{ payload = JSON.parse(await file.text()); }
+  catch(e){ toast(t("backupInvalid")); return; }
+  const check = validateBackup(payload, file.size);
+  if(!check.ok){
+    toast(t(check.error === "tooLarge" ? "backupTooLarge" : "backupInvalid"));
+    return;   // current data untouched
+  }
+  pendingRestore = { payload, summary:check.summary, fileName:file.name || "" };
+  openRestoreSheet();
+}
+/* Replace ALL state with the validated backup, save local + Neon,
+   then land on the login page (backup admin password) / setup. */
+function applyRestore(){
+  if(isStaff() || !pendingRestore) return false;
+  const check = validateBackup(pendingRestore.payload);
+  if(!check.ok){ pendingRestore = null; toast(t("backupInvalid")); return false; }
+  const data = JSON.parse(JSON.stringify(pendingRestore.payload.data));
+  delete data.__proto__; delete data.constructor; delete data.prototype;
+  pendingRestore = null;
+  S = Object.assign(defaultState(), data);
+  S.role = "owner"; S.currentStaff = null;
+  normalizeState();
+  purgeRecycleBin();
+  saleItems = []; resetSaleDraft(); searchQ = ""; saleSearchQ = "";
+  setupStep = 1; setupDraft = null; loginMode = "admin"; loginStaffId = "";
+  authError = ""; view = "home"; moreTab = "settings";
+  closeSheet();
+  setSession(null);          // login page with the backup's admin password
+  save(); flushCloudSave();  // localStorage + Neon cloud both replaced
+  render();
+  toast(t("restoreDone"));
+  return true;
+}
+function backupRestoreHtml(){
+  return '<div class="card backup-card">' +
+    '<div class="danger-row"><div class="grow"><div class="t">'+esc(t("backupDownload"))+
+    '</div><div class="s">'+esc(t("backupHint"))+'</div></div>' +
+    '<button type="button" class="btn small" data-action="backup-download">'+
+      icon("download")+esc(t("backupDownload"))+"</button></div>" +
+    '<div class="danger-row"><div class="grow"><div class="t">'+esc(t("restoreBackup"))+
+    '</div><div class="s">'+esc(t("restoreHint"))+'</div></div>' +
+    '<label class="btn small secondary backup-pick">'+icon("upload")+
+      esc(t("restorePick")) +
+      '<input type="file" id="backup-file-input" accept=".json,application/json" hidden></label></div>' +
+    '<div class="backup-warn">'+icon("alert")+"<span>"+esc(t("backupWarn"))+
+    "</span></div></div>";
+}
 function sourceLabel(source){
   if(!source) return "—";
   if(source === "cash") return t("cash");
@@ -1445,6 +1657,14 @@ function holdBtn(action, id, opts){
 }
 function performHoldDelete(el){
   const a = el.dataset.hold, id = el.dataset.id;
+  if(a === "restore-backup"){
+    if(isStaff()) return;
+    const form = el.closest('form[data-form="restore-backup"]');
+    const pw = form ? (form.querySelector('[name="adminPassword"]') || {}).value || "" : "";
+    if(pw.trim() !== S.adminPassword){ toast(t("wrongPassword")); return; }
+    applyRestore();
+    return;
+  }
   if(a === "reset-business" || a === "reset-factory"){
     if(isStaff()) return;
     const form = el.closest('form[data-form="reset-data"]');
@@ -3063,6 +3283,8 @@ function settingsHtml(){
     '<div class="card settings-shortcuts">' +
     '<button type="button" class="btn secondary" data-action="toggle-lang">'+icon("globe")+esc(t("language"))+": "+(S.lang === "bn" ? "বাংলা" : "English")+"</button>" +
     '<button type="button" class="btn secondary" data-action="toggle-theme">'+icon(S.theme === "dark" ? "sun" : "moon")+esc(t("theme"))+": "+(S.theme === "dark" ? "Night" : "Day")+"</button></div>";
+  h += '<h3 class="section-title">'+icon("database")+esc(t("backupRestore"))+"</h3>" +
+    backupRestoreHtml();
   h += '<h3 class="section-title danger-title">'+icon("alert")+esc(t("dangerZone"))+"</h3>" +
     '<div class="card danger-zone">' +
     '<div class="danger-row"><div class="grow"><div class="t">'+esc(t("resetBusiness"))+'</div><div class="s">'+esc(t("resetBusinessHint"))+"</div></div>" +
@@ -5841,6 +6063,7 @@ document.addEventListener("click", e => {
   else if(a === "edit-head"){ const hd = S.expenseHeads.find(x => x.id === id); if(hd) openHeadSheet(hd); }
   else if(a === "edit-opt") openOptionSheet(el.dataset.kind, id);
   else if(a === "open-reset") openResetSheet(el.dataset.kind);
+  else if(a === "backup-download"){ if(!isStaff()) downloadBackup(); }
   else if(a === "open-bank") openBankSheet();
   else if(a === "open-bank-balance"){ const b = bankById(id); if(b) openBankBalanceSheet(b); }
   else if(a === "open-expense") openExpenseSheet();
@@ -5955,6 +6178,12 @@ document.addEventListener("change", e => {
       reportMonth = e.target.value;
       if(host) host.innerHTML = a4PeriodReportHtml("monthly", reportMonth);
     }
+    return;
+  }
+  if(e.target.id === "backup-file-input"){
+    const file = e.target.files && e.target.files[0];
+    e.target.value = "";
+    if(file && !isStaff()) handleRestoreFile(file);
     return;
   }
   if(e.target.matches && e.target.matches("[data-photo-input]")){
