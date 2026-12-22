@@ -265,6 +265,7 @@ const T = {
     restoreHold:'Restore করুন (hold)', restoreDone:'Restore হয়ে গেছে — login করুন',
     backupInvalid:'এই file-টা সঠিক MasterKhata backup নয় — বর্তমান data-তে কিছু হয়নি',
     backupTooLarge:'Backup file-টা অনেক বড় — বর্তমান data-তে কিছু হয়নি',
+    backupOtherVersion:'এই backup file-টা Muse app version-এর — site-এ restore হবে না, Muse app-এই restore করুন। বর্তমান data-তে কিছু হয়নি',
     backupReadFailed:'Backup file পড়া যায়নি — আবার চেষ্টা করুন',
     countStock:'Stock (pcs)', countSales:'Sale / memo', countPeople:'Customer / supplier',
     countUsers:'User', countModels:'Model'
@@ -474,6 +475,7 @@ const T = {
     restoreHold:'Restore (hold)', restoreDone:'Restore complete — please log in',
     backupInvalid:'This file is not a valid MasterKhata backup — current data was not touched',
     backupTooLarge:'That backup file is too large — current data was not touched',
+    backupOtherVersion:'This backup was made by the Muse app version — restore it there, not on this site. Current data was not touched',
     backupReadFailed:'Could not read the backup file — please try again',
     countStock:'Stock (pcs)', countSales:'Sales / memos', countPeople:'Customers / suppliers',
     countUsers:'Users', countModels:'Models'
@@ -1362,7 +1364,7 @@ function backupFileName(date){
 function makeBackupPayload(){
   const data = JSON.parse(JSON.stringify(S));
   data.role = "owner"; data.currentStaff = null;   // session state is not data
-  return { app:BACKUP_APP, version:BACKUP_VERSION,
+  return { app:BACKUP_APP, version:BACKUP_VERSION, source:"vercel",
     exportedAt:new Date().toISOString(), shopName:shopName(), data };
 }
 function downloadBackup(){
@@ -1388,6 +1390,10 @@ function validateBackup(payload, fileSize){
   if(!payload || typeof payload !== "object" || Array.isArray(payload))
     return { ok:false, error:"invalid" };
   if(payload.app !== BACKUP_APP) return { ok:false, error:"invalid" };
+  /* The Muse-app copy stores data differently; its backup
+     (source:"muse-app") must not restore here, and vice versa. */
+  if(payload.source != null && payload.source !== "vercel")
+    return { ok:false, error:"otherVersion" };
   if(typeof payload.version !== "number" || !(payload.version >= 1) ||
      payload.version > BACKUP_VERSION) return { ok:false, error:"invalid" };
   const data = payload.data;
@@ -1477,7 +1483,8 @@ async function handleRestoreFile(file){
   catch(e){ toast(t("backupInvalid")); return; }
   const check = validateBackup(payload, file.size);
   if(!check.ok){
-    toast(t(check.error === "tooLarge" ? "backupTooLarge" : "backupInvalid"));
+    toast(t(check.error === "tooLarge" ? "backupTooLarge"
+      : check.error === "otherVersion" ? "backupOtherVersion" : "backupInvalid"));
     return;   // current data untouched
   }
   pendingRestore = { payload, summary:check.summary, fileName:file.name || "" };
