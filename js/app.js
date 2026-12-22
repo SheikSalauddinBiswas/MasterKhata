@@ -268,7 +268,22 @@ const T = {
     backupOtherVersion:'এই backup file-টা Muse app version-এর — site-এ restore হবে না, Muse app-এই restore করুন। বর্তমান data-তে কিছু হয়নি',
     backupReadFailed:'Backup file পড়া যায়নি — আবার চেষ্টা করুন',
     countStock:'Stock (pcs)', countSales:'Sale / memo', countPeople:'Customer / supplier',
-    countUsers:'User', countModels:'Model'
+    countUsers:'User', countModels:'Model',
+    customReport:'Custom report', customReportHint:'Section বেছে filter ও sort করে নিজের মতো A4 report বানান',
+    crSection:'Section বাছুন', crSort:'Sort করুন', crFilter:'Filter',
+    crStock:'Stock report', crSales:'Sales report', crPurchases:'Purchase report',
+    crCustomers:'Customer report', crSuppliers:'Supplier report', crExpenses:'Expense report',
+    crDue:'Due (পাওনা/দেনা) report', crAll:'সব', crAllBrands:'সব brand', crAllSuppliers:'সব supplier',
+    crAllModels:'সব model', crInStockOnly:'শুধু stock-এ আছে এমন', crDueOnly:'শুধু due আছে এমন',
+    crFrom:'শুরুর তারিখ', crTo:'শেষ তারিখ',
+    crSortPriceAsc:'দাম কম → বেশি', crSortPriceDesc:'দাম বেশি → কম',
+    crSortModelAz:'Model A–Z', crSortNameAz:'নাম A–Z', crSortDateNew:'তারিখ নতুন → পুরনো',
+    crSortDateOld:'তারিখ পুরনো → নতুন', crSortAmountDesc:'টাকা বেশি → কম',
+    crSortAmountAsc:'টাকা কম → বেশি', crSortDueDesc:'Due বেশি → কম', crSortDueAsc:'Due কম → বেশি',
+    crSortTotalDesc:'মোট বেশি → কম', crSortTotalAsc:'মোট কম → বেশি',
+    crBuy:'কেনা', crSell:'বিক্রি', crPaidCol:'পরিশোধ', crDueCol:'Due',
+    crPurchasesCol:'কেনাকাটা', crBoughtCol:'কিনেছেন', crKind:'ধরন',
+    crRows:'টা row', crPreview:'Preview — filter/sort বদলালেই update হবে'
 
   },
   en:{
@@ -478,7 +493,22 @@ const T = {
     backupOtherVersion:'This backup was made by the Muse app version — restore it there, not on this site. Current data was not touched',
     backupReadFailed:'Could not read the backup file — please try again',
     countStock:'Stock (pcs)', countSales:'Sales / memos', countPeople:'Customers / suppliers',
-    countUsers:'Users', countModels:'Models'
+    countUsers:'Users', countModels:'Models',
+    customReport:'Custom report', customReportHint:'Pick a section, filter and sort it your way, print as A4',
+    crSection:'Select section', crSort:'Sort by', crFilter:'Filter',
+    crStock:'Stock report', crSales:'Sales report', crPurchases:'Purchases report',
+    crCustomers:'Customers report', crSuppliers:'Suppliers report', crExpenses:'Expenses report',
+    crDue:'Due (pawa/dena) report', crAll:'All', crAllBrands:'All brands', crAllSuppliers:'All suppliers',
+    crAllModels:'All models', crInStockOnly:'In stock only', crDueOnly:'With due only',
+    crFrom:'From date', crTo:'To date',
+    crSortPriceAsc:'Price low → high', crSortPriceDesc:'Price high → low',
+    crSortModelAz:'Model A–Z', crSortNameAz:'Name A–Z', crSortDateNew:'Date newest first',
+    crSortDateOld:'Date oldest first', crSortAmountDesc:'Amount high → low',
+    crSortAmountAsc:'Amount low → high', crSortDueDesc:'Due high → low', crSortDueAsc:'Due low → high',
+    crSortTotalDesc:'Total high → low', crSortTotalAsc:'Total low → high',
+    crBuy:'Buy', crSell:'Sell', crPaidCol:'Paid', crDueCol:'Due',
+    crPurchasesCol:'Purchases', crBoughtCol:'Bought', crKind:'Type',
+    crRows:'row(s)', crPreview:'Preview — updates as you change filter/sort'
 
   }
 };
@@ -870,9 +900,9 @@ let navScannerResult = null, navExpectScannerReturn = false;
 let navIntendedRoute = null, navNeedsHierarchy = false;
 let navRestoreOverlayId = null, navSkipFromRoute = null;
 const NAV_VIEWS = ["home","stock","sell","people","more"];
-const NAV_STOCK_TABS = ["stock","models","options","deleted"];
+const NAV_STOCK_TABS = ["stock","models","deleted"];
 const NAV_PEOPLE_TABS = ["customers","suppliers","all"];
-const NAV_MORE_TABS = ["money","expenses","report","settings","staff","shop","bin"];
+const NAV_MORE_TABS = ["money","expenses","report","settings","bin"];
 function navScreen(){
   if(cloudCheckPending) return "loading";
   if(!S.adminPassword) return "setup";
@@ -909,8 +939,10 @@ function navParseHash(hash){
   if(!parts.length || !NAV_VIEWS.includes(parts[0])) return null;
   const r = { view:parts[0], stockTab:"stock", peopleTab:"customers", moreTab:"money" };
   if(r.view === "stock" && NAV_STOCK_TABS.includes(parts[1])) r.stockTab = parts[1];
+  if(r.view === "stock" && parts[1] === "options") r.stockTab = "models"; // legacy: master options live in Settings now
   if(r.view === "people" && NAV_PEOPLE_TABS.includes(parts[1])) r.peopleTab = parts[1];
   if(r.view === "more" && NAV_MORE_TABS.includes(parts[1])) r.moreTab = parts[1];
+  if(r.view === "more" && (parts[1] === "shop" || parts[1] === "staff")) r.moreTab = "settings"; // legacy: shop/users live in Settings only
   return r;
 }
 function navWrite(route, push){
@@ -929,8 +961,10 @@ function navWrite(route, push){
 function navApplyRouteFields(r){
   if(NAV_VIEWS.includes(r.view)) view = r.view;
   if(NAV_STOCK_TABS.includes(r.stockTab)) stockTab = r.stockTab;
+  else if(r.stockTab === "options") stockTab = "models";
   if(NAV_PEOPLE_TABS.includes(r.peopleTab)) peopleTab = r.peopleTab;
   if(NAV_MORE_TABS.includes(r.moreTab)) moreTab = r.moreTab;
+  else if(r.moreTab === "shop" || r.moreTab === "staff") moreTab = "settings";
   if(r.setupStep === 1 || r.setupStep === 2) setupStep = r.setupStep;
   if(r.loginMode === "admin" || r.loginMode === "staff") loginMode = r.loginMode;
   if(isStaff()){
@@ -1791,8 +1825,12 @@ const numIn = (name, ph, val) =>
    the re-themed app. Reduced-motion users get an instant switch. */
 let themeTransitioning = false;
 function themeButtonAfterRender(origin){
-  if(origin && origin.id === "theme-btn") return document.getElementById("theme-btn");
-  return document.querySelector('[data-action="toggle-theme"]');
+  /* Pair with the same toggle that was tapped (Settings button or
+     login/setup icon button) so the morph stays at the tap point. */
+  const all = document.querySelectorAll('[data-action="toggle-theme"]');
+  if(origin && origin.className)
+    for(const b of all) if(b.className === origin.className) return b;
+  return all[0] || null;
 }
 function toggleTheme(origin){
   if(themeTransitioning) return;
@@ -1911,11 +1949,9 @@ function render(){
         (customShop ? esc(shopName()) : 'Master<span>Khata</span>')+
         '</div><div class="app-sub">'+esc(shopContact() || t("sub"))+"</div>"+syncStatusHtml()+"</div>" +
       (isStaff() ? '<span class="staff-chip">'+esc(t("staff"))+"</span>" : "") +
+      /* Header right side: ONLY logout. Language + Day/Night live in
+         Settings (and on the login/setup screen for staff). */
       '<button class="icon-btn" data-action="logout" aria-label="'+esc(t("logout"))+'" title="'+esc(t("logout"))+'">'+icon("logout")+"</button>" +
-      '<button class="icon-btn" id="lang-btn" aria-label="'+esc(t("language"))+'">'+icon("globe")+
-        '<span class="badge">'+(S.lang === "bn" ? "অ" : "A")+"</span></button>" +
-      '<button class="icon-btn" id="theme-btn" aria-label="'+esc(t("theme"))+'">'+
-        icon(S.theme === "dark" ? "sun" : "moon")+"</button>" +
     "</header>" +
     '<main class="main"><div class="view" id="view">'+renderView()+
       '<footer class="app-footer">'+creditHtml()+"</footer></div></main>" +
@@ -1924,13 +1960,6 @@ function render(){
     ).join("") + "</nav>";
 
   scrollActiveSeg();
-  document.getElementById("lang-btn").addEventListener("click", e => {
-    e.currentTarget.classList.add("spinning");
-    setTimeout(() => { S.lang = S.lang === "bn" ? "en" : "bn"; save(); render(); }, 180);
-  });
-  document.getElementById("theme-btn").addEventListener("click", e => {
-    toggleTheme(e.currentTarget);
-  });
   navSyncAfterRender();
 }
 function renderView(){
@@ -2040,7 +2069,7 @@ function monthLabel(ym){
 }
 function viewStock(){
   const delCount = (S.deletedStock || []).length;
-  const tabs = [["stock","box",t("inStock")], ["models","phone",t("models")], ["options","palette",t("options")]];
+  const tabs = [["stock","box",t("inStock")], ["models","phone",t("models")]]; // master options: Settings only
   if(!isStaff()) tabs.push(["deleted","trash",t("deletedStock") + (delCount ? " ("+delCount+")" : "")]);
   if(isStaff() && stockTab === "deleted") stockTab = "stock";
   let h = segBtns(stockTab, tabs, "stock-tab");
@@ -2058,10 +2087,6 @@ function viewStock(){
         }).join("")+"</div>"
       : '<div class="empty">'+icon("phone")+"<br>"+esc(t("noModels"))+"</div>";
     h += '<button class="fab" data-action="open-model" aria-label="'+esc(t("addModel"))+'">'+icon("plus")+"</button>";
-  }
-  else if(stockTab === "options"){
-    h += '<p class="muted" style="margin-bottom:6px">'+esc(t("optHint"))+" "+esc(t("holdDelete"))+"</p>" +
-      masterOptionsHtml();
   }
   else if(stockTab === "deleted"){
     h += '<p class="muted" style="margin-bottom:12px;line-height:1.6">'+esc(t("deletedStockHint"))+"</p>";
@@ -3274,6 +3299,10 @@ function expenseHeadsHtml(){
 }
 function settingsHtml(){
   let h = '<p class="muted" style="margin-bottom:4px;line-height:1.6">'+esc(t("settingsHint"))+"</p>";
+  h += '<h3 class="section-title">'+icon("globe")+esc(t("language"))+" / "+esc(t("theme"))+"</h3>" +
+    '<div class="card settings-shortcuts">' +
+    '<button type="button" class="btn secondary" data-action="toggle-lang">'+icon("globe")+esc(t("language"))+": "+(S.lang === "bn" ? "বাংলা" : "English")+"</button>" +
+    '<button type="button" class="btn secondary" data-action="toggle-theme">'+icon(S.theme === "dark" ? "sun" : "moon")+esc(t("theme"))+": "+(S.theme === "dark" ? "Night" : "Day")+"</button></div>";
   h += '<h3 class="section-title">'+icon("store")+esc(t("shopSettings"))+"</h3>" + shopSettingsHtml();
   h += '<h3 class="section-title">'+icon("users")+esc(t("users"))+"</h3>" + usersHtml();
   h += '<h3 class="section-title">'+icon("palette")+esc(t("masterOptions"))+"</h3>" +
@@ -3286,10 +3315,6 @@ function settingsHtml(){
     passwordField("newPassword", t("newPassword")) +
     passwordField("confirmPassword", t("confirmPassword")) +
     '<button type="submit" class="btn">'+icon("check")+esc(t("save"))+"</button></form>";
-  h += '<h3 class="section-title">'+icon("globe")+esc(t("language"))+" / "+esc(t("theme"))+"</h3>" +
-    '<div class="card settings-shortcuts">' +
-    '<button type="button" class="btn secondary" data-action="toggle-lang">'+icon("globe")+esc(t("language"))+": "+(S.lang === "bn" ? "বাংলা" : "English")+"</button>" +
-    '<button type="button" class="btn secondary" data-action="toggle-theme">'+icon(S.theme === "dark" ? "sun" : "moon")+esc(t("theme"))+": "+(S.theme === "dark" ? "Night" : "Day")+"</button></div>";
   h += '<h3 class="section-title">'+icon("database")+esc(t("backupRestore"))+"</h3>" +
     backupRestoreHtml();
   h += '<h3 class="section-title danger-title">'+icon("alert")+esc(t("dangerZone"))+"</h3>" +
@@ -3334,7 +3359,6 @@ function viewMore(){
   let h = segBtns(moreTab, [
     ["money","wallet",t("money")], ["expenses","receipt",t("expense")],
     ["report","chart",t("report")], ["settings","gear",t("settingsHub")],
-    ["staff","id",t("staff")], ["shop","store",t("shopSettings")],
     ["bin","trash",t("recycleBin") + (binCount ? " ("+binCount+")" : "")]
   ], "more-tab");
 
@@ -3354,18 +3378,11 @@ function viewMore(){
           '<button data-action="open-bank-balance" data-id="'+b.id+'" style="color:var(--teal);font-weight:700;font-size:12.5px;padding:5px">'+esc(t("setBalance"))+"</button></div></div>"
         ).join("")+"</div>"
       : '<div class="empty">'+icon("bank")+"<br>"+esc(t("noBanks"))+"</div>";
-    h += '<button class="btn secondary" style="margin-top:14px" data-action="open-bank">'+icon("plus")+esc(t("addBank"))+"</button>";
+    /* Bank add/edit lives in Settings only (no duplicate entry). */
   }
 
   else if(moreTab === "expenses"){
-    h += '<h3 class="section-title" style="margin-top:2px">'+icon("tag")+esc(t("expenseHeads"))+'</h3><div class="card" style="padding:16px">'+
-      (S.expenseHeads.length
-        ? '<div class="chips">'+S.expenseHeads.map(x =>
-            '<span class="chip">'+esc(x.name)+holdBtn("del-head", x.id, { icon:"x", cls:"chip-x" })+"</span>").join("")+"</div>"
-        : '<p class="muted">'+esc(t("headName"))+"</p>")+
-      '<form data-form="add-head" class="inline-form">'+
-      '<input name="name" placeholder="'+esc(t("headName"))+'" autocomplete="off" class="inline-input">'+
-      '<button type="submit" class="btn small">'+icon("plus")+esc(t("addHead"))+"</button></form></div>";
+    /* Expense heads are managed in Settings only (no duplicate). */
     h += '<button class="btn" style="margin-top:14px" data-action="open-expense">'+icon("receipt")+esc(t("newExpense"))+"</button>";
     h += '<h3 class="section-title">'+icon("history")+esc(t("expenses"))+"</h3>";
     h += S.expenses.length
@@ -3397,7 +3414,11 @@ function viewMore(){
       '<div class="grid2 period-report-grid" style="margin-top:0">'+
       periodCard("daily","calendar",t("dailyReport"),t("dailyReportHint"))+
       periodCard("monthly","chart",t("monthlyReport"),t("monthlyReportHint"))+
-      "</div>";
+      "</div>"+
+      '<button type="button" class="stat report-card period-report-card custom-report-card" data-action="open-custom-report">'+
+      '<span class="k">'+icon("chart")+esc(t("customReport"))+'</span>'+
+      '<span class="period-report-hint">'+esc(t("customReportHint"))+'</span>'+
+      '<span class="tap-hint">A4 ›</span></button>';
     h += '<p class="muted" style="margin-bottom:10px">'+esc(t("tapForReport"))+"</p>"+
       '<div class="grid2" style="margin-top:0">'+
       card("income","cart",t("income"),income,"pos")+
@@ -3431,10 +3452,6 @@ function viewMore(){
   }
 
   else if(moreTab === "settings"){ h += settingsHtml(); }
-
-  else if(moreTab === "shop"){ h += shopSettingsHtml(); }
-
-  else if(moreTab === "staff"){ h += usersHtml(); }
 
   else if(moreTab === "bin"){
     const kindIcon = { model:"phone", person:"users", staff:"id", head:"tag", option:"layers" };
@@ -3807,6 +3824,288 @@ function a4PeriodReportHtml(kind, period){
       " · "+esc(periodLabel)+"<br>"+esc(creditLine())+"</div>" +
     "</div></div>";
 }
+
+/* ---------------- Custom report builder ----------------
+   Pick a section, filter it section-wise, sort it your way
+   (e.g. Stock by price low->high or model A-Z; Suppliers by due),
+   preview + print as a compact A4 page (font <=10 like the
+   daily/monthly reports). Admin only. */
+let customReport = { section:"stock", sort:"price-asc", brand:"", modelId:"",
+  supplierId:"", inStockOnly:true, dueOnly:false, from:"", to:"", dueKind:"all" };
+const CR_SECTIONS = [
+  ["stock","crStock"], ["sales","crSales"], ["purchases","crPurchases"],
+  ["customers","crCustomers"], ["suppliers","crSuppliers"],
+  ["expenses","crExpenses"], ["due","crDue"]
+];
+const CR_SORTS = {
+  stock:[["price-asc","crSortPriceAsc"],["price-desc","crSortPriceDesc"],
+    ["model-az","crSortModelAz"],["date-new","crSortDateNew"],["date-old","crSortDateOld"]],
+  sales:[["date-new","crSortDateNew"],["date-old","crSortDateOld"],
+    ["amount-desc","crSortAmountDesc"],["amount-asc","crSortAmountAsc"]],
+  purchases:[["date-new","crSortDateNew"],["date-old","crSortDateOld"],
+    ["amount-desc","crSortAmountDesc"],["amount-asc","crSortAmountAsc"]],
+  customers:[["due-desc","crSortDueDesc"],["due-asc","crSortDueAsc"],
+    ["name-az","crSortNameAz"],["total-desc","crSortTotalDesc"],["total-asc","crSortTotalAsc"]],
+  suppliers:[["due-desc","crSortDueDesc"],["due-asc","crSortDueAsc"],
+    ["name-az","crSortNameAz"],["total-desc","crSortTotalDesc"],["total-asc","crSortTotalAsc"]],
+  expenses:[["date-new","crSortDateNew"],["date-old","crSortDateOld"],
+    ["amount-desc","crSortAmountDesc"],["amount-asc","crSortAmountAsc"]],
+  due:[["due-desc","crSortDueDesc"],["due-asc","crSortDueAsc"],["name-az","crSortNameAz"]]
+};
+const crInRange = d => (!customReport.from || String(d || "") >= customReport.from) &&
+  (!customReport.to || String(d || "") <= customReport.to);
+function crSortRows(rows, keyFns){
+  const fn = keyFns[customReport.sort] || keyFns[Object.keys(keyFns)[0]];
+  return rows.slice().sort(fn);
+}
+const crNumDesc = get => (a,b) => get(b) - get(a);
+const crNumAsc = get => (a,b) => get(a) - get(b);
+const crStrAsc = get => (a,b) => String(get(a)).localeCompare(String(get(b)));
+const crDateDesc = get => (a,b) => String(get(b) || "").localeCompare(String(get(a) || ""));
+const crDateAsc = get => (a,b) => String(get(a) || "").localeCompare(String(get(b) || ""));
+
+function customReportData(){
+  const sec = customReport.section;
+  const title = t((CR_SECTIONS.find(x => x[0] === sec) || ["","customReport"])[1]);
+  let headers = [], rows = [], foot = "", count = 0;
+
+  if(sec === "stock"){
+    let list = (S.stock || []).filter(b =>
+      (!customReport.inStockOnly || b.qty > 0) &&
+      (!customReport.modelId || b.modelId === customReport.modelId) &&
+      (!customReport.supplierId || b.supplierId === customReport.supplierId) &&
+      (!customReport.brand ||
+        ((modelById(b.modelId) || {}).brand || "") === customReport.brand));
+    list = crSortRows(list, {
+      "price-asc":crNumAsc(b => b.sellPrice || b.buyPrice || 0),
+      "price-desc":crNumDesc(b => b.sellPrice || b.buyPrice || 0),
+      "model-az":crStrAsc(b => modelLabel(modelById(b.modelId))),
+      "date-new":crDateDesc(b => b.date), "date-old":crDateAsc(b => b.date)
+    });
+    headers = [[t("model")],["IMEI"],["Qty","num"],[t("crBuy"),"num"],
+      [t("crSell"),"num"],[t("supplier")],[t("date")]];
+    rows = list.map(b => "<tr><td><b>"+esc(modelLabel(modelById(b.modelId)))+"</b></td>"+
+      "<td>"+esc(b.imei || b.sku || "—")+"</td>"+
+      '<td class="num">'+(b.qty || 0)+"</td>"+
+      '<td class="num">'+money(b.buyPrice)+"</td>"+
+      '<td class="num"><b>'+money(b.sellPrice)+"</b></td>"+
+      "<td>"+esc(reportPersonName(b.supplierId))+"</td>"+
+      '<td class="report-date">'+esc(b.date || "")+"</td></tr>");
+    count = list.length;
+    if(list.length) foot = '<tr><td colspan="2">'+esc(t("total"))+" ("+count+" "+esc(t("crRows"))+")</td>"+
+      '<td class="num">'+list.reduce((a,b) => a + (b.qty || 0), 0)+"</td>"+
+      '<td class="num">'+money(list.reduce((a,b) => a + (b.qty || 0) * (b.buyPrice || 0), 0))+"</td>"+
+      '<td class="num">'+money(list.reduce((a,b) => a + (b.qty || 0) * (b.sellPrice || 0), 0))+
+      '</td><td colspan="2"></td></tr>';
+  }
+  else if(sec === "sales"){
+    let list = (S.memos || []).filter(m => crInRange(m.date));
+    list = crSortRows(list, {
+      "date-new":crDateDesc(m => m.date), "date-old":crDateAsc(m => m.date),
+      "amount-desc":crNumDesc(m => m.total || 0), "amount-asc":crNumAsc(m => m.total || 0)
+    });
+    headers = [[t("date")],[t("memoNo")],[t("customer")],[t("product")],
+      [t("total"),"num"],[t("crPaidCol"),"num"],[t("crDueCol"),"num"]];
+    rows = list.map(m => '<tr><td class="report-date">'+esc(m.date || "")+"</td>"+
+      "<td><b>"+esc(memoNumber(m))+"</b></td><td>"+esc(memoCustomer(m).name)+"</td>"+
+      "<td>"+esc(m.label)+"</td>"+
+      '<td class="num">'+money(m.total)+"</td>"+
+      '<td class="num pos">'+money(memoPaid(m))+"</td>"+
+      '<td class="num'+(memoDue(m) > 0 ? " due" : "")+'">'+money(memoDue(m))+"</td></tr>");
+    count = list.length;
+    if(list.length) foot = '<tr><td colspan="4">'+esc(t("total"))+" ("+count+" "+esc(t("crRows"))+")</td>"+
+      '<td class="num">'+money(list.reduce((a,m) => a + (m.total || 0), 0))+"</td>"+
+      '<td class="num">'+money(list.reduce((a,m) => a + memoPaid(m), 0))+"</td>"+
+      '<td class="num">'+money(list.reduce((a,m) => a + memoDue(m), 0))+"</td></tr>";
+  }
+  else if(sec === "purchases"){
+    let list = (S.transactions || [])
+      .filter(x => x.type === "purchase" && crInRange(x.date));
+    list = crSortRows(list, {
+      "date-new":crDateDesc(x => x.date), "date-old":crDateAsc(x => x.date),
+      "amount-desc":crNumDesc(x => Math.abs(x.amount || 0)),
+      "amount-asc":crNumAsc(x => Math.abs(x.amount || 0))
+    });
+    headers = [[t("date")],[t("supplier")],[t("product")],["Qty","num"],
+      [t("total"),"num"],[t("crPaidCol"),"num"],[t("crDueCol"),"num"]];
+    rows = list.map(x => '<tr><td class="report-date">'+esc(x.date || "")+"</td>"+
+      "<td><b>"+esc(reportPersonName(x.personId))+"</b></td><td>"+esc(x.label)+"</td>"+
+      '<td class="num">'+(x.qty || 1)+"</td>"+
+      '<td class="num">'+money(Math.abs(x.amount || 0))+"</td>"+
+      '<td class="num">'+money(purchasePaid(x))+"</td>"+
+      '<td class="num'+(purchaseDue(x) > 0 ? " due" : "")+'">'+money(purchaseDue(x))+"</td></tr>");
+    count = list.length;
+    if(list.length) foot = '<tr><td colspan="3">'+esc(t("total"))+" ("+count+" "+esc(t("crRows"))+")</td>"+
+      '<td class="num">'+list.reduce((a,x) => a + (x.qty || 1), 0)+"</td>"+
+      '<td class="num">'+money(list.reduce((a,x) => a + Math.abs(x.amount || 0), 0))+"</td>"+
+      '<td class="num">'+money(list.reduce((a,x) => a + purchasePaid(x), 0))+"</td>"+
+      '<td class="num">'+money(list.reduce((a,x) => a + purchaseDue(x), 0))+"</td></tr>";
+  }
+  else if(sec === "customers" || sec === "suppliers"){
+    const isCust = sec === "customers";
+    let list = (S.people || [])
+      .filter(p => isCust ? p.isCustomer : p.isSupplier)
+      .map(p => {
+        const total = isCust
+          ? (S.memos || []).filter(m => m.customerId === p.id)
+              .reduce((a,m) => a + (m.total || 0), 0)
+          : (S.transactions || []).filter(x => x.type === "purchase" && x.personId === p.id)
+              .reduce((a,x) => a + Math.abs(x.amount || 0), 0);
+        const due = isCust ? personPawa(p) : personDena(p);
+        return { p, total, due, paid:total - due };
+      })
+      .filter(x => !customReport.dueOnly || x.due > 0);
+    list = crSortRows(list, {
+      "due-desc":crNumDesc(x => x.due), "due-asc":crNumAsc(x => x.due),
+      "name-az":crStrAsc(x => x.p.name),
+      "total-desc":crNumDesc(x => x.total), "total-asc":crNumAsc(x => x.total)
+    });
+    headers = [[t("name")],[t("phone")],
+      [isCust ? t("crBoughtCol") : t("crPurchasesCol"),"num"],
+      [t("crPaidCol"),"num"],[t("crDueCol"),"num"]];
+    rows = list.map(x => "<tr><td><b>"+esc(x.p.name)+"</b></td><td>"+esc(x.p.phone || "—")+"</td>"+
+      '<td class="num">'+money(x.total)+"</td>"+
+      '<td class="num pos">'+money(x.paid)+"</td>"+
+      '<td class="num'+(x.due > 0 ? " due" : "")+'">'+money(x.due)+"</td></tr>");
+    count = list.length;
+    if(list.length) foot = '<tr><td colspan="2">'+esc(t("total"))+" ("+count+" "+esc(t("crRows"))+")</td>"+
+      '<td class="num">'+money(list.reduce((a,x) => a + x.total, 0))+"</td>"+
+      '<td class="num">'+money(list.reduce((a,x) => a + x.paid, 0))+"</td>"+
+      '<td class="num">'+money(list.reduce((a,x) => a + x.due, 0))+"</td></tr>";
+  }
+  else if(sec === "expenses"){
+    let list = (S.expenses || []).filter(x => crInRange(x.date));
+    list = crSortRows(list, {
+      "date-new":crDateDesc(x => x.date), "date-old":crDateAsc(x => x.date),
+      "amount-desc":crNumDesc(x => x.amount || 0), "amount-asc":crNumAsc(x => x.amount || 0)
+    });
+    headers = [[t("date")],[t("expenseHeads")],[t("source")],[t("amount"),"num"]];
+    rows = list.map(x => '<tr><td class="report-date">'+esc(x.date || "")+"</td>"+
+      "<td><b>"+esc(reportHeadName(x.headId))+"</b>"+
+      (x.note ? '<span class="report-sub">'+esc(x.note)+"</span>" : "")+"</td>"+
+      "<td>"+esc(sourceLabel(x.source))+"</td>"+
+      '<td class="num neg">'+money(x.amount)+"</td></tr>");
+    count = list.length;
+    if(list.length) foot = '<tr><td colspan="3">'+esc(t("total"))+" ("+count+" "+esc(t("crRows"))+")</td>"+
+      '<td class="num">'+money(list.reduce((a,x) => a + (x.amount || 0), 0))+"</td></tr>";
+  }
+  else { /* due: pawa (customer) + dena (supplier), never netted */
+    let list = [];
+    (S.people || []).forEach(p => {
+      if(p.isCustomer && personPawa(p) > 0 &&
+         (customReport.dueKind === "all" || customReport.dueKind === "customer"))
+        list.push({ p, kind:"customer", due:personPawa(p) });
+      if(p.isSupplier && personDena(p) > 0 &&
+         (customReport.dueKind === "all" || customReport.dueKind === "supplier"))
+        list.push({ p, kind:"supplier", due:personDena(p) });
+    });
+    list = crSortRows(list, {
+      "due-desc":crNumDesc(x => x.due), "due-asc":crNumAsc(x => x.due),
+      "name-az":crStrAsc(x => x.p.name)
+    });
+    headers = [[t("name")],[t("phone")],[t("crKind")],[t("crDueCol"),"num"]];
+    rows = list.map(x => "<tr><td><b>"+esc(x.p.name)+"</b></td><td>"+esc(x.p.phone || "—")+"</td>"+
+      "<td>"+esc(x.kind === "customer" ? t("pawaTaka") : t("denaTaka"))+"</td>"+
+      '<td class="num due">'+money(x.due)+"</td></tr>");
+    count = list.length;
+    if(list.length) foot = '<tr><td colspan="3">'+esc(t("total"))+" ("+count+" "+esc(t("crRows"))+")</td>"+
+      '<td class="num">'+money(list.reduce((a,x) => a + x.due, 0))+"</td></tr>";
+  }
+  return { title, headers, rows, foot, count };
+}
+function customReportHtml(){
+  const d = customReportData();
+  const sortLabel = t(((CR_SORTS[customReport.section] || [])
+    .find(x => x[0] === customReport.sort) || ["","crSort"])[1]);
+  const now = new Date();
+  const generated = today()+" "+
+    String(now.getHours()).padStart(2,"0")+":"+String(now.getMinutes()).padStart(2,"0");
+  return '<div class="report-wrap"><div class="report-page" id="a4-report">'+
+    '<div class="report-watermark" aria-hidden="true"><img src="'+LOGO+'" alt="" />'+
+      "<span>MASTERKHATA</span></div>"+
+    '<div class="report-head"><div class="report-brand">' +
+      '<img class="report-logo'+(validPhotoDataUri(shopInfo().logo) ? " shop-logo-img" : "")+
+      '" src="'+shopLogo()+'" alt="'+esc(shopName())+' logo" />' +
+      '<div><div class="report-name">'+
+        ((shopInfo().name || "").trim() ? esc(shopName()) : 'MASTER<span>KHATA</span>')+"</div>" +
+      '<div class="report-contact">'+esc(shopContact() || "INVENTORY • ACCOUNTS")+"</div>" +
+      '<div class="report-powered">'+esc(creditLine())+"</div></div></div>" +
+      '<div class="report-badge">'+esc(t("customReport"))+"</div></div>"+
+    '<div class="report-meta"><span><b>'+esc(d.title)+"</b> · "+esc(t("crSort"))+": "+
+      esc(sortLabel)+" · "+d.count+" "+esc(t("crRows"))+"</span>"+
+      "<span><b>"+esc(t("generated"))+":</b> "+esc(generated)+"</span></div>"+
+    reportTableHtml(d.title+" ("+d.count+")", d.headers, d.rows, d.foot,
+      "report-custom-table")+
+    '<div class="report-foot">'+esc(shopName())+" · "+esc(d.title)+
+      "<br>"+esc(creditLine())+"</div>" +
+    "</div></div>";
+}
+function crSelect(key, label, options, value){
+  return '<label class="cr-field"><span>'+esc(label)+'</span>'+
+    '<select data-cr="'+key+'">'+options.map(([v,l]) =>
+      '<option value="'+esc(v)+'"'+(String(v) === String(value) ? " selected" : "")+">"+
+      esc(l)+"</option>").join("")+"</select></label>";
+}
+function customReportControlsHtml(){
+  const sec = customReport.section;
+  let h = '<div class="cr-controls">' +
+    crSelect("section", t("crSection"),
+      CR_SECTIONS.map(([v,k]) => [v, t(k)]), sec) +
+    crSelect("sort", t("crSort"),
+      (CR_SORTS[sec] || []).map(([v,k]) => [v, t(k)]), customReport.sort);
+  if(sec === "stock"){
+    const brands = Array.from(new Set([].concat(S.brandOptions || [],
+      (S.models || []).map(m => m.brand).filter(Boolean))));
+    h += crSelect("brand", t("brand"),
+        [["", t("crAllBrands")]].concat(brands.map(b => [b, b])), customReport.brand) +
+      crSelect("modelId", t("model"),
+        [["", t("crAllModels")]].concat((S.models || [])
+          .map(m => [m.id, modelLabel(m)])), customReport.modelId) +
+      crSelect("supplierId", t("supplier"),
+        [["", t("crAllSuppliers")]].concat((S.people || [])
+          .filter(p => p.isSupplier).map(p => [p.id, p.name])), customReport.supplierId) +
+      '<label class="cr-check"><input type="checkbox" data-cr="inStockOnly"'+
+        (customReport.inStockOnly ? " checked" : "")+"><span>"+
+        esc(t("crInStockOnly"))+"</span></label>";
+  }
+  else if(sec === "customers" || sec === "suppliers"){
+    h += '<label class="cr-check"><input type="checkbox" data-cr="dueOnly"'+
+      (customReport.dueOnly ? " checked" : "")+"><span>"+
+      esc(t("crDueOnly"))+"</span></label>";
+  }
+  else if(sec === "due"){
+    h += crSelect("dueKind", t("crKind"),
+      [["all", t("crAll")], ["customer", t("pawaTaka")], ["supplier", t("denaTaka")]],
+      customReport.dueKind);
+  }
+  else {
+    h += '<label class="cr-field"><span>'+esc(t("crFrom"))+"</span>"+
+      '<input type="date" data-cr="from" value="'+esc(customReport.from)+'"></label>' +
+      '<label class="cr-field"><span>'+esc(t("crTo"))+"</span>"+
+      '<input type="date" data-cr="to" value="'+esc(customReport.to)+'"></label>';
+  }
+  return h + "</div>";
+}
+function openCustomReport(){
+  if(isStaff()) return;   // staff never see reports/balances/due
+  openSheet(sheetHead("chart", t("customReport"), t("customReportHint"))+
+    '<div id="custom-report-controls">'+customReportControlsHtml()+"</div>"+
+    '<p class="muted cr-preview-note">'+esc(t("crPreview"))+"</p>"+
+    '<div id="custom-report-host">'+customReportHtml()+"</div>"+
+    '<div class="sheet-actions report-actions">'+
+      '<button type="button" class="btn secondary" data-action="close-sheet">'+
+        icon("check")+esc(t("close"))+"</button>"+
+      '<button type="button" class="btn purple" data-action="print-report">'+
+        icon("printer")+esc(t("printReport"))+"</button>"+
+    "</div>");
+}
+function refreshCustomReport(rebuildControls){
+  const controls = document.getElementById("custom-report-controls");
+  const host = document.getElementById("custom-report-host");
+  if(rebuildControls && controls) controls.innerHTML = customReportControlsHtml();
+  if(host) host.innerHTML = customReportHtml();
+}
+
 function openPeriodReport(kind){
   if(isStaff()) return;   // staff never see reports/balances/due
   const isDaily = kind === "daily";
@@ -5875,6 +6174,7 @@ document.addEventListener("click", e => {
   else if(a === "delete-stock"){ const b = S.stock.find(x => x.id === id); if(b) openDeleteStockSheet(b); }
   else if(a === "report-detail"){ if(!isStaff()) reportDetailSheet(el.dataset.kind); }
   else if(a === "open-period-report") openPeriodReport(el.dataset.kind);
+  else if(a === "open-custom-report") openCustomReport();
   else if(a === "print-report") printPeriodReport();
   else if(a === "open-due-details") dueDetailsSheet();
   else if(a === "add-payment-row"){
@@ -6173,6 +6473,20 @@ document.addEventListener("input", e => {
     captureSaleDraft();
 });
 document.addEventListener("change", e => {
+  if(e.target.dataset && e.target.dataset.cr){
+    if(isStaff()) return;
+    const key = e.target.dataset.cr;
+    if(key === "section"){
+      customReport.section = e.target.value;
+      customReport.sort = (CR_SORTS[customReport.section] || [["date-new"]])[0][0];
+      refreshCustomReport(true);
+    } else {
+      customReport[key] = e.target.type === "checkbox"
+        ? !!e.target.checked : e.target.value;
+      refreshCustomReport(false);
+    }
+    return;
+  }
   if(e.target.id === "daily-report-date" || e.target.id === "monthly-report-month"){
     const host = document.getElementById("period-report-host");
     if(e.target.id === "daily-report-date" &&

@@ -1948,3 +1948,29 @@ button.mini.due-mini:active{background:rgba(198,40,40,.5)}
 @media(max-width:430px){
   .backup-card .danger-row .btn{max-width:none;width:100%}
 }
+
+/* ---------- Custom report builder ---------- */
+.custom-report-card{width:100%;margin:0 0 14px;text-align:left}
+.cr-controls{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 10px}
+.cr-field{display:block;min-width:0}
+.cr-field span{display:block;font-size:12.5px;font-weight:800;color:var(--muted);margin-bottom:6px}
+.cr-field select,.cr-field input{
+  width:100%;min-height:48px;padding:10px 12px;border-radius:16px;
+  border:1px solid var(--border);background:var(--bg);color:var(--text);
+  font-size:15px;outline:none;
+}
+.cr-field select:focus,.cr-field input:focus{
+  border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent);
+}
+.cr-check{
+  display:flex;align-items:center;gap:10px;min-height:48px;align-self:end;
+  padding:10px 12px;border-radius:16px;border:1px solid var(--border);
+  background:var(--bg);font-size:14px;font-weight:700;color:var(--text);cursor:pointer;
+}
+.cr-check input{width:20px;height:20px;accent-color:var(--accent);flex:none}
+.cr-preview-note{margin:0 0 8px;font-size:12.5px}
+@media(max-width:420px){.cr-controls{grid-template-columns:1fr 1fr;gap:8px}}
+@media print{
+  body.printing-report #custom-report-controls,
+  body.printing-report .cr-preview-note{display:none!important}
+}
