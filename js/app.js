@@ -244,7 +244,7 @@ const T = {
     scanSaleSearch:'IMEI scan করে sale খুঁজুন',
     fakeMemoTitle:'ভুয়া মেমো! (FAKE)', fakeMemoBody:'এই ID-র কোনো মেমো আমাদের record-এ নেই — এই মেমোটা আসল নয়।',
     stockCamera:'Stock camera', liveCamera:'Live camera',
-    stockCameraHint:'Live scan-এ কষ্ট হলে Stock camera দিয়ে ছবি তুলুন—ফোনের নিজের camera app-এর autofocus সবচেয়ে sharp হবে',
+    stockCameraHint:'Live scan-এ কষ্ট হলে Stock camera দিয়ে ছবি তুলুন—ফোনের নিজের camera app-এর autofocus সবচেয়ে sharp হবে', scanIdleClosed:'২ মিনিট কোনো scan হয়নি—camera বন্ধ হয়ে গেছে, form-এর লেখা ঠিক আছে',
     photoReading:'ছবি থেকে barcode পড়া হচ্ছে…',
     photoFailed:'ছবি থেকে barcode পড়া যায়নি—আরেকটু কাছে থেকে সোজা করে আবার ছবি তুলুন, অথবা manually লিখুন',
     syncCloud:'Cloud-এ save হয়েছে ✓', syncLocal:'আবার connect হচ্ছে…', syncing:'অপেক্ষা করুন — Cloud-এ save হচ্ছে…',
@@ -523,7 +523,7 @@ const T = {
     scanSaleSearch:'Scan IMEI to find the sale',
     fakeMemoTitle:'FAKE memo!', fakeMemoBody:'No memo with this ID exists in our records — this memo is not authentic.',
     stockCamera:'Stock camera', liveCamera:'Live camera',
-    stockCameraHint:'If live scan struggles, take a photo with Stock camera — your phone camera app focuses sharpest',
+    stockCameraHint:'If live scan struggles, take a photo with Stock camera — your phone camera app focuses sharpest', scanIdleClosed:'No scan for 2 minutes — camera closed, your form entries are safe',
     photoReading:'Reading barcode from photo…',
     photoFailed:'Could not read a barcode from the photo — retake it closer and straight, or type it manually',
     syncCloud:'Saved to cloud ✓', syncLocal:'Reconnecting…', syncing:'Please wait — Saving to cloud…',
@@ -6116,6 +6116,27 @@ let scanStream = null, scanTimer = null, scanHandled = true;
 let scanPurpose = "imei";   // "imei" | "sale-imei" | "memo" (verify) | "quick" | "sale-search"
 let scanTrack = null, scanZoomValue = 1, scanFocusTimer = null;
 let scanLoopToken = 0, scanFocusSweep = 0;
+/* Idle auto-exit (md): camera 2 minute idle/no scan thakle scanner
+   nije bondho hoye form-e fire jabe (stream stop, lekha thakbe).
+   Tap/focus/interaction timer reset kore; stock-camera app-e thaka
+   obosthay timer pause (photo niye fire ele abar shuru). */
+const SCAN_IDLE_MS = 2 * 60 * 1000;
+let scanIdleTimer = null;
+function clearScannerIdle(){
+  if(scanIdleTimer){ clearTimeout(scanIdleTimer); scanIdleTimer = null; }
+}
+function armScannerIdle(){
+  clearScannerIdle();
+  if(!document.getElementById("scanner-overlay")) return;
+  scanIdleTimer = setTimeout(() => {
+    scanIdleTimer = null;
+    if(!document.getElementById("scanner-overlay") || scanHandled) return;
+    const top = navTopOverlay();
+    if(!top || top.type !== "scanner") return;
+    toast(t("scanIdleClosed"));
+    requestNavBack();   // same path as Cancel: stream stops, form intact
+  }, SCAN_IDLE_MS);
+}
 /* Stop only the live camera stream, keeping the overlay + purpose
    (stock-camera photo flow needs the hardware free, then routes the
    decoded value exactly like a live scan). */
@@ -6127,6 +6148,7 @@ function stopLiveStream(){
   if(scanStream){ scanStream.getTracks().forEach(tr => tr.stop()); scanStream = null; }
 }
 function stopScanner(){
+  clearScannerIdle();
   scanHandled = true;   // ignore any decode still in flight after close
   stopLiveStream();
   const ov = document.getElementById("scanner-overlay");
@@ -6817,6 +6839,7 @@ function setScannerStatus(text, isError){
    hardware), keep the overlay + purpose, open the device camera app
    through the capture file input. */
 function openStockCamera(){
+  clearScannerIdle();   // native camera app-e somoy lagte pare
   stopLiveStream();
   const liveBtn = document.getElementById("scanner-live-btn");
   if(liveBtn) liveBtn.hidden = false;
@@ -6840,6 +6863,7 @@ async function handleStockCameraPhoto(file){
   toast(t("photoFailed"));
   const liveBtn = document.getElementById("scanner-live-btn");
   if(liveBtn) liveBtn.hidden = false;
+  armScannerIdle();
 }
 async function openImeiScanner(purpose){
   scanPurpose = purpose === "memo" || purpose === "quick" ||
@@ -6878,6 +6902,8 @@ async function openImeiScanner(purpose){
       '<button type="button" class="btn secondary" data-action="close-scanner">'+esc(t("cancel"))+"</button></div>"+
     '<input type="file" id="stock-camera-input" accept="image/*" capture="environment" hidden /></div>';
   document.body.appendChild(ov);
+  ov.addEventListener("pointerdown", () => armScannerIdle());
+  armScannerIdle();
   navOverlayOpened({ type:"scanner", element:ov, purpose:scanPurpose },
     { replace:replacingScanner, noHistory:restoringScanner });
   const status = document.getElementById("scanner-status");

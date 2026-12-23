@@ -2434,3 +2434,11 @@ html[data-theme="dark"] .sale-item-row .sale-set-price{color:var(--teal-2)}
 .danger-row .btn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .money-print-btn{min-height:42px}
 @media(max-width:360px){.btn{font-size:15px;padding:0 14px}.btn.small{font-size:13.5px}}
+
+/* Scanner buttons (md screenshot fix): full labels, no clipping —
+   Stock camera / Live camera full-width rows, Cancel below, slim
+   standard 48px. [hidden] must win over .btn inline-flex (the Live
+   camera button was showing while hidden, squeezing all three). */
+.sheet-actions.scanner-actions{flex-direction:column;flex-wrap:nowrap;gap:10px}
+.sheet-actions.scanner-actions .btn{flex:none;width:100%;min-height:48px;height:48px}
+.sheet-actions.scanner-actions .btn[hidden]{display:none}

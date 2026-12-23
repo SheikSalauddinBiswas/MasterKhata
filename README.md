@@ -137,3 +137,4 @@ MasterKhata/
 **Powered by MasterKhata** • **Design & Developed by Dhara Dev**
 
 - Popup confirm/due/override button: slim full-width, No upore Yes niche (48px). Pura site er sob button standard slim pill (48px, small 42px), lomba label ek line e.
+- Scanner button full-width stacked (Stock camera / Live camera / Cancel, label clip hobe na); camera 2 minute idle thakle scanner nije bondho hoye form-e fire jabe (tap korle timer reset, stock-camera app-e pause).
