@@ -139,3 +139,6 @@ MasterKhata/
 
 - Popup confirm/due/override button: slim full-width, No upore Yes niche (48px). Pura site er sob button standard slim pill (48px, small 42px), lomba label ek line e.
 - Scanner button full-width stacked (Stock camera / Live camera / Cancel, label clip hobe na); camera 2 minute idle thakle scanner nije bondho hoye form-e fire jabe (tap korle timer reset, stock-camera app-e pause).
+- Sale delete (Sales history/memo, admin or Edit/delete-stock access, reason + 2s hold): sold mobile(s) stock-e ferot, sale-time + due-receive taka Cash/Bank theke reverse, customer due muche jay, sold-IMEI history thik hoy, memo Recycle Bin-e thake (restore korle sale abar boshe). Stock delete: paid share Cash/Bank-e refund, supplier due share muche jay — multi-IMEI purchase-e per-unit proportional.
+- Home-e Cash/Bank/Due-r upore boro **Total Asset** = Cash + Bank + stock buy value + customer pawa − supplier dena, choto breakdown shoho.
+- **Audit History** (More, admin only): ke, kokhon, ki delete/change/restore, kon karone, ar stock/sale/customer/supplier/Cash-Bank-e koto takar effect — Delete/Change/Restore filter shoho. Sale/stock delete, stock edit, balance set, due receive/pay, expense, sale/stock-in sob record hoy.

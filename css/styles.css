@@ -2473,3 +2473,9 @@ html[data-theme="dark"] .sale-item-row .sale-set-price{color:var(--teal-2)}
 .sheet-actions.scanner-actions{flex-direction:column;flex-wrap:nowrap;gap:10px}
 .sheet-actions.scanner-actions .btn{flex:none;width:100%;min-height:48px;height:48px}
 .sheet-actions.scanner-actions .btn[hidden]{display:none}
+
+/* Total Asset breakdown + audit history */
+.hero .asset-breakdown{position:relative;z-index:1;display:flex;flex-wrap:wrap;gap:4px 14px;margin:-6px 0 14px;font-size:12px;opacity:.92}
+.hero .asset-breakdown b{font-weight:800}
+.audit-row{align-items:flex-start}
+.audit-effects{margin-top:5px;font-size:12.5px;color:var(--muted);line-height:1.55;overflow-wrap:anywhere}
