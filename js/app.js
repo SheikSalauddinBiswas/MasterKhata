@@ -3642,26 +3642,59 @@ function fillCustomerFields(c){
 
 
 function salesHistoryHtml(){
-  const list = (S.memos || []).slice(0, 30);
+  const list = (S.memos || []).filter(m => m && typeof m === "object").slice(0, 30);
   let h = '<h3 class="section-title">'+icon("history")+esc(t("salesHistory"))+"</h3>";
   if(!list.length) return h + '<div class="empty">'+icon("cart")+"<br>"+esc(t("noSales"))+"</div>";
-  return h + '<div class="card">'+list.map(m => {
+  const showPeople = canAny(["peopleView","reports"]);
+  return h + '<div class="card sale-history-card">'+list.map(m => {
     const c = personById(m.customerId);
-    return '<div class="row-item"><div class="avatar">'+icon("cart")+'</div><div class="grow"><div class="t">'+
-      esc(m.label)+'</div><div class="s">'+esc(m.date)+" · × "+m.qty+
-      (m.items && m.items.length > 1 ? " · "+money(m.total)
-                                     : " · "+money(m.price)+" / "+esc(t("pcs")))+
-      (canAny(["peopleView","reports"]) && c ? " · "+esc(c.name)+(c.phone ? " · "+esc(c.phone) : "") : "")+"</div>"+
-      ((m.imeis && m.imeis.length)
-        ? '<div class="s">'+icon("barcode")+" IMEI: "+esc(m.imeis.join(", "))+"</div>" : "")+
-      (memoDue(m) > 0 ? '<div class="s due-text">'+esc(t("due"))+": "+money(memoDue(m))+
+    const items = (Array.isArray(m.items) ? m.items : [])
+      .filter(x => x && typeof x === "object");
+    const imeis = (Array.isArray(m.imeis) ? m.imeis : [])
+      .map(x => String(x || "")).filter(Boolean);
+    const qty = num(m.qty) > 0 ? num(m.qty)
+      : (items.length || imeis.length || 1);
+    const total = num(m.total) > 0 ? num(m.total)
+      : items.reduce((a, x) => a + num(x.price) * (num(x.qty) || 1), 0);
+    const price = num(m.price) > 0 ? num(m.price)
+      : (qty > 0 ? total / qty : total);
+    const label = String(m.label || "").trim()
+      || items.map(x => String(x.label || "").trim()).filter(Boolean).join(", ")
+      || "—";
+    const due = memoDue(m);
+    const actions =
+      (showPeople ? '<button type="button" class="btn small secondary" data-action="open-memo" data-id="'+esc(m.id || "")+'">'+icon("receipt")+esc(t("viewMemo"))+"</button>" : "")+
+      (canDeleteSale() ? '<button type="button" class="btn small danger" data-action="delete-sale" data-id="'+esc(m.id || "")+'">'+icon("trash")+esc(t("deleteSale"))+"</button>" : "");
+    /* Layout (md: "sale er history ta venge gese"): amount/pills stay
+       in a narrow right column and View memo / Delete sale sit on
+       their own full-width row below. They used to be inline-flex
+       inside the flex:none .end column, so the two buttons sat side
+       by side, ballooned that column to ~260px and crushed/clipped
+       the model, date and IMEI text on phone widths. */
+    return '<div class="row-item sale-history-row"><div class="avatar">'+icon("cart")+'</div>'+
+      '<div class="grow"><div class="t">'+esc(label)+'</div>'+
+      '<div class="s">'+esc(m.date || "")+" · × "+qty+
+        (items.length > 1 ? " · "+money(total)
+                          : " · "+money(price)+" / "+esc(t("pcs")))+
+        (showPeople && c ? " · "+esc(c.name)+(c.phone ? " · "+esc(c.phone) : "") : "")+"</div>"+
+      (items.length > 1
+        ? items.map(x => '<div class="s sale-history-item">'+
+            esc(String(x.label || "—"))+
+            (x.imei ? " · IMEI: "+esc(x.imei) : "")+
+            " · "+money(num(x.price))+"</div>").join("")
+        : (imeis.length
+            ? '<div class="s sale-history-imei">'+icon("barcode")+" IMEI: "+esc(imeis.join(", "))+"</div>"
+            : ""))+
+      (due > 0 ? '<div class="s due-text">'+esc(t("due"))+": "+money(due)+
         " · "+esc(t("paidAmount"))+": "+money(memoPaid(m))+"</div>" : "")+
-      '</div><div class="end"><div class="amt pos">'+money(m.total)+'</div>'+
+      '</div><div class="end"><div class="amt pos">'+money(total)+'</div>'+
       '<span class="pill rose">'+esc(t("sold"))+"</span>"+
-      (memoDue(m) > 0 ? '<span class="pill due-pill">'+esc(t("due"))+" "+money(memoDue(m))+"</span>" : "")+
-      (canAny(["peopleView","reports"]) ? '<button class="btn small secondary" data-action="open-memo" data-id="'+m.id+'" style="margin-top:6px">'+icon("receipt")+esc(t("viewMemo"))+"</button>" : "")+
-      (canDeleteSale() ? '<button class="btn small danger" data-action="delete-sale" data-id="'+m.id+'" style="margin-top:6px">'+icon("trash")+esc(t("deleteSale"))+"</button>" : "")+
-      "</div></div>";
+      (due > 0
+        ? '<span class="pill due-pill">DUE '+money(due)+"</span>"
+        : '<span class="pill paid-pill">PAID</span>')+
+      "</div>"+
+      (actions ? '<div class="sale-history-actions">'+actions+"</div>" : "")+
+      "</div>";
   }).join("")+"</div>";
 }
 /* ---- Sell tools: two compact ONE-LINE rows at the top of Sell ----

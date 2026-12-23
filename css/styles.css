@@ -2479,3 +2479,39 @@ html[data-theme="dark"] .sale-item-row .sale-set-price{color:var(--teal-2)}
 .hero .asset-breakdown b{font-weight:800}
 .audit-row{align-items:flex-start}
 .audit-effects{margin-top:5px;font-size:12.5px;color:var(--muted);line-height:1.55;overflow-wrap:anywhere}
+
+/* Sales History rows (md: "sale er history ta venge gese"):
+   View memo + Delete sale used to sit inline inside the flex:none
+   .end column, ballooning it and crushing the model/date/IMEI text.
+   Now: avatar + text + narrow amount/pill column on top, actions on
+   their own full-width row below (equal slim pills). Text wraps
+   instead of clipping; long IMEIs break. Day/Night via tokens. */
+.sale-history-row{align-items:flex-start;flex-wrap:wrap;row-gap:10px}
+.sale-history-row .avatar{margin-top:2px;width:40px;height:40px;flex:none}
+.sale-history-row .grow{flex:1 1 0;min-width:0}
+.sale-history-row .t{white-space:normal;overflow:visible;text-overflow:clip;
+  overflow-wrap:anywhere;line-height:1.35}
+.sale-history-row .s{white-space:normal;overflow:visible;text-overflow:clip;
+  overflow-wrap:anywhere;line-height:1.45}
+.sale-history-row .sale-history-imei{word-break:break-all}
+.sale-history-row .end{flex:0 1 auto;max-width:42%;min-width:0;
+  display:flex;flex-direction:column;align-items:flex-end;gap:5px}
+.sale-history-row .amt{white-space:nowrap}
+.sale-history-row .pill{margin-right:0;white-space:nowrap;max-width:100%;
+  overflow:hidden;text-overflow:ellipsis}
+.pill.paid-pill{background:rgba(22,163,74,.16);color:#15803d}
+html[data-theme="dark"] .pill.paid-pill{color:#4ade80}
+.sale-history-actions{flex:1 1 100%;display:flex;gap:10px}
+.sale-history-actions .btn{flex:1 1 0;min-width:0;width:auto}
+@media(max-width:360px){
+  .sale-history-row{gap:10px}
+  .sale-history-row .end{max-width:38%}
+  .sale-history-actions{gap:8px}
+}
+/* Sale search results: same no-clip rule as Sales History. */
+.sale-search-row{align-items:flex-start}
+.sale-search-row .grow{min-width:0}
+.sale-search-row .t,.sale-search-row .s{display:block;white-space:normal;
+  overflow:visible;text-overflow:clip;overflow-wrap:anywhere;line-height:1.4}
+.sale-search-row .end{flex:0 1 auto;max-width:42%}
+.sale-search-row .pill{margin-right:0;white-space:nowrap}
