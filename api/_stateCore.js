@@ -1,6 +1,14 @@
 /* MasterKhata cloud-state handler core.
    Pure logic with injected SQL so it can be unit-tested without a database.
-   The Vercel route in api/state.js wires this to Neon via DATABASE_URL. */
+   The Vercel route in api/state.js wires this to Neon via DATABASE_URL.
+
+   TWO-PHONE OVERWRITE GUARD: every save bumps a monotonic `revision`.
+   A client PUTs with expectedVersion = the revision it loaded / last
+   had confirmed; if the cloud revision has moved (another phone saved
+   first) the PUT is rejected 409 with the current version and NOTHING
+   is overwritten. expectedVersion:null means "I expect an empty cloud"
+   (first save). Omitting expectedVersion entirely keeps the old
+   unconditional behaviour for backward compatibility. */
 
 const MAX_STATE_BYTES = 4 * 1024 * 1024; // 4 MB — under Vercel's ~4.5 MB request-body limit; NID/person photos live in state
 
@@ -39,11 +47,17 @@ function createHandler({ getSql, apiKey }){
   let tableReady = null;
   async function ensureTable(sql){
     if(!tableReady){
-      tableReady = sql`CREATE TABLE IF NOT EXISTS masterkhata_state (
-        id int PRIMARY KEY,
-        data jsonb NOT NULL,
-        updated_at timestamptz NOT NULL DEFAULT now()
-      )`.catch(err => { tableReady = null; throw err; });
+      tableReady = (async () => {
+        await sql`CREATE TABLE IF NOT EXISTS masterkhata_state (
+          id int PRIMARY KEY,
+          data jsonb NOT NULL,
+          updated_at timestamptz NOT NULL DEFAULT now(),
+          revision bigint NOT NULL DEFAULT 0
+        )`;
+        /* Existing deployments: add the revision column in place. */
+        await sql`ALTER TABLE masterkhata_state
+          ADD COLUMN IF NOT EXISTS revision bigint NOT NULL DEFAULT 0`;
+      })().catch(err => { tableReady = null; throw err; });
     }
     return tableReady;
   }
@@ -63,14 +77,16 @@ function createHandler({ getSql, apiKey }){
       if(req.method === "GET" && req.query && req.query.ping){
         /* Heartbeat for online-only data entry: proves the server +
            database are reachable without shipping the whole state. */
-        const rows = await sql`SELECT updated_at FROM masterkhata_state WHERE id = 1`;
+        const rows = await sql`SELECT updated_at, revision FROM masterkhata_state WHERE id = 1`;
         return send(200, { ok: true, ping: true,
-          updatedAt: rows.length ? rows[0].updated_at : null });
+          updatedAt: rows.length ? rows[0].updated_at : null,
+          version: rows.length ? Number(rows[0].revision) : null });
       }
       if(req.method === "GET"){
-        const rows = await sql`SELECT data, updated_at FROM masterkhata_state WHERE id = 1`;
-        if(!rows.length) return send(200, { data: null, updatedAt: null });
-        return send(200, { data: rows[0].data, updatedAt: rows[0].updated_at });
+        const rows = await sql`SELECT data, updated_at, revision FROM masterkhata_state WHERE id = 1`;
+        if(!rows.length) return send(200, { data: null, updatedAt: null, version: null });
+        return send(200, { data: rows[0].data, updatedAt: rows[0].updated_at,
+          version: Number(rows[0].revision) });
       }
       if(req.method === "PUT"){
         let body = req.body;
@@ -80,12 +96,48 @@ function createHandler({ getSql, apiKey }){
         const data = isPlainObject(body) && "data" in body ? body.data : body;
         const problem = validateState(data);
         if(problem) return send(400, { error: problem });
-        const rows = await sql`
-          INSERT INTO masterkhata_state (id, data, updated_at)
-          VALUES (1, ${JSON.stringify(data)}::jsonb, now())
-          ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data, updated_at = now()
-          RETURNING updated_at`;
-        return send(200, { ok: true, updatedAt: rows[0] && rows[0].updated_at });
+        const hasExpected = isPlainObject(body) && "expectedVersion" in body;
+        const expected = hasExpected ? body.expectedVersion : undefined;
+        if(hasExpected && expected !== null &&
+           !(Number.isInteger(expected) && expected >= 0))
+          return send(400, { error: "invalid_version" });
+        const json = JSON.stringify(data);
+        let rows;
+        if(!hasExpected){
+          /* Backward compatible: old clients without a version. */
+          rows = await sql`
+            INSERT INTO masterkhata_state (id, data, updated_at, revision)
+            VALUES (1, ${json}::jsonb, now(), 1)
+            ON CONFLICT (id) DO UPDATE
+              SET data = EXCLUDED.data, updated_at = now(),
+                  revision = masterkhata_state.revision + 1
+            RETURNING updated_at, revision`;
+        }else if(expected === null){
+          /* First save: only lands if the cloud is still empty. */
+          rows = await sql`
+            INSERT INTO masterkhata_state (id, data, updated_at, revision)
+            VALUES (1, ${json}::jsonb, now(), 1)
+            ON CONFLICT (id) DO NOTHING
+            RETURNING updated_at, revision`;
+        }else{
+          /* Atomic compare-and-swap on the revision the phone loaded. */
+          rows = await sql`
+            UPDATE masterkhata_state
+            SET data = ${json}::jsonb, updated_at = now(),
+                revision = revision + 1
+            WHERE id = 1 AND revision = ${expected}
+            RETURNING updated_at, revision`;
+        }
+        if(!rows.length){
+          /* Cloud moved first — reject, overwrite nothing, and tell
+             the phone the current version so it can load latest. */
+          const cur = await sql`SELECT updated_at, revision FROM masterkhata_state WHERE id = 1`;
+          return send(409, { error: "version_conflict",
+            updatedAt: cur.length ? cur[0].updated_at : null,
+            version: cur.length ? Number(cur[0].revision) : null });
+        }
+        return send(200, { ok: true, updatedAt: rows[0].updated_at,
+          version: Number(rows[0].revision) });
       }
       res.setHeader("Allow", "GET, PUT");
       return send(405, { error: "method_not_allowed" });

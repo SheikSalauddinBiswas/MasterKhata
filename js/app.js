@@ -257,6 +257,9 @@ const T = {
     retrySave:'আবার পাঠান', cancelEntry:'Entry বাতিল করুন',
     entryCancelled:'Entry বাতিল হয়েছে — আগের data-ই আছে',
     checkingServer:'Server check হচ্ছে…',
+    cloudNewData:'অন্য ফোন থেকে নতুন data এসেছে — latest data load হয়েছে ✓',
+    cloudNewDataForm:'অন্য ফোন থেকে নতুন data এসেছে — আপনার form-এর লেখা রেখে latest data load হয়েছে, save-এর আগে একবার check করুন',
+    cloudConflict:'অন্য ফোন থেকে এর মধ্যে নতুন data save হয়েছে — latest data load হয়েছে। আপনার entry-টা আবার check করে দিন, form-এর লেখা রাখা আছে।',
     syncKeyPrompt:'Cloud database-এর API key দিন (একবারই লাগবে):',
     syncTooLarge:'Data (ছবি/NID) একটু বড় হয়ে গেছে। Backup download করে রাখুন, অপ্রয়োজনীয় ছবি মুছে আবার পাঠান।',
     shopSettings:'দোকানের সেটিংস', shopName:'দোকানের নাম', shopLogo:'দোকানের logo',
@@ -536,6 +539,9 @@ const T = {
     retrySave:'Try again', cancelEntry:'Cancel entry',
     entryCancelled:'Entry cancelled — previous data is unchanged',
     checkingServer:'Checking server…',
+    cloudNewData:'New data from another phone — latest data loaded ✓',
+    cloudNewDataForm:'New data arrived from another phone — latest data loaded and your form entries are kept; please re-check before saving',
+    cloudConflict:'New data was just saved from another phone — latest data is loaded. Please re-check this entry and enter it again; your form entries are kept.',
     syncKeyPrompt:'Enter the cloud database API key (needed once):',
     syncTooLarge:'The data (photos/NID) has grown a little large. Download a backup, remove unneeded photos, then try again.',
     shopSettings:'Shop settings', shopName:'Shop name', shopLogo:'Shop logo',
@@ -679,6 +685,34 @@ function save(opts){
    (Opening the file directly, file://, stays a local demo mode.) */
 const API_KEY_LS = "masterkhata_api_key";
 const UNSYNCED_LS = "masterkhata_unsynced";
+const CLOUD_VERSION_LS = "masterkhata_cloud_version";
+/* TWO-PHONE OVERWRITE GUARD (md): staff updates data on one phone and
+   it must refresh immediately on everyone else's phones. The cloud
+   carries a revision version; this phone remembers the version it
+   loaded / last had confirmed (persisted, so an unsynced entry also
+   knows its base version after a restart). A version check runs
+   every few seconds while visible: if the cloud moved, latest data
+   auto-loads here (open form entries are kept, with a calm notice).
+   Every save sends expectedVersion — if another phone saved first,
+   the server rejects the save instead of overwriting, latest data
+   loads, and the user re-checks that one entry. */
+let cloudVersion = (() => {
+  try{
+    const v = localStorage.getItem(CLOUD_VERSION_LS);
+    if(v === null) return undefined;        // unknown yet
+    if(v === "null") return null;           // cloud confirmed empty
+    const n = Number(v);
+    return Number.isInteger(n) ? n : undefined;
+  }catch(e){ return undefined; }
+})();
+function setCloudVersion(v){
+  cloudVersion = v;
+  try{
+    if(v === undefined) localStorage.removeItem(CLOUD_VERSION_LS);
+    else localStorage.setItem(CLOUD_VERSION_LS, v === null ? "null" : String(v));
+  }catch(e){}
+}
+let cloudRefreshPromise = null;
 /* Set when a local change has not reached the cloud yet. Snapshot at
    load, before any startup save() runs: if it was set, this device
    holds newer data than the cloud, so the cloud copy must NOT
@@ -756,7 +790,141 @@ function setConnection(state){
 function entryAllowed(){
   if(location.protocol === "file:") return true;
   return connectionState === "online" && !cloudSavePending &&
-    !cloudPushPromise && !mutationTxn;
+    !cloudPushPromise && !mutationTxn &&
+    cloudVersion !== undefined && (cloudVersion === null || cloudVersion >= 0);
+}
+/* Is the user mid-entry (open sheet form / sell draft / typed field)?
+   Auto-refresh must keep those entries and warn calmly, not wipe. */
+function hasOpenEntryForm(){
+  try{
+    if(document.querySelector("#sheet-host .sheet form")) return true;
+    if(typeof saleItems !== "undefined" && saleItems && saleItems.length) return true;
+    if(typeof saleDraft !== "undefined" && saleDraft &&
+       (saleDraft.phone || saleDraft.cname || saleDraft.caddr)) return true;
+    const a = document.activeElement;
+    if(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.value &&
+       a.closest && a.closest("#app form")) return true;
+  }catch(e){}
+  return false;
+}
+function snapshotMainFormValues(){
+  const out = [];
+  try{
+    document.querySelectorAll("#app form").forEach(form => {
+      const fields = [];
+      form.querySelectorAll("input, textarea, select").forEach(el => {
+        fields.push({ name: el.name || "", type: el.type || "",
+          value: el.value, checked: !!el.checked });
+      });
+      out.push({ form: form.dataset ? (form.dataset.form || "") : "", fields });
+    });
+    const a = document.activeElement;
+    if(a && a.name && a.closest && a.closest("#app form")){
+      out.focusName = a.name;
+      try{ out.focusSel = [a.selectionStart, a.selectionEnd]; }catch(e){}
+    }
+  }catch(e){}
+  return out;
+}
+function restoreMainFormValues(snap){
+  if(!snap || !snap.length) return;
+  try{
+    const forms = document.querySelectorAll("#app form");
+    snap.forEach((saved, fi) => {
+      const form = forms[fi];
+      if(!form) return;
+      const els = form.querySelectorAll("input, textarea, select");
+      saved.fields.forEach((f, i) => {
+        const el = els[i];
+        if(!el || (f.name && el.name !== f.name)) return;
+        if(f.type === "checkbox" || f.type === "radio") el.checked = f.checked;
+        else if(el.value !== f.value) el.value = f.value;
+      });
+    });
+    if(snap.focusName){
+      const el = document.querySelector(
+        '#app form [name="'+snap.focusName+'"]');
+      if(el && el.focus){
+        el.focus();
+        if(snap.focusSel && el.setSelectionRange)
+          try{ el.setSelectionRange(snap.focusSel[0], snap.focusSel[1]); }catch(e){}
+      }
+    }
+  }catch(e){}
+}
+/* Load the newest cloud data into this phone. Login/session, screen,
+   this phone's language/theme, an open sheet form (separate DOM) and
+   typed main-form / sell-draft values all survive; only the business
+   data is replaced with the latest. */
+function applyRemoteState(data, version, notice){
+  const hadForm = hasOpenEntryForm();
+  const formSnap = snapshotMainFormValues();
+  try{ if(typeof captureSaleDraft === "function") captureSaleDraft(); }catch(e){}
+  const keepLang = S.lang, keepTheme = S.theme;
+  const keepRole = S.role, keepStaff = S.currentStaff;
+  applyingRemote = true;
+  S = Object.assign(defaultState(), data || {});
+  normalizeState();
+  S.lang = keepLang; S.theme = keepTheme;
+  S.role = keepRole; S.currentStaff = keepStaff;
+  try{ localStorage.setItem(LS_KEY, JSON.stringify(S)); }catch(e){}
+  applyingRemote = false;
+  setCloudVersion(version === undefined ? null : version);
+  confirmedStateJson = JSON.stringify(S);
+  cloudSavePending = false;
+  clearUnsynced();
+  cloudAvailable = true;
+  setConnection("online");
+  render();
+  /* If the latest data ended this login (user removed / reset),
+     an open entry sheet must not survive over the login screen. */
+  try{
+    if(!S.adminPassword || !getSession()){
+      const host = document.getElementById("sheet-host");
+      if(host) host.innerHTML = "";
+    }
+  }catch(e){}
+  restoreMainFormValues(formSnap);
+  try{ if(view === "sell") bindSellForm(); }catch(e){}
+  setSyncStatus("cloud");
+  if(notice === "conflict") showToastNow(t("cloudConflict"), 6500);
+  else if(notice === "new")
+    showToastNow(t(hadForm ? "cloudNewDataForm" : "cloudNewData"),
+      hadForm ? 6500 : 3200);
+  return hadForm;
+}
+/* Fetch + apply latest cloud data when the version moved.
+   Never runs over an unconfirmed entry (mutationTxn) unless forced
+   by the conflict path, which has already set that entry aside. */
+function fetchLatestCloud(opts){
+  opts = opts || {};
+  if(location.protocol === "file:") return Promise.resolve(false);
+  if(cloudRefreshPromise) return cloudRefreshPromise;
+  if(!opts.force && (mutationTxn || cloudSavePending || cloudPushPromise))
+    return Promise.resolve(false);
+  cloudRefreshPromise = (async () => {
+    try{
+      let res = await fetchWithTimeout("/api/state",
+        { headers: syncHeaders() }, 15000);
+      if(res.status === 401 && await askApiKey())
+        res = await fetchWithTimeout("/api/state",
+          { headers: syncHeaders() }, 15000);
+      if(!res.ok){ setConnection("offline"); return false; }
+      const payload = await res.json();
+      const version = payload && typeof payload.version === "number"
+        ? payload.version : null;
+      cloudAvailable = true;
+      setConnection("online");
+      if(!opts.force && version === cloudVersion) return false;
+      if(!opts.force && (mutationTxn || cloudSavePending)) return false;
+      applyRemoteState(payload && payload.data, version, opts.notice);
+      return true;
+    }catch(e){
+      setConnection("offline");
+      return false;
+    }finally{ cloudRefreshPromise = null; }
+  })();
+  return cloudRefreshPromise;
 }
 function hasMeaningfulData(s){
   return !!(s && (s.cash || (s.banks||[]).length || (s.models||[]).length ||
@@ -800,13 +968,30 @@ async function pushCloudOnce(){
   cloudSavePending = false;
   setSyncStatus("syncing");
   const sentJson = JSON.stringify(S);
+  if(typeof cloudVersion === "number" && cloudVersion < 0){
+    /* Legacy unsynced data with no known base version: never risk
+       overwriting another phone — treat as a conflict. */
+    lastPushError = "conflict";
+    cloudSavePending = true;
+    setSyncStatus("local");
+    if(!mutationTxn)
+      setTimeout(() => fetchLatestCloud({ force:true, notice:"conflict" }), 0);
+    return false;
+  }
   try{
     const res = await fetchWithTimeout("/api/state", {
       method: "PUT", headers: syncHeaders(),
-      body: JSON.stringify({ data: JSON.parse(sentJson) }), keepalive: true
+      body: JSON.stringify({ data: JSON.parse(sentJson),
+        expectedVersion: cloudVersion === undefined ? null : cloudVersion }),
+      keepalive: true
     }, 20000);
     if(res.ok){
       cloudAvailable = true; lastPushError = "";
+      try{
+        const payload = await res.json();
+        if(payload && typeof payload.version === "number")
+          setCloudVersion(payload.version);
+      }catch(e){}
       confirmedStateJson = sentJson;
       setConnection("online");
       if(JSON.stringify(S) === sentJson) clearUnsynced();
@@ -817,6 +1002,20 @@ async function pushCloudOnce(){
     if(res.status === 401 && await askApiKey()){
       cloudSavePending = true;
       return pushCloudOnce();
+    }
+    if(res.status === 409){
+      /* Another phone saved first. Overwrite NOTHING; do not adopt
+         the new version here (a retry would then overwrite). The
+         mutation flow loads latest + asks to re-check the entry;
+         a quiet/background save just loads latest calmly. */
+      lastPushError = "conflict";
+      cloudAvailable = true;
+      setConnection("online");
+      cloudSavePending = true;
+      setSyncStatus("local");
+      if(!mutationTxn)
+        setTimeout(() => fetchLatestCloud({ force:true, notice:"new" }), 0);
+      return false;
     }
     lastPushError = res.status === 400 ? "tooLarge" : "http" + res.status;
     if(res.status === 404 || res.status === 503) cloudAvailable = false;
@@ -839,9 +1038,13 @@ async function askApiKey(){
     return true;
   }catch(e){ return false; }
 }
-/* Lightweight heartbeat: server reachable? (ping returns no data) */
+/* Frequent version check (every few seconds while visible): server
+   reachable, and has another phone saved newer data? If so, latest
+   data auto-refreshes on this phone right away — open form entries
+   are kept with a calm notice (see applyRemoteState). */
 async function pingCloud(){
-  if(location.protocol === "file:" || pingInFlight || mutationTxn) return;
+  if(location.protocol === "file:" || pingInFlight || mutationTxn ||
+     cloudPushPromise || cloudRefreshPromise) return;
   if(typeof navigator !== "undefined" && navigator.onLine === false){
     setConnection("offline"); return;
   }
@@ -852,9 +1055,21 @@ async function pingCloud(){
     if(res.ok){
       cloudAvailable = true;
       setConnection("online");
-      /* Reconnected with unsynced local data: push it up first —
-         entry stays blocked until the cloud confirms it. */
-      if(cloudSavePending) pushCloudState();
+      let remoteVersion;
+      try{
+        const payload = await res.json();
+        remoteVersion = payload && typeof payload.version === "number"
+          ? payload.version : null;
+      }catch(e){}
+      if(cloudSavePending){
+        /* Reconnected with unsynced local data: push it up first —
+           entry stays blocked until the cloud confirms it. The
+           version guard rejects it if another phone moved first. */
+        pushCloudState();
+      }else if(remoteVersion !== undefined &&
+               remoteVersion !== cloudVersion){
+        fetchLatestCloud({ notice:"new" });
+      }
     }else{
       if(res.status === 404 || res.status === 503) cloudAvailable = false;
       setConnection("offline");
@@ -956,6 +1171,12 @@ async function runCloudMutationPush(txnId){
     if(!mutationTxn || mutationTxn.id !== txnId) return;
     if(ok && !cloudSavePending) break;
     if(ok) continue;              // newer state queued behind
+    if(lastPushError === "conflict"){
+      /* Another phone saved first — retrying would overwrite it.
+         Load latest instead and ask to re-check this one entry. */
+      await handleCloudConflict(txnId);
+      return;
+    }
     if(lastPushError === "tooLarge" || attempt >= delays.length){
       mutationTxn.failed = true;
       mutationTxn.phase = "failed";
@@ -984,6 +1205,10 @@ async function runCloudMutationPush(txnId){
 }
 function retryCloudMutation(){
   if(!mutationTxn || mutationTxn.phase === "success") return;
+  if(lastPushError === "conflict"){
+    handleCloudConflict(mutationTxn.id);   // never retry-overwrite
+    return;
+  }
   mutationTxn.failed = false;
   mutationTxn.phase = "saving";
   mutationTxn.startedAt = Date.now();
@@ -1011,6 +1236,7 @@ function syncFormValues(src, clone){
    anything: previous state + the open form with its typed values,
    so a failed push can put the exact form back. */
 function capturePreMutationContext(){
+  try{ if(typeof captureSaleDraft === "function") captureSaleDraft(); }catch(e){}
   let sheetHtml = null;
   try{
     const sheet = document.querySelector("#sheet-host .sheet");
@@ -1032,42 +1258,25 @@ function capturePreMutationContext(){
   preMutationContext = ctx;
   return ctx;
 }
-function cancelCloudMutation(){
-  if(!mutationTxn || mutationTxn.phase === "success") return;
-  const txn = mutationTxn;
-  mutationTxn = null;
-  queuedToasts = [];   // success messages for an unconfirmed entry die here
-  hideCloudSaveOverlay();
-  if(txn.beforeJson){
-    S = Object.assign(defaultState(), JSON.parse(txn.beforeJson));
-    normalizeState();
-    try{ localStorage.setItem(LS_KEY, JSON.stringify(S)); }catch(e){}
-    if(txn.beforeJson === confirmedStateJson){
-      clearUnsynced(); cloudSavePending = false;
-    }else{
-      markUnsynced(); cloudSavePending = true;
-    }
-  }
-  const ctx = txn.context;
-  if(ctx){
-    try{
-      if(ctx.view) view = ctx.view;
-      if(ctx.stockTab) stockTab = ctx.stockTab;
-      if(ctx.peopleTab) peopleTab = ctx.peopleTab;
-      if(ctx.moreTab) moreTab = ctx.moreTab;
-      if(typeof ctx.newSellOpen === "boolean") newSellOpen = ctx.newSellOpen;
-      if("settingsOpen" in ctx) settingsOpen = ctx.settingsOpen;
-      if(ctx.saleItems) saleItems = ctx.saleItems;
-      if(ctx.saleDraft) saleDraft = ctx.saleDraft;
-      pendingSale = ctx.pendingSale || null;
-      pendingStock = ctx.pendingStock || null;
-      pendingPriceOverride = ctx.pendingPriceOverride || null;
-    }catch(e){}
-  }
+/* Put back the screen + exact form (typed values included) captured
+   before the entry, so nothing the user typed is lost. */
+function restoreMutationContext(ctx){
+  if(!ctx) return;
+  try{
+    if(ctx.view) view = ctx.view;
+    if(ctx.stockTab) stockTab = ctx.stockTab;
+    if(ctx.peopleTab) peopleTab = ctx.peopleTab;
+    if(ctx.moreTab) moreTab = ctx.moreTab;
+    if(typeof ctx.newSellOpen === "boolean") newSellOpen = ctx.newSellOpen;
+    if("settingsOpen" in ctx) settingsOpen = ctx.settingsOpen;
+    if(ctx.saleItems) saleItems = ctx.saleItems;
+    if(ctx.saleDraft) saleDraft = ctx.saleDraft;
+    pendingSale = ctx.pendingSale || null;
+    pendingStock = ctx.pendingStock || null;
+    pendingPriceOverride = ctx.pendingPriceOverride || null;
+  }catch(e){}
   render();
-  if(ctx && ctx.sheetHtml){
-    /* Put the exact form back (typed values included) so nothing
-       the user entered is lost; they can fix/retry from here. */
+  if(ctx.sheetHtml){
     const host = document.getElementById("sheet-host");
     if(host){
       host.innerHTML = '<div class="sheet-backdrop" id="sheet-backdrop">' +
@@ -1085,6 +1294,48 @@ function cancelCloudMutation(){
     try{ if(view === "sell") bindSellForm(); }catch(e){}
     try{ if(view === "people") bindPeopleSearch(); }catch(e){}
   }
+}
+/* Save conflict: another phone saved first. This entry was NOT
+   written over theirs. Load the latest data, restore the form with
+   its typed values, and calmly ask to re-check/re-enter it. */
+async function handleCloudConflict(txnId){
+  if(!mutationTxn || mutationTxn.id !== txnId) return;
+  const txn = mutationTxn;
+  mutationTxn = null;
+  queuedToasts = [];   // success messages for the unconfirmed entry die here
+  showCloudSaveOverlay("saving");
+  const loaded = await fetchLatestCloud({ force:true, notice:null });
+  hideCloudSaveOverlay();
+  if(!loaded){
+    /* Could not load latest (connection dropped): keep the entry
+       unconfirmed with the calm Try-again card; a retry re-checks
+       the version and can still never overwrite. */
+    mutationTxn = txn;
+    txn.failed = true;
+    txn.phase = "failed";
+    showCloudSaveOverlay("failed");
+    return;
+  }
+  restoreMutationContext(txn.context);
+  showToastNow(t("cloudConflict"), 6500);
+}
+function cancelCloudMutation(){
+  if(!mutationTxn || mutationTxn.phase === "success") return;
+  const txn = mutationTxn;
+  mutationTxn = null;
+  queuedToasts = [];   // success messages for an unconfirmed entry die here
+  hideCloudSaveOverlay();
+  if(txn.beforeJson){
+    S = Object.assign(defaultState(), JSON.parse(txn.beforeJson));
+    normalizeState();
+    try{ localStorage.setItem(LS_KEY, JSON.stringify(S)); }catch(e){}
+    if(txn.beforeJson === confirmedStateJson){
+      clearUnsynced(); cloudSavePending = false;
+    }else{
+      markUnsynced(); cloudSavePending = true;
+    }
+  }
+  restoreMutationContext(txn.context);
   showToastNow(t("entryCancelled"));
   pingCloud();
 }
@@ -1115,7 +1366,13 @@ function gateEntry(e, kind){
      has been confirmed by the cloud. */
   const allowed = kind === "open"
     ? connectionState === "online" : entryAllowed();
-  if(allowed){ capturePreMutationContext(); return true; }
+  if(allowed){
+    capturePreMutationContext();
+    /* Fresh version check as entry starts; if another phone just
+       saved, latest data loads behind the form (entries kept). */
+    if(kind === "open") pingCloud();
+    return true;
+  }
   e.preventDefault(); e.stopPropagation();
   showToastNow(connectionState === "online"
     ? t("syncing") : t("entryBlocked"));
@@ -1171,10 +1428,20 @@ async function initCloudSyncInner(){
     const payload = await res.json();
     cloudAvailable = true;
     setConnection("online");
+    const remoteVersion = payload && typeof payload.version === "number"
+      ? payload.version : null;
     if(payload && payload.data)
       confirmedStateJson = JSON.stringify(
         Object.assign(defaultState(), payload.data));
     if(hadUnsyncedLocalAtLoad && hasMeaningfulData(S)){
+      /* Keep the persisted base version this unsynced data was made
+         against: if the cloud moved since, the push is rejected
+         and latest loads instead of overwriting. Legacy data with
+         no known base never overwrites existing cloud data. */
+      if(cloudVersion === undefined && payload && payload.data)
+        setCloudVersion(-1);
+      else if(cloudVersion === undefined)
+        setCloudVersion(null);
       /* This device changed data the cloud never received. Keep
          local and push it up first; new entry stays blocked until
          the cloud confirms (cloudSavePending), and pulling the
@@ -1188,15 +1455,18 @@ async function initCloudSyncInner(){
       normalizeState();
       try{ localStorage.setItem(LS_KEY, JSON.stringify(S)); }catch(e){}
       applyingRemote = false;
+      setCloudVersion(remoteVersion);
       confirmedStateJson = JSON.stringify(S);
       render();
       setSyncStatus("cloud");
     }else if(hasMeaningfulData(S)){
+      setCloudVersion(null);   // cloud empty: first save expects empty
       /* First cloud run: upload this device's existing data as seed;
          entry unlocks once that push confirms. */
       cloudSavePending = true;
       pushCloudState();
     }else{
+      setCloudVersion(null);
       confirmedStateJson = JSON.stringify(S);
       setSyncStatus("cloud");
     }
@@ -1222,7 +1492,7 @@ if(typeof window !== "undefined" && window.addEventListener){
 if(location.protocol !== "file:" && typeof setInterval !== "undefined"){
   const heartbeat = setInterval(() => {
     if(!document.hidden) pingCloud();
-  }, 20000);
+  }, 4000);   // few-seconds version check: other phones refresh fast
   if(heartbeat && heartbeat.unref) heartbeat.unref();
 }
 const t = k => (T[S.lang] && T[S.lang][k]) || T.en[k] || k;
@@ -2516,10 +2786,10 @@ function toast(msg){
   if(mutationTxn){ queuedToasts.push(msg); return; }
   showToastNow(msg);
 }
-function showToastNow(msg){
+function showToastNow(msg, ms){
   const host = document.getElementById("toast-host");
   host.innerHTML = '<div class="toast">'+icon("check")+"<span>"+esc(msg)+"</span></div>";
-  setTimeout(() => { host.innerHTML = ""; }, 2600);
+  setTimeout(() => { host.innerHTML = ""; }, ms || 2600);
 }
 /* Duplicate IMEI = clear centered POPUP (modal). It stays until OK is
    tapped — a toast alone is too easy to miss. A duplicate scan closes
