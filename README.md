@@ -135,3 +135,5 @@ MasterKhata/
 ---
 
 **Powered by MasterKhata** • **Design & Developed by Dhara Dev**
+
+- Popup confirm/due/override button: slim full-width, No upore Yes niche (48px).

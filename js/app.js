@@ -5898,7 +5898,7 @@ function showSupplierDuePopup(pl){
     '<p class="dup-popup-body">'+esc(t("remaining"))+": <strong>"+esc(money(pl.due))+"</strong> · "+
       esc(t("paidToSupplier"))+": "+esc(money(pl.paid))+" / "+esc(money(pl.totalCost))+
       (pl.supplierName ? "<br>"+esc(t("supplier"))+": "+esc(pl.supplierName) : "")+"</p>"+
-    '<div class="sheet-actions" style="margin-top:16px">'+
+    '<div class="sheet-actions popup-actions">'+
     '<button type="button" class="btn secondary" data-action="supplier-due-no">'+esc(t("supplierDueNo"))+"</button>"+
     '<button type="button" class="btn purple" data-action="supplier-due-yes">'+icon("check")+esc(t("supplierDueYes"))+"</button>"+
     "</div></div>";
@@ -7632,7 +7632,7 @@ function proceedSalePayload(payload, replaceOverlay){
     openSheet(sheetHead("alert", t("dueAsk"),
         t("remaining")+": "+money(payload.due)+" · "+t("paidAmount")+": "+money(payload.paid)+
         " / "+money(payload.total))+
-      '<div class="sheet-actions">'+
+      '<div class="sheet-actions popup-actions">'+
       '<button type="button" class="btn secondary" data-action="due-no">'+esc(t("dueNo"))+"</button>"+
       '<button type="button" class="btn purple" data-action="due-yes">'+icon("check")+esc(t("dueYes"))+"</button>"+
       "</div>");
@@ -7659,7 +7659,7 @@ function showPriceOverridePopup(payload, overrides){
       '<div class="override-row"><span>'+esc(o.label)+
       (o.imei ? " · IMEI: "+esc(o.imei) : "")+"</span><b>"+
       esc(money(o.setPrice))+" → "+esc(money(o.price))+"</b></div>").join("")+"</div>"+
-    '<div class="sheet-actions" style="margin-top:16px">'+
+    '<div class="sheet-actions popup-actions">'+
     '<button type="button" class="btn secondary" data-action="price-override-no">'+esc(t("priceOverrideNo"))+"</button>"+
     '<button type="button" class="btn purple" data-action="price-override-yes">'+icon("check")+esc(t("priceOverrideYes"))+"</button>"+
     "</div></div>";
