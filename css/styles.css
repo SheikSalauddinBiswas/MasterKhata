@@ -2515,3 +2515,7 @@ html[data-theme="dark"] .pill.paid-pill{color:#4ade80}
   overflow:visible;text-overflow:clip;overflow-wrap:anywhere;line-height:1.4}
 .sale-search-row .end{flex:0 1 auto;max-width:42%}
 .sale-search-row .pill{margin-right:0;white-space:nowrap}
+
+/* Stock quantity = IMEI count (readonly display, md fix) */
+.field input.qty-derived[readonly]{background:var(--surface-2);color:var(--dim);font-weight:700;cursor:default}
+.field input.qty-derived[readonly]:focus{border-color:var(--border);box-shadow:none}

@@ -174,6 +174,7 @@ const T = {
     dupImeiTitle:'Duplicate IMEI', dupImeiStock:'এই IMEI আগেই stock-এ আছে (IMEI already exists) — একই IMEI আবার stock-এ যোগ করা যাবে না।',
     dupImeiList:'এই IMEI আগেই list-এ যোগ করা হয়েছে (IMEI already exists) — একই IMEI দুইবার যোগ করা যাবে না।', ok:'ঠিক আছে (OK)',
     imeiInStock:'এই IMEI আগেই স্টকে আছে', totalCost:'মোট কেনা খরচ',
+    qtyAutoHint:'পরিমাণ IMEI সংখ্যা অনুযায়ী নিজে বসবে — ১টা IMEI = ১, ২টা IMEI = ২।',
     multiImeiHint:'একই মডেলের একাধিক মোবাইল হলে IMEI লিখে + চাপুন, অথবা ক্যামেরা দিয়ে একটা করে স্ক্যান করুন—একটা স্ক্যান হলেই ক্যামেরা বন্ধ হয়ে IMEI-টা chip আকারে দেখা যাবে, পরেরটার জন্য আবার ক্যামেরা খুলুন। সব IMEI যোগ করে একসাথে স্টকে তুলুন।',
     scanOneHint:'একটা IMEI স্ক্যান হলেই ক্যামেরা বন্ধ হয়ে যাবে—কোন IMEI স্ক্যান হলো দেখে পরেরটার জন্য আবার ক্যামেরা খুলুন।',
     searchAll:'সবকিছু সার্চ করুন', globalSearchPh:'IMEI-এর শেষ ৪/৫ digit, মেমো ID, নাম, মোবাইল…',
@@ -456,6 +457,7 @@ const T = {
     dupImeiTitle:'Duplicate IMEI', dupImeiStock:'এই IMEI আগেই stock-এ আছে (IMEI already exists) — the same IMEI cannot be added to stock again.',
     dupImeiList:'এই IMEI আগেই list-এ যোগ করা হয়েছে (IMEI already exists) — the same IMEI cannot be added twice.', ok:'OK',
     imeiInStock:'This IMEI is already in stock', totalCost:'Total buying cost',
+    qtyAutoHint:'Quantity follows the IMEI count automatically — 1 IMEI = 1, 2 IMEIs = 2.',
     multiImeiHint:'For multiple phones of the same model, type each IMEI and tap +, or scan them one at a time — the camera closes after each scan so you can see the IMEI chip; open the camera again for the next one. Stock them all together.',
     scanOneHint:'The camera closes after one IMEI scan — check which IMEI was scanned, then open the camera again for the next one.',
     searchAll:'Search everything', globalSearchPh:'IMEI last 4/5 digits, memo ID, name, mobile…',
@@ -3044,6 +3046,10 @@ const textIn = (name, ph, val, type) =>
   '<input name="'+name+'" type="'+(type || "text")+'" placeholder="'+esc(ph || "")+'" value="'+esc(val || "")+'" autocomplete="off">';
 const numIn = (name, ph, val) =>
   '<input name="'+name+'" type="number" inputmode="decimal" min="0" step="any" placeholder="'+esc(ph || "0")+'" value="'+esc(val == null ? "" : val)+'">';
+/* Stock quantity is never typed by hand (md): 1 IMEI = qty 1,
+   2 IMEIs = qty 2. The field only displays the IMEI count. */
+const qtyIn = val =>
+  '<input name="qty" class="qty-derived" type="number" readonly aria-readonly="true" tabindex="-1" value="'+esc(val == null ? 0 : val)+'">';
 
 /* ---------------- Theme toggle: circular reveal ----------------
    Clicking Day/Night spreads the new theme as a circle expanding
@@ -6549,13 +6555,13 @@ function stockFormTotal(){
                      : document.querySelector('[name="buyPrice"]');
   const buy = num(buyEl && buyEl.value);
   if(form && form.dataset.form === "edit-stock"){
-    const qtyEl = form.querySelector('[name="qty"]');
     const soldQty = Math.max(0, Math.round(num(form.dataset.soldQty)));
-    return (soldQty + Math.max(1, Math.round(num(qtyEl && qtyEl.value) || 1))) * buy;
+    return (soldQty + effectiveStockQty()) * buy;
   }
   return effectiveStockQty() * buy;   // multi-IMEI: buy price x IMEI count
 }
 function updatePayTotal(syncAuto){
+  syncStockQtyDisplay();
   const host = document.getElementById("pay-total");
   if(!host) return;
   const need = stockFormTotal();
@@ -6710,12 +6716,24 @@ function updateRebuyAlert(){
   }
   return sold;
 }
+/* Quantity = IMEI count, always (md screenshot fix): chips plus a
+   valid IMEI still typed in the field (not a duplicate / not already
+   in stock). The old manual qty could say 2 with only 1 IMEI and
+   multiply the amount by 2 — that mismatch is now impossible. */
 function effectiveStockQty(){
+  const form = document.querySelector('form[data-form="stockin"], form[data-form="edit-stock"]');
   const typed = (document.getElementById("imei-input") || {}).value;
   const typedV = typed ? typed.trim() : "";
-  if(pendingImeis.length) return pendingImeis.length + (typedV ? 1 : 0);
-  const qtyEl = document.querySelector('[name="qty"]');
-  return Math.max(1, Math.round(num(qtyEl && qtyEl.value)));
+  if(form && form.dataset.form === "edit-stock")
+    return typedV ? 1 : 0;   // one batch = one IMEI = qty 1
+  const typedCounts = typedV && !pendingImeis.includes(typedV) &&
+    !imeiInStock(typedV) ? 1 : 0;
+  return pendingImeis.length + typedCounts;
+}
+function syncStockQtyDisplay(){
+  const qtyEl = document.querySelector(
+    'form[data-form="stockin"] [name="qty"], form[data-form="edit-stock"] [name="qty"]');
+  if(qtyEl) qtyEl.value = effectiveStockQty();
 }
 function renderImeiChips(){
   const host = document.getElementById("imei-chips");
@@ -6727,8 +6745,7 @@ function renderImeiChips(){
   const count = document.getElementById("imei-count");
   if(count) count.textContent = pendingImeis.length
     ? pendingImeis.length+" "+t("imeiAdded") : "";
-  const qtyEl = document.querySelector('form[data-form="stockin"] [name="qty"]');
-  if(qtyEl && pendingImeis.length) qtyEl.value = effectiveStockQty();
+  syncStockQtyDisplay();
   updateRebuyAlert();
   updatePayTotal(true);
 }
@@ -6763,8 +6780,9 @@ function openStockInSheet(){
   openSheet(sheetHead("box", t("stockIn"))+
   '<form data-form="stockin" novalidate>'+
     field(t("selectModel")+" *", modelCombo("modelId", "", { placeholder:t("selectModel")+" — "+t("comboPh") }))+
-    '<div class="field-row">'+field(t("qty"), numIn("qty", "1", 1))+
+    '<div class="field-row">'+field(t("qty"), qtyIn(0))+
       field(t("buyPrice")+" *", numIn("buyPrice", "100000"))+"</div>"+
+    '<p class="hint" style="margin:-6px 0 12px">'+esc(t("qtyAutoHint"))+"</p>"+
     imeiField("", true)+
     '<div class="field-row">'+field(t("sku"), textIn("sku", t("skuPh")))+
       field(t("sellPriceOptional"), numIn("sellPrice", t("sellPriceOptionalPh")))+"</div>"+
@@ -6782,8 +6800,9 @@ function openEditStockSheet(b){
   '<form data-form="edit-stock" data-id="'+b.id+'" data-sold-qty="'+
     Math.max(0, (b.originalQty || b.qty || 0) - (b.qty || 0))+'" novalidate>'+
     field(t("selectModel"), modelCombo("modelId", b.modelId))+
-    '<div class="field-row">'+field(t("qty"), numIn("qty", "1", b.qty))+
+    '<div class="field-row">'+field(t("qty"), qtyIn(b.imei ? 1 : 0))+
       field(t("buyPrice")+" *", numIn("buyPrice", "100000", b.buyPrice))+"</div>"+
+    '<p class="hint" style="margin:-6px 0 12px">'+esc(t("qtyAutoHint"))+"</p>"+
     imeiField(b.imei)+
     '<div class="field-row">'+field(t("sku"), textIn("sku", t("skuPh"), b.sku))+
       field(t("sellPriceOptional"), numIn("sellPrice", t("sellPriceOptionalPh"),
@@ -7822,6 +7841,8 @@ function openStaffLoginSheet(){
 function completeStockIn(pl){
   const model = modelById(pl.modelId);
   if(!model) return;
+  pl.qty = (pl.imeis || []).filter(Boolean).length;   // qty = IMEI count
+  pl.multi = pl.qty > 1;
   pl.payments.forEach(pp => { if(pp.amount > 0) applyMoney(pp.source, -pp.amount,
       { type:"purchase", label:modelLabel(model),
         detail:(personById(pl.supplierId) || {}).name || "" }); });
@@ -7859,6 +7880,7 @@ function completeStockIn(pl){
   toast(pl.due > 0 ? t("stockInDone")+" · "+t("due")+": "+money(pl.due) : t("stockInDone"));
 }
 function completeEditStock(pl){
+  pl.qty = pl.imei ? 1 : 0;   // one IMEI = qty 1, never a typed qty
   const b = S.stock.find(x => x.id === pl.batchId);
   const model = modelById(pl.modelId);
   if(!b || !model) return;
@@ -8054,9 +8076,10 @@ function handleForm(form){
     if(!sellPriceValid(buyPrice, sellPrice)) return toast(t("sellMustBeHigher"));
     const supplier = resolveSupplier(get);
     if(!supplier) return toast(t("supplierRequired"));
-    // Multi-IMEI: each IMEI is one phone. Single IMEI keeps the old qty flow.
-    const multi = pendingImeis.length > 0;
-    const qty = multi ? imeis.length : Math.max(1, Math.round(num(get("qty"))));
+    // Quantity is the IMEI count (1 IMEI = 1, 2 IMEIs = 2) — the
+    // readonly qty field is display only and never trusted on save.
+    const multi = imeis.length > 1;
+    const qty = imeis.length;
     const totalCost = qty * buyPrice;
     const payments = readPayments(form, get);
     const payErr = validateStockPayments(payments, totalCost);
@@ -8075,7 +8098,7 @@ function handleForm(form){
     const model = modelById(get("modelId"));
     if(!b) return toast(t("required"));
     if(!model) return toast(t("modelRequired"));
-    const qty = Math.max(1, Math.round(num(get("qty"))));
+    const qty = get("imei") ? 1 : 0;   // one IMEI = qty 1 (display only field)
     const buyPrice = num(get("buyPrice"));
     if(!get("imei")){ toast(t("imeiRequired")); const el = document.getElementById("imei-input"); if(el) el.focus(); return; }
     if(imeiInStock(get("imei"), b.id)){ buzz([40,60,40]); showDuplicateImeiPopup(get("imei"), "stock"); return; }
