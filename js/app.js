@@ -3690,8 +3690,19 @@ function a4MemoHtml(memo, customer){
     : '<div class="a4-row"><span>'+esc(t("paidVia"))+'</span><b>—</b></div>';
   const dueRow = due > 0
     ? '<div class="a4-row a4-due"><span>'+esc(t("due"))+'</span><b>'+money(due)+"</b></div>" : "";
-  const payBox = cls => '<div class="a4-pay '+cls+'"><div class="a4-box-title">'+
-      esc(t("paymentDetails"))+'</div><div class="a4-pay-rows">' + payRows +
+  /* PAID / DUE seal (stamp) in the payment box of BOTH sections:
+     fully paid = green PAID seal; any due left = red DUE seal with
+     the due amount. memoDue() is the CURRENT due, so a memo whose
+     due was later received in full reopens/reprints with PAID. */
+  const seal = due > 0
+    ? '<div class="a4-seal a4-seal-due" role="img" aria-label="DUE '+esc(money(due))+'">' +
+        '<span class="a4-seal-word">DUE</span>' +
+        '<span class="a4-seal-amount">'+esc(money(due))+"</span></div>"
+    : '<div class="a4-seal a4-seal-paid" role="img" aria-label="PAID">' +
+        '<span class="a4-seal-word">PAID</span></div>';
+  const payBox = cls => '<div class="a4-pay '+cls+'"><div class="a4-pay-head">' +
+      '<div class="a4-box-title">'+esc(t("paymentDetails"))+"</div>" + seal +
+      '</div><div class="a4-pay-rows">' + payRows +
       '<div class="a4-row"><span>'+esc(t("paidAmount"))+'</span><b>'+money(paid)+"</b></div>" +
       dueRow + "</div>" +
       '<div class="a4-row a4-grand"><span>'+esc(t("total"))+'</span><b>'+money(memo.total)+"</b></div></div>";
