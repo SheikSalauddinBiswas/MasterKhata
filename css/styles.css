@@ -2234,3 +2234,66 @@ label.person-toggle-row{cursor:pointer}
   body.printing-report .report-money-table th:nth-child(5){width:12%}
   body.printing-report .report-money-table th:nth-child(6){width:16%}
 }
+
+/* ---------- Settings hide/show accordion ----------
+   Every section hidden by default: only the name row shows, so
+   Settings is a short list of names with no long scroll. Tap a
+   name to show that section (animated pull-down like New Sell),
+   tap again to hide; one open at a time. */
+@media screen{
+  .settings-acc{margin-top:12px}
+  .settings-acc-head{
+    width:100%;display:flex;align-items:center;gap:11px;text-align:left;
+    padding:15px 16px;min-height:58px;color:var(--text);
+  }
+  .settings-acc-icon{
+    flex:none;width:38px;height:38px;border-radius:13px;display:grid;
+    place-items:center;color:var(--accent);background:var(--teal-bg);
+  }
+  .settings-acc-icon svg.ic{width:20px;height:20px}
+  .settings-acc-title{
+    flex:1;min-width:0;font-size:16px;font-weight:700;line-height:1.3;
+    overflow-wrap:anywhere;
+  }
+  .settings-acc-summary{
+    flex:none;max-width:38%;font-size:12.5px;font-weight:700;color:var(--dim);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .settings-acc-chevron{
+    flex:none;width:32px;height:32px;border-radius:11px;display:grid;
+    place-items:center;color:var(--accent);background:var(--teal-bg);
+    transition:transform .35s ease;
+  }
+  .settings-acc-chevron svg.ic{width:19px;height:19px}
+  .settings-acc.open .settings-acc-chevron{transform:rotate(180deg)}
+  .settings-acc.open{border-color:var(--accent)}
+  .settings-acc-danger .settings-acc-icon,
+  .settings-acc-danger .settings-acc-chevron{
+    color:var(--expense,#c62828);background:var(--expense-bg);
+  }
+  .settings-acc-danger.open{border-color:var(--expense,#c62828)}
+  /* Animated show/hide: grid rows 0fr -> 1fr, clipped while moving;
+     visibility + inert keep hidden fields out of tab order. */
+  .settings-acc-body{
+    display:grid;grid-template-rows:0fr;visibility:hidden;
+    transition:grid-template-rows .38s cubic-bezier(.22,1,.36,1),visibility 0s .38s;
+  }
+  .settings-acc.open .settings-acc-body{
+    grid-template-rows:1fr;visibility:visible;
+    transition:grid-template-rows .38s cubic-bezier(.22,1,.36,1),visibility 0s;
+  }
+  .settings-acc-inner{overflow:hidden;min-height:0}
+  .settings-acc-content{padding:2px 14px 16px;border-top:1px solid var(--border)}
+  .settings-acc-content > .section-title:first-child{margin-top:12px}
+  .settings-acc-content > p:first-child{margin-top:12px}
+  @media(max-width:380px){
+    .settings-acc-head{padding:13px 13px;gap:9px}
+    .settings-acc-title{font-size:15px}
+    .settings-acc-summary{max-width:30%}
+    .settings-acc-content{padding:2px 11px 14px}
+  }
+  @media(prefers-reduced-motion:reduce){
+    .settings-acc-body,.settings-acc.open .settings-acc-body,
+    .settings-acc-chevron{transition:none}
+  }
+}

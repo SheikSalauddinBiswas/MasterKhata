@@ -260,7 +260,7 @@ const T = {
     login:'Login', loginTitle:'Login করুন', adminLogin:'Admin login', staffLogin:'User / Staff login',
     selectUser:'User select করুন', userPassword:'User password / PIN', logout:'Logout',
     welcomeAdmin:'স্বাগতম, Admin', setupDone:'সেটআপ হয়ে গেছে — এখন admin password দিয়ে login করুন',
-    settingsHub:'সেটিংস', settingsHint:'দোকান, user, master option, bank, খরচের খাত — সব manual জিনিস এখান থেকে add/edit করুন।',
+    settingsHub:'সেটিংস', settingsHint:'শুধু নামগুলো দেখাচ্ছে — যেটা দরকার সেটায় tap করলেই খুলবে, আবার tap করলে hide হয়ে যাবে। লম্বা scroll করতে হবে না।',
     users:'User / Staff', masterOptions:'Master options (Brand, RAM, Storage, Color, Variant)',
     changeAdminPassword:'Admin password বদলান', currentPassword:'বর্তমান password', newPassword:'নতুন password',
     passwordChanged:'Admin password বদলানো হয়েছে', editBank:'Bank edit করুন', editHead:'খাত edit করুন', editOption:'Option edit করুন',
@@ -518,7 +518,7 @@ const T = {
     login:'Login', loginTitle:'Please log in', adminLogin:'Admin login', staffLogin:'User / Staff login',
     selectUser:'Select user', userPassword:'User password / PIN', logout:'Logout',
     welcomeAdmin:'Welcome, Admin', setupDone:'Setup complete — now log in with your admin password',
-    settingsHub:'Settings', settingsHint:'Shop, users, master options, banks and expense heads — add/edit every manual item from here.',
+    settingsHub:'Settings', settingsHint:'Only the names are showing — tap one to open it, tap again to hide it. No long scrolling.',
     users:'Users / Staff', masterOptions:'Master options (Brand, RAM, Storage, Color, Variant)',
     changeAdminPassword:'Change admin password', currentPassword:'Current password', newPassword:'New password',
     passwordChanged:'Admin password changed', editBank:'Edit bank', editHead:'Edit expense head', editOption:'Edit option',
@@ -935,7 +935,7 @@ function capturePreMutationContext(){
   let ctx = { stateJson: JSON.stringify(S), sheetHtml };
   try{
     ctx.view = view; ctx.stockTab = stockTab; ctx.peopleTab = peopleTab;
-    ctx.moreTab = moreTab; ctx.newSellOpen = newSellOpen;
+    ctx.moreTab = moreTab; ctx.newSellOpen = newSellOpen; ctx.settingsOpen = settingsOpen;
     ctx.saleItems = JSON.parse(JSON.stringify(saleItems || []));
     ctx.saleDraft = JSON.parse(JSON.stringify(saleDraft || {}));
     ctx.pendingSale = pendingSale; ctx.pendingStock = pendingStock;
@@ -967,6 +967,7 @@ function cancelCloudMutation(){
       if(ctx.peopleTab) peopleTab = ctx.peopleTab;
       if(ctx.moreTab) moreTab = ctx.moreTab;
       if(typeof ctx.newSellOpen === "boolean") newSellOpen = ctx.newSellOpen;
+      if("settingsOpen" in ctx) settingsOpen = ctx.settingsOpen;
       if(ctx.saleItems) saleItems = ctx.saleItems;
       if(ctx.saleDraft) saleDraft = ctx.saleDraft;
       pendingSale = ctx.pendingSale || null;
@@ -1268,6 +1269,7 @@ let moreTab = "money";        // money | expenses | report | staff
 let reportDate = today();     // Daily A4 report date (default today)
 let reportMonth = today().slice(0, 7); // Monthly A4 report month (default current)
 let moneyFilter = { source:"all", from:"", to:"", sort:"date-new" }; // Cash/Bank report filter
+let settingsOpen = null;   // Settings accordion: open section id, null = all hidden (names only)
 let searchQ = "";
 let saleSearchQ = "";       // Sell → Search sale query (kept across re-renders)
 let saleItems = [];         // Sell form mobiles [{batchId,price}] — multi-mobile sale
@@ -1421,7 +1423,7 @@ function applySession(){
   S.role = "owner"; S.currentStaff = null; return null;
 }
 const isLoggedIn = () => !!applySession();
-function logout(){ setSession(null); closeSheet(); view = "home"; moreTab = "money"; saleItems = []; resetSaleDraft(); authError = ""; render(); }
+function logout(){ setSession(null); closeSheet(); view = "home"; moreTab = "money"; settingsOpen = null; saleItems = []; resetSaleDraft(); authError = ""; render(); }
 let setupStep = 1, setupDraft = null, loginMode = "admin", loginStaffId = "", authError = "";
 /* ---------------- In-app history navigation (Android/browser Back) ----------------
    Every screen change is a real history entry, so Back walks inside
@@ -1453,6 +1455,8 @@ const NAV_VIEWS = ["home","stock","sell","people","more"];
 const NAV_STOCK_TABS = ["stock","models","deleted"];
 const NAV_PEOPLE_TABS = ["customers","suppliers","all"];
 const NAV_MORE_TABS = ["money","expenses","report","settings","bin"];
+const SETTINGS_SECTIONS = ["prefs","shop","users","options","balance",
+  "banks","heads","password","backup","danger"];
 function navScreen(){
   if(cloudCheckPending) return "loading";
   if(!S.adminPassword) return "setup";
@@ -1463,7 +1467,7 @@ function navSnapshot(){
   const top = navTopOverlay();
   return { mkNav:1, id:navCurrent ? navCurrent.id : ++navSeq,
     rootId:navRootId, epoch:navEpoch, screen:navScreen(),
-    view, stockTab, peopleTab, moreTab, setupStep, loginMode,
+    view, stockTab, peopleTab, moreTab, setupStep, loginMode, settingsOpen,
     overlayDepth:navOverlayStack.length,
     overlayType:top ? top.type : null,
     overlayIds:navOverlayStack.map(x => x.id) };
@@ -1480,6 +1484,8 @@ function navHashForRoute(r){
   if(r.view === "stock" && r.stockTab !== "stock") h += "/" + r.stockTab;
   if(r.view === "people" && r.peopleTab !== "customers") h += "/" + r.peopleTab;
   if(r.view === "more" && r.moreTab !== "money") h += "/" + r.moreTab;
+  if(r.view === "more" && r.moreTab === "settings" && r.settingsOpen && !r.overlayDepth)
+    h += "/" + r.settingsOpen;
   if(r.overlayDepth) h += "/" + (r.overlayType || "sheet") +
     (r.overlayDepth > 1 ? r.overlayDepth : "");
   return h;
@@ -1492,7 +1498,16 @@ function navParseHash(hash){
   if(r.view === "stock" && parts[1] === "options") r.stockTab = "models"; // legacy: master options live in Settings now
   if(r.view === "people" && NAV_PEOPLE_TABS.includes(parts[1])) r.peopleTab = parts[1];
   if(r.view === "more" && NAV_MORE_TABS.includes(parts[1])) r.moreTab = parts[1];
-  if(r.view === "more" && (parts[1] === "shop" || parts[1] === "staff")) r.moreTab = "settings"; // legacy: shop/users live in Settings only
+  if(r.view === "more" && (parts[1] === "shop" || parts[1] === "staff")){
+    r.moreTab = "settings"; // legacy: shop/users live in Settings only
+    r.settingsOpen = parts[1] === "shop" ? "shop" : "users";
+  }
+  if(r.view === "more" && r.moreTab === "settings" && parts[2]){
+    const alias = { language:"prefs", theme:"prefs", staff:"users",
+      master:"options", "expense-heads":"heads" };
+    const sec = alias[parts[2]] || parts[2];
+    if(SETTINGS_SECTIONS.includes(sec)) r.settingsOpen = sec;
+  }
   return r;
 }
 function navWrite(route, push){
@@ -1514,7 +1529,12 @@ function navApplyRouteFields(r){
   else if(r.stockTab === "options") stockTab = "models";
   if(NAV_PEOPLE_TABS.includes(r.peopleTab)) peopleTab = r.peopleTab;
   if(NAV_MORE_TABS.includes(r.moreTab)) moreTab = r.moreTab;
-  else if(r.moreTab === "shop" || r.moreTab === "staff") moreTab = "settings";
+  else if(r.moreTab === "shop" || r.moreTab === "staff"){
+    moreTab = "settings";
+    settingsOpen = r.moreTab === "shop" ? "shop" : "users";
+  }
+  if("settingsOpen" in r)
+    settingsOpen = SETTINGS_SECTIONS.includes(r.settingsOpen) ? r.settingsOpen : null;
   if(r.setupStep === 1 || r.setupStep === 2) setupStep = r.setupStep;
   if(r.loginMode === "admin" || r.loginMode === "staff") loginMode = r.loginMode;
   if(isStaff()){
@@ -1575,7 +1595,8 @@ function navSyncAfterRender(){
     return;
   }
   if(navRouteKey(route) === navRouteKey(navCurrent)){
-    if(route.loginMode !== navCurrent.loginMode) navWrite(route, false);
+    if(route.loginMode !== navCurrent.loginMode ||
+       route.settingsOpen !== navCurrent.settingsOpen) navWrite(route, false);
     return;   // plain re-render: no history spam
   }
   if(route.overlayDepth < navCurrent.overlayDepth){
@@ -4105,51 +4126,87 @@ function languageThemeSettingsHtml(){
         seg("set-theme","dark",S.theme === "dark","moon",t("nightMode")) +
       "</div></div></div>";
 }
+/* Settings hide/show accordion: every section starts hidden —
+   only its name row (icon + name + small summary + chevron) shows,
+   so there is no long scroll. Tap a name to show that section
+   (animated), tap again to hide; one section open at a time.
+   Toggle is DOM-only (no re-render), so typed form values in the
+   open section survive opening/closing another, and it adds no
+   history entry — Back keeps walking Settings -> More -> Home.
+   settingsOpen survives re-renders/saves within the session. */
+function settingsSection(id, ic, title, summary, body, danger){
+  const open = settingsOpen === id;
+  return '<section class="card settings-acc'+(open ? " open" : "")+
+    (danger ? " settings-acc-danger" : "")+'" data-settings-section="'+id+'">' +
+    '<button type="button" class="settings-acc-head" data-action="toggle-settings-section" data-id="'+id+
+      '" aria-expanded="'+(open ? "true" : "false")+'" aria-controls="settings-body-'+id+'">' +
+      '<span class="settings-acc-icon">'+icon(ic)+"</span>" +
+      '<span class="settings-acc-title">'+esc(title)+"</span>" +
+      (summary ? '<span class="settings-acc-summary">'+esc(summary)+"</span>" : "") +
+      '<span class="settings-acc-chevron">'+icon("chevron")+"</span></button>" +
+    '<div class="settings-acc-body" id="settings-body-'+id+'"'+(open ? "" : " inert")+">" +
+      '<div class="settings-acc-inner"><div class="settings-acc-content">'+body+
+      "</div></div></div></section>";
+}
 function settingsHtml(){
+  const prefsSummary = (S.lang === "bn" ? "বাংলা" : "English")+" · "+
+    t(S.theme === "dark" ? "nightMode" : "dayMode");
+  const optionsCount = S.brandOptions.length + S.ramOptions.length +
+    S.storageOptions.length + S.colorOptions.length + S.variantOptions.length;
   let h = '<p class="muted" style="margin-bottom:4px;line-height:1.6">'+esc(t("settingsHint"))+"</p>";
-  h += '<h3 class="section-title">'+icon("globe")+esc(t("language"))+" / "+esc(t("theme"))+"</h3>" +
-    languageThemeSettingsHtml();
+  h += settingsSection("prefs", "globe", t("language")+" / "+t("theme"),
+    prefsSummary, languageThemeSettingsHtml());
   if(isStaff()){
     /* Settings view grant: language/theme + read-only manual lists.
        Shop edit, users, admin password, backup, reset stay admin. */
     const chips = list => '<div class="chips">'+(list || []).map(o =>
       '<span class="chip">'+esc(o)+"</span>").join("")+"</div>";
-    h += '<h3 class="section-title">'+icon("store")+esc(t("shopSettings"))+"</h3>"+
+    h += settingsSection("shop", "store", t("shopSettings"), shopName(),
       '<div class="card" style="padding:16px"><div class="t"><b>'+esc(shopName())+"</b></div>"+
-      (shopContact() ? '<div class="s muted">'+esc(shopContact())+"</div>" : "")+"</div>";
-    h += '<h3 class="section-title">'+icon("palette")+esc(t("masterOptions"))+"</h3>"+
+      (shopContact() ? '<div class="s muted">'+esc(shopContact())+"</div>" : "")+"</div>");
+    h += settingsSection("options", "palette", t("masterOptions"),
+      String(optionsCount),
       '<div class="card" style="padding:16px">'+
       chips(S.brandOptions)+chips(S.ramOptions)+chips(S.storageOptions)+
-      chips(S.colorOptions)+chips(S.variantOptions)+"</div>";
-    h += '<h3 class="section-title">'+icon("bank")+esc(t("banks"))+"</h3>"+
-      '<div class="card" style="padding:16px">'+chips((S.banks || []).map(b => b.name))+"</div>";
-    h += '<h3 class="section-title">'+icon("tag")+esc(t("expenseHeads"))+"</h3>"+
+      chips(S.colorOptions)+chips(S.variantOptions)+"</div>");
+    h += settingsSection("banks", "bank", t("banks"),
+      String((S.banks || []).length),
+      '<div class="card" style="padding:16px">'+chips((S.banks || []).map(b => b.name))+"</div>");
+    h += settingsSection("heads", "tag", t("expenseHeads"),
+      String((S.expenseHeads || []).length),
       '<div class="card" style="padding:16px">'+
-      chips((S.expenseHeads || []).map(x => x.name))+"</div>";
+      chips((S.expenseHeads || []).map(x => x.name))+"</div>");
     h += '<button class="btn secondary" style="margin-top:16px" data-action="logout">'+
       icon("logout")+esc(t("logout"))+"</button>";
     return h;
   }
-  h += '<h3 class="section-title">'+icon("store")+esc(t("shopSettings"))+"</h3>" + shopSettingsHtml();
-  h += '<h3 class="section-title">'+icon("users")+esc(t("users"))+"</h3>" + usersHtml();
-  h += '<h3 class="section-title">'+icon("palette")+esc(t("masterOptions"))+"</h3>" +
-    '<p class="muted" style="margin-bottom:6px">'+esc(t("optHint"))+" "+esc(t("holdDelete"))+"</p>" + masterOptionsHtml();
-  h += '<h3 class="section-title">'+icon("wallet")+esc(t("balanceSettings"))+"</h3>" + balanceSettingsHtml();
-  h += '<h3 class="section-title">'+icon("tag")+esc(t("expenseHeads"))+"</h3>" + expenseHeadsHtml();
-  h += '<h3 class="section-title">'+icon("lock")+esc(t("changeAdminPassword"))+"</h3>" +
+  h += settingsSection("shop", "store", t("shopSettings"), shopName(),
+    shopSettingsHtml());
+  h += settingsSection("users", "users", t("users"),
+    String(S.staff.length), usersHtml());
+  h += settingsSection("options", "palette", t("masterOptions"),
+    String(optionsCount),
+    '<p class="muted" style="margin-bottom:6px">'+esc(t("optHint"))+" "+esc(t("holdDelete"))+"</p>" +
+    masterOptionsHtml());
+  h += settingsSection("balance", "wallet", t("balanceSettings"),
+    money(totalBalance()), balanceSettingsHtml());
+  h += settingsSection("heads", "tag", t("expenseHeads"),
+    String(S.expenseHeads.length), expenseHeadsHtml());
+  h += settingsSection("password", "lock", t("changeAdminPassword"), "",
     '<form data-form="change-admin-password" class="card" style="padding:16px">' +
     passwordField("currentPassword", t("currentPassword")) +
     passwordField("newPassword", t("newPassword")) +
     passwordField("confirmPassword", t("confirmPassword")) +
-    '<button type="submit" class="btn">'+icon("check")+esc(t("save"))+"</button></form>";
-  h += '<h3 class="section-title">'+icon("database")+esc(t("backupRestore"))+"</h3>" +
-    backupRestoreHtml();
-  h += '<h3 class="section-title danger-title">'+icon("alert")+esc(t("dangerZone"))+"</h3>" +
+    '<button type="submit" class="btn">'+icon("check")+esc(t("save"))+"</button></form>");
+  h += settingsSection("backup", "database", t("backupRestore"), "",
+    backupRestoreHtml());
+  h += settingsSection("danger", "alert", t("dangerZone"), "",
     '<div class="card danger-zone">' +
     '<div class="danger-row"><div class="grow"><div class="t">'+esc(t("resetBusiness"))+'</div><div class="s">'+esc(t("resetBusinessHint"))+"</div></div>" +
     '<button type="button" class="btn small danger" data-action="open-reset" data-kind="business">'+icon("trash")+esc(t("resetBusiness"))+"</button></div>" +
     '<div class="danger-row"><div class="grow"><div class="t">'+esc(t("factoryReset"))+'</div><div class="s">'+esc(t("factoryResetHint"))+"</div></div>" +
-    '<button type="button" class="btn small danger" data-action="open-reset" data-kind="factory">'+icon("alert")+esc(t("factoryReset"))+"</button></div></div>";
+    '<button type="button" class="btn small danger" data-action="open-reset" data-kind="factory">'+icon("alert")+esc(t("factoryReset"))+"</button></div></div>",
+    true);
   h += '<button class="btn secondary" style="margin-top:16px" data-action="logout">'+icon("logout")+esc(t("logout"))+"</button>";
   return h;
 }
@@ -7286,6 +7343,21 @@ document.addEventListener("click", e => {
   else if(a === "stock-tab"){ stockTab = el.dataset.v; render(); }
   else if(a === "people-tab"){ peopleTab = el.dataset.v; render(); bindPeopleSearch(); }
   else if(a === "more-tab"){ moreTab = el.dataset.v; render(); }
+  else if(a === "toggle-settings-section"){
+    const sec = el.closest("[data-settings-section]");
+    const willOpen = !(sec && sec.classList.contains("open"));
+    settingsOpen = willOpen ? id : null;
+    document.querySelectorAll("[data-settings-section]").forEach(x => {
+      const isOpen = willOpen && x.dataset.settingsSection === id;
+      x.classList.toggle("open", isOpen);
+      const head = x.querySelector(".settings-acc-head");
+      if(head) head.setAttribute("aria-expanded", isOpen ? "true" : "false");
+      const body = x.querySelector(".settings-acc-body");
+      if(body){ if(isOpen) body.removeAttribute("inert"); else body.setAttribute("inert",""); }
+    });
+    if(willOpen && sec) setTimeout(() =>
+      sec.scrollIntoView({ behavior:"smooth", block:"nearest" }), 380);
+  }
   else if(a === "close-sheet") requestNavBack();
   else if(a === "print-memo") printMemo();
   else if(a === "open-memo"){ const m = (S.memos || []).find(x => x.id === id); if(m) showMemo(m, personById(m.customerId)); }
@@ -7520,7 +7592,7 @@ document.addEventListener("click", e => {
   else if(a === "open-expense") openExpenseSheet();
   else if(a === "open-staff"){ if(!isStaff()) openStaffSheet(); }
   else if(a === "edit-staff"){ const x = S.staff.find(y => y.id === id); if(x && !isStaff()) openStaffSheet(x); }
-  else if(a === "open-shop-settings"){ if(can("settingsView")){ view = "more"; moreTab = "settings"; render(); } }
+  else if(a === "open-shop-settings"){ if(can("settingsView")){ view = "more"; moreTab = "settings"; settingsOpen = "shop"; render(); } }
   else if(a === "remove-photo"){
     const wrap = el.closest(".photo-field");
     if(wrap){
