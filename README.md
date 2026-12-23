@@ -136,4 +136,4 @@ MasterKhata/
 
 **Powered by MasterKhata** • **Design & Developed by Dhara Dev**
 
-- Popup confirm/due/override button: slim full-width, No upore Yes niche (48px).
+- Popup confirm/due/override button: slim full-width, No upore Yes niche (48px). Pura site er sob button standard slim pill (48px, small 42px), lomba label ek line e.

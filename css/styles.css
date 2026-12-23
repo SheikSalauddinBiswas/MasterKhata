@@ -2411,3 +2411,26 @@ html[data-theme="dark"] .sale-item-row .sale-set-price{color:var(--teal-2)}
 .dup-popup .dup-popup-ok{height:48px;min-height:48px;padding:0 18px;font-size:16px}
 .cloud-save-actions{flex-direction:column}
 .cloud-save-actions .btn{flex:none;width:100%;height:48px;min-height:48px;padding:0 18px;font-size:16px;white-space:nowrap}
+
+/* Standard slim buttons site-wide (md whole-site audit):
+   every action button is a 48px pill, 16px text on one line —
+   long Bangla/English labels ellipsis instead of wrapping into
+   fat tall blobs/circles. Small buttons 42px/14px. */
+.btn{
+  min-height:48px;height:48px;padding:0 18px;font-size:16px;font-weight:700;
+  border-radius:99px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:0}
+.btn svg{width:20px;height:20px;flex:none}
+.btn.small{min-height:42px;height:42px;padding:0 14px;font-size:14px;font-weight:600;border-radius:99px}
+.btn.small svg{width:17px;height:17px}
+.sheet-actions{gap:10px}
+.sheet-actions .btn{flex:1 1 0;min-width:0}
+.hold-delete.btn-danger-hold{min-height:48px;height:48px;font-size:16px;padding:0 18px}
+.sd-actions .btn{flex:1 1 42%;min-height:48px}
+.inline-form .btn{min-height:48px}
+.scanner-actions .btn{min-height:48px}
+.dup-popup.price-override .sheet-actions .btn{min-height:48px}
+.settings-shortcuts .btn{min-width:0}
+.danger-row .btn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.money-print-btn{min-height:42px}
+@media(max-width:360px){.btn{font-size:15px;padding:0 14px}.btn.small{font-size:13.5px}}
