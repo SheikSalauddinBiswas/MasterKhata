@@ -4179,12 +4179,11 @@ function showMemo(memo, customer, verified, replaceOverlay){
   openSheet(sheetHead("receipt", t("memo"),
       verified ? t("memoVerified") + ": " + memoUniqueId(memo) : "") +
     a4MemoHtml(memo, customer) +
+    /* Memo sheet: only Close + Print (md) — Delete sale lives in
+       Sales History, not on the memo. */
     '<div class="sheet-actions memo-actions">' +
       '<button type="button" class="btn secondary" data-action="close-sheet">'+icon("check")+esc(t("close"))+"</button>" +
       '<button type="button" class="btn purple" data-action="print-memo">'+icon("printer")+esc(t("printMemo"))+"</button>" +
-      (canDeleteSale() && memo.id
-        ? '<button type="button" class="btn danger" data-action="delete-sale" data-id="'+memo.id+'">'+icon("trash")+esc(t("deleteSale"))+"</button>"
-        : "") +
     "</div>", { replace:!!replaceOverlay });
 }
 function printMemo(){
