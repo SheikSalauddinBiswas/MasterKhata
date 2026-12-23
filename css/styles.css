@@ -2523,3 +2523,5 @@ html[data-theme="dark"] .pill.paid-pill{color:#4ade80}
 /* Memo sheet actions: only Close + Print memo, equal slim, full labels */
 .sheet-actions.memo-actions .btn{flex:1 1 0;min-width:0;min-height:48px;height:48px}
 @media(max-width:380px){.sheet-actions.memo-actions .btn{font-size:15px;padding-left:10px;padding-right:10px}}
+
+.model-locked{color:var(--muted);opacity:.55}

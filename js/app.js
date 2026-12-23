@@ -111,7 +111,7 @@ const T = {
     search:'সার্চ করুন…', available:'আছে', each:'প্রতি পিস', delete:'মুছুন',
     dualRole:'কাস্টমার + সাপ্লায়ার', customerOnly:'কাস্টমার', supplierOnly:'সাপ্লায়ার',
     settings:'সেটিংস', language:'ভাষা', theme:'Day/Night মোড',
-    holdDelete:'মুছতে ৩ সেকেন্ড চেপে ধরে রাখুন', movedToBin:'রিসাইকেল বিনে পাঠানো হয়েছে',
+    holdDelete:'মুছতে ৩ সেকেন্ড চেপে ধরে রাখুন', modelDeleteBlocked:'এই model-এ stock/sale হয়েছে — model মুছা যাবে না। আগে stock/sale মুছুন, model থেকে যাবে।', personDeleteBlocked:'পাওনা/দেনা due আছে — আগে due clear করুন, তারপর মুছা যাবে।', movedToBin:'রিসাইকেল বিনে পাঠানো হয়েছে',
     recycleBin:'রিসাইকেল বিন', restore:'ফিরিয়ে আনুন', deleteForever:'চিরতরে মুছুন',
     binEmpty:'রিসাইকেল বিন খালি।',
     binHint:'মুছে ফেলা জিনিস এখানে থাকে। ফিরিয়ে আনতে পারেন, অথবা ২ দিন পর নিজে থেকেই চিরতরে মুছে যাবে।',
@@ -394,7 +394,7 @@ const T = {
     search:'Search…', available:'available', each:'each', delete:'Delete',
     dualRole:'Customer + Supplier', customerOnly:'Customer', supplierOnly:'Supplier',
     settings:'Settings', language:'Language', theme:'Day/Night mode',
-    holdDelete:'Hold for 3 seconds to delete', movedToBin:'Moved to recycle bin',
+    holdDelete:'Hold for 3 seconds to delete', modelDeleteBlocked:'This model has stock/sales — it cannot be deleted. Delete the stock/sale first; the model stays.', personDeleteBlocked:'Due (pawa/dena) is still open — clear the due first, then delete.', movedToBin:'Moved to recycle bin',
     recycleBin:'Recycle bin', restore:'Restore', deleteForever:'Delete forever',
     binEmpty:'Recycle bin is empty.',
     binHint:'Deleted items stay here. Restore them, or they are permanently deleted automatically after 2 days.',
@@ -2869,6 +2869,30 @@ function holdBtn(action, id, opts){
     '<span class="hold-fill"></span>'+icon(opts.icon || "trash")+
     (opts.text ? "<span>"+esc(opts.text)+"</span>" : "")+"</button>";
 }
+
+/* Model delete guard (md): a model once entered stays. If stock was
+   ever added/sold for it — current stock, sold history, deleted-stock
+   archive, or a sale memo — the model cannot be deleted (deleting it
+   would wipe stock without the money correction stock-delete does).
+   Only a completely unused model can be deleted. */
+function modelUsage(m){
+  if(!m) return { used:false, stock:0, sold:0, deleted:0, memos:0 };
+  const label = modelLabel(m);
+  const stock = (S.stock || []).filter(b => b.modelId === m.id)
+    .reduce((a,b) => a + (b.qty || 0), 0);
+  const sold = (S.soldImeis || []).filter(x => x.modelId === m.id ||
+    (!x.modelId && x.label === label)).length;
+  const deleted = (S.deletedStock || []).filter(x => x.modelId === m.id ||
+    (!x.modelId && x.label === label)).length;
+  const memos = (S.memos || []).filter(mm => mm.modelId === m.id ||
+    (mm.items || []).some(x => x.modelId === m.id) ||
+    (!mm.modelId && !(mm.items || []).some(x => x.modelId) && mm.label === label)).length;
+  const purchases = (S.transactions || []).filter(x =>
+    x.type === "purchase" && x.modelId === m.id).length;
+  return { used: stock > 0 || sold > 0 || deleted > 0 || memos > 0 || purchases > 0,
+           stock, sold, deleted, memos, purchases };
+}
+const modelDeleteBlocked = m => modelUsage(m).used;
 function performHoldDelete(el){
   const a = el.dataset.hold, id = el.dataset.id;
   if(a === "restore-backup"){
@@ -2897,16 +2921,20 @@ function performHoldDelete(el){
   else if(isStaff()) return;   // staff/head/option/bin deletes: admin only
   if(a === "del-model"){
     const m = modelById(id); if(!m) return;
-    const batches = S.stock.filter(b => b.modelId === id);
-    S.stock = S.stock.filter(b => b.modelId !== id);
+    if(modelDeleteBlocked(m)){ toast(t("modelDeleteBlocked")); return; }
     S.models = S.models.filter(x => x.id !== id);
-    softDelete("model", modelLabel(m), { model:m, batches });
-    recordAudit("delete", "model", modelLabel(m), t("holdDelete"),
-      batches.map(b => t("stock") + ": " + (b.imei || b.sku || "") + " × " + b.qty +
-        " · " + money((b.qty || 0) * (b.buyPrice || 0))));
+    softDelete("model", modelLabel(m), { model:m, batches:[] });
+    recordAudit("delete", "model", modelLabel(m), t("holdDelete"), []);
   }
   else if(a === "del-person"){
     const p = personById(id); if(!p) return;
+    const pawa = personPawa(p), dena = personDena(p);
+    if(pawa > 0 || dena > 0){
+      toast(t("personDeleteBlocked") +
+        (pawa > 0 ? " " + t("pawaTaka") + ": " + money(pawa) : "") +
+        (dena > 0 ? " " + t("denaTaka") + ": " + money(dena) : ""));
+      return;
+    }
     S.people = S.people.filter(x => x.id !== id);
     softDelete("person", p.name, { person:p });
     recordAudit("delete", "person", p.name, t("holdDelete"),
@@ -2983,7 +3011,7 @@ function performHoldDelete(el){
           source:pv.refundPayments.length === 1 ? pv.refundPayments[0].source : "split",
           payments:pv.refundPayments });
     S.deletedStock.unshift({
-      id:uid(), batchId:b.id, label:modelLabel(modelById(b.modelId)),
+      id:uid(), batchId:b.id, modelId:b.modelId, label:modelLabel(modelById(b.modelId)),
       qty:b.qty, buyPrice:b.buyPrice, sellPrice:b.sellPrice,
       imei:b.imei || "", sku:b.sku || "",
       supplierId:b.supplierId || "", supplierName:supplier ? supplier.name : "",
@@ -3341,7 +3369,9 @@ function viewStock(){
             [m.ram,m.storage,m.color,m.region].filter(Boolean).map(x => '<span class="pill teal">'+esc(x)+"</span>").join("")+
             '</div></div><div class="end"><div class="amt">'+(q ? q.qty : 0)+" "+esc(t("pcs"))+'</div>'+
             (can("modelEdit") ? '<div class="row-actions"><button class="icon-act" data-action="edit-model" data-id="'+m.id+'" aria-label="'+esc(t("edit"))+'" title="'+esc(t("edit"))+'">'+icon("edit")+"</button>"+
-            holdBtn("del-model", m.id)+"</div>" : "")+"</div></div>";
+            (modelDeleteBlocked(m)
+              ? '<span class="icon-act model-locked" title="'+esc(t("modelDeleteBlocked"))+'" aria-label="'+esc(t("modelDeleteBlocked"))+'">'+icon("lock")+"</span>"
+              : holdBtn("del-model", m.id))+"</div>" : "")+"</div></div>";
         }).join("")+"</div>"
       : '<div class="empty">'+icon("phone")+"<br>"+esc(t("noModels"))+"</div>";
     if(can("modelEdit")) h += '<button class="fab" data-action="open-model" aria-label="'+esc(t("addModel"))+'">'+icon("plus")+"</button>";
@@ -8537,6 +8567,19 @@ function cancelHold(){
 document.addEventListener("pointerdown", e => {
   const el = e.target.closest("[data-hold]");
   if(!el) return;
+  /* Delete guards explain themselves on tap, not after a 3s hold. */
+  if(el.dataset.hold === "del-model" && modelDeleteBlocked(modelById(el.dataset.id))){
+    toast(t("modelDeleteBlocked")); return;
+  }
+  if(el.dataset.hold === "del-person"){
+    const pp = personById(el.dataset.id);
+    if(pp && (personPawa(pp) > 0 || personDena(pp) > 0)){
+      toast(t("personDeleteBlocked") +
+        (personPawa(pp) > 0 ? " " + t("pawaTaka") + ": " + money(personPawa(pp)) : "") +
+        (personDena(pp) > 0 ? " " + t("denaTaka") + ": " + money(personDena(pp)) : ""));
+      return;
+    }
+  }
   cancelHold();
   holdEl = el; holdFired = false;
   el.classList.add("holding");
