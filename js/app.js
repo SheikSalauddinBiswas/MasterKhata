@@ -204,6 +204,25 @@ const T = {
     dueAsk:'বাকি টাকা কি due থাকবে?', dueYes:'হ্যাঁ, due থাকবে', dueNo:'না, payment ঠিক করি',
     dueRecorded:'Due হিসেবে রাখা হয়েছে',
     sellMustBeHigher:'Selling price buying price-এর চেয়ে বেশি হতেই হবে — কম বা সমান দামে stock add করা যাবে না',
+    sellPriceOptional:'বিক্রির দাম (ঐচ্ছিক)', sellPriceOptionalPh:'খালি রাখা যাবে',
+    sellPriceOptionalHint:'Selling price খালি রাখা যাবে; দিলে buying price-এর চেয়ে বেশি হতে হবে। খালি থাকলে sell-এর সময় দাম লিখতে হবে।',
+    noSetSellPrice:'Set করা selling price নেই — sell-এর সময় দাম লিখুন',
+    setSellPrice:'Set করা selling price',
+    sellPriceRequiredAtSell:'এই মোবাইলের selling price লিখুন — set করা দাম নেই, খালি রেখে sell করা যাবে না',
+    priceOverrideTitle:'⚠ Selling price override করবেন?',
+    priceOverrideBody:'Inventory-তে set করা selling price বদলে নিজের দেওয়া দামে sell করতে চাচ্ছেন কি? (যেমন customer-কে discount দেওয়া দাম)',
+    priceOverrideYes:'হ্যাঁ, এই দামেই sell করুন', priceOverrideNo:'না, দাম ঠিক করি',
+    dueReceiveSection:'Due টাকা নেওয়া (পাওনা)', duePaySection:'Due টাকা দেওয়া (দেনা)',
+    dueReceive:'Due নিন', duePay:'Due দিন',
+    dueReceiveTitle:'Customer-এর due টাকা নিন', duePayTitle:'Supplier-এর due টাকা দিন',
+    dueReceiveHint:'পুরো বা আংশিক টাকা নেওয়া যাবে — due কমে যাবে, টাকা Cash/Bank-এ যোগ হবে।',
+    duePayHint:'পুরো বা আংশিক টাকা দেওয়া যাবে — due কমে যাবে, টাকা Cash/Bank থেকে কাটবে।',
+    dueAmount:'Due-এর টাকা (৳)', dueRemainingAfter:'এরপর due থাকবে',
+    dueOverAmount:'Due-এর চেয়ে বেশি টাকা দেওয়া যাবে না',
+    dueReceivedDone:'Due টাকা নেওয়া হয়েছে', duePaidDone:'Due টাকা দেওয়া হয়েছে',
+    duePaymentHistory:'Due নেওয়া/দেওয়ার হিস্ট্রি',
+    typeDueReceive:'Due টাকা নেওয়া', typeDuePay:'Due টাকা দেওয়া',
+    receiveIn:'টাকা জমা হবে', payOutFrom:'টাকা কাটবে',
     stockPaidFull:'পুরো টাকা পরিশোধ হয়েছে ✓', paidToSupplier:'পরিশোধ করা হয়েছে',
     supplierDueAsk:'বাকি টাকা কি supplier-এর কাছে due থাকবে?',
     supplierDueYes:'হ্যাঁ, supplier due থাকবে', supplierDueNo:'না, payment ঠিক করি',
@@ -462,6 +481,25 @@ const T = {
     dueAsk:'Keep the remaining amount as due?', dueYes:'Yes, keep as due', dueNo:'No, fix payment',
     dueRecorded:'Kept as due',
     sellMustBeHigher:'Selling price must be higher than buying price — stock cannot be added at a lower or equal selling price',
+    sellPriceOptional:'Sell price (optional)', sellPriceOptionalPh:'Can leave empty',
+    sellPriceOptionalHint:'Selling price can be left empty; if given it must be higher than buying price. If empty, enter the price at sell time.',
+    noSetSellPrice:'No set selling price — enter price at sell time',
+    setSellPrice:'Set selling price',
+    sellPriceRequiredAtSell:'Enter the selling price for this mobile — no set price, cannot sell with empty price',
+    priceOverrideTitle:'⚠ Override selling price?',
+    priceOverrideBody:'Do you really want to sell at your own price instead of the selling price set in inventory? (e.g. a discount price for the customer)',
+    priceOverrideYes:'Yes, sell at this price', priceOverrideNo:'No, fix the price',
+    dueReceiveSection:'Receive due money (pawa)', duePaySection:'Pay due money (dena)',
+    dueReceive:'Receive due', duePay:'Pay due',
+    dueReceiveTitle:'Receive customer due', duePayTitle:'Pay supplier due',
+    dueReceiveHint:'Receive full or partial amount — due will reduce and money will add to Cash/Bank.',
+    duePayHint:'Pay full or partial amount — due will reduce and money will deduct from Cash/Bank.',
+    dueAmount:'Due amount (৳)', dueRemainingAfter:'Due remaining after this',
+    dueOverAmount:'Cannot enter more than the due amount',
+    dueReceivedDone:'Due money received', duePaidDone:'Due money paid',
+    duePaymentHistory:'Due receive/pay history',
+    typeDueReceive:'Due received', typeDuePay:'Due paid',
+    receiveIn:'Money received in', payOutFrom:'Money paid from',
     stockPaidFull:'Full amount paid ✓', paidToSupplier:'Paid',
     supplierDueAsk:'Keep the remaining amount as due to the supplier?',
     supplierDueYes:'Yes, keep supplier due', supplierDueNo:'No, fix payment',
@@ -609,7 +647,8 @@ function defaultState(){
     recycleBin:[],                  // {id,kind,label,deletedAt,data} soft-deleted, auto-purged after 2 days
     deletedStock:[],                // month-wise archive {id,label,qty,buyPrice,sellPrice,imei,sku,supplierName,stockDate,deletedAt,note}
     soldImeis:[],                   // permanent sold-IMEI history {imei,modelId,label,customerId,customerName,date,price,memoId}
-    moneyHistory:[]                 // cash/bank change ledger {id,at,date,time,actor,role,source,delta,before,after,type,label,detail}
+    moneyHistory:[],                // cash/bank change ledger {id,at,date,time,actor,role,source,delta,before,after,type,label,detail}
+    duePayments:[]                  // due receive/pay {id,personId,kind,amount,source,date,time,actor,note,dueBefore,dueAfter,allocations:[{refId,amount}]}
   };
 }
 let S;
@@ -939,6 +978,7 @@ function capturePreMutationContext(){
     ctx.saleItems = JSON.parse(JSON.stringify(saleItems || []));
     ctx.saleDraft = JSON.parse(JSON.stringify(saleDraft || {}));
     ctx.pendingSale = pendingSale; ctx.pendingStock = pendingStock;
+    ctx.pendingPriceOverride = pendingPriceOverride;
   }catch(e){}
   preMutationContext = ctx;
   return ctx;
@@ -972,6 +1012,7 @@ function cancelCloudMutation(){
       if(ctx.saleDraft) saleDraft = ctx.saleDraft;
       pendingSale = ctx.pendingSale || null;
       pendingStock = ctx.pendingStock || null;
+      pendingPriceOverride = ctx.pendingPriceOverride || null;
     }catch(e){}
   }
   render();
@@ -1004,12 +1045,13 @@ const ENTRY_ACTIONS = new Set([
   "open-model","edit-model","open-stockin","edit-stock","delete-stock",
   "open-person","edit-person","open-bank","edit-bank","open-bank-balance",
   "open-expense","open-staff","edit-staff","open-reset","sell-stock",
-  "due-yes","supplier-due-yes","restore-bin","add-sale-item"
+  "due-yes","supplier-due-yes","restore-bin","add-sale-item",
+  "open-due-payment","price-override-yes"
 ]);
 const ENTRY_FORMS = new Set([
   "setup-admin","change-admin-password","edit-head","edit-opt","model",
   "add-opt","stockin","edit-stock","sale","person","bank","bank-balance",
-  "set-cash","add-head","expense","shop-settings","staff"
+  "set-cash","add-head","expense","shop-settings","staff","due-payment"
 ]);
 function gateEntry(e, kind){
   if(location.protocol === "file:") return true;
@@ -1298,12 +1340,12 @@ function stockAgg(){
   const map = {};
   S.stock.forEach(b => {
     if(b.qty <= 0) return;
-    if(!map[b.modelId]) map[b.modelId] = { modelId:b.modelId, qty:0, value:0, sellPrice:b.sellPrice || 0, imeis:[], skus:[] };
+    if(!map[b.modelId]) map[b.modelId] = { modelId:b.modelId, qty:0, value:0, sellPrice:hasSellPrice(b) ? num(b.sellPrice) : null, imeis:[], skus:[] };
     if(b.imei) map[b.modelId].imeis.push(b.imei);
     if(b.sku) map[b.modelId].skus.push(b.sku);
     map[b.modelId].qty += b.qty;
     map[b.modelId].value += b.qty * (b.buyPrice || 0);
-    if(b.sellPrice) map[b.modelId].sellPrice = b.sellPrice;
+    if(hasSellPrice(b)) map[b.modelId].sellPrice = num(b.sellPrice);
   });
   return Object.values(map);
 }
@@ -1682,6 +1724,8 @@ function navCaptureOverlay(entry){
     entry.pendingSale = pendingSale;   // due-ask sheet only
   if(entry.type === "popup" && entry.popupKind === "supplier-due")
     entry.pendingStock = pendingStock;
+  if(entry.type === "popup" && entry.popupKind === "price-override")
+    entry.pendingPriceOverride = pendingPriceOverride;
 }
 function navRawRemoveOverlay(entry){
   if(entry.type === "sheet"){
@@ -1694,6 +1738,7 @@ function navRawRemoveOverlay(entry){
     if(entry.popupKind === "duplicate") closeDuplicateImeiPopup();
     else if(entry.popupKind === "memo-result") closeMemoResultPopup();
     else if(entry.popupKind === "supplier-due") closeSupplierDuePopup(false);
+    else if(entry.popupKind === "price-override") closePriceOverridePopup(false);
     else if(entry.element) entry.element.remove();
   }
 }
@@ -1707,6 +1752,7 @@ function navRestoreOverlay(entry){
     if(entry.popupKind === "duplicate") dupPopupOpen = true;
     if(entry.popupKind === "memo-result") memoPopupOpen = true;
     if(entry.popupKind === "supplier-due") pendingStock = entry.pendingStock || null;
+    if(entry.popupKind === "price-override"){ pendingPriceOverride = entry.pendingPriceOverride || null; priceOverrideOpen = true; }
   } else if(entry.type === "scanner"){
     navRestoreOverlayId = entry.id;
     openImeiScanner(entry.purpose);   // Forward reopens the camera layer
@@ -1725,7 +1771,7 @@ function navCloseAllOverlays(){
     navArchivedOverlays.delete(entry.id);
     navRawRemoveOverlay(entry);
   });
-  pendingSale = null; pendingStock = null;
+  pendingSale = null; pendingStock = null; pendingPriceOverride = null;
   navScannerResult = null;
 }
 /* In-app back arrows / Cancel / Close / backdrop: same path as the
@@ -2092,7 +2138,7 @@ async function downloadBackup(password){
 }
 const BACKUP_ARRAY_KEYS = ["banks","brandOptions","ramOptions","storageOptions",
   "colorOptions","variantOptions","models","stock","people","expenseHeads",
-  "expenses","transactions","memos","staff","recycleBin","deletedStock","soldImeis"];
+  "expenses","transactions","memos","staff","recycleBin","deletedStock","soldImeis","duePayments","moneyHistory"];
 /* Validate a parsed backup WITHOUT touching current data.
    Returns { ok:true, summary } or { ok:false, error:"invalid"|"tooLarge" }. */
 function validateBackup(payload, fileSize){
@@ -2823,7 +2869,7 @@ function viewHome(){
   }
 
   if(recent.length && canAny(["balance","reports"])){
-    const ic = { sale:"cart", purchase:"truck", expense:"receipt", income:"cash", adjust:"swap" };
+    const ic = { sale:"cart", purchase:"truck", expense:"receipt", income:"cash", adjust:"swap", "due-receive":"cash", "due-pay":"wallet" };
     h += '<h3 class="section-title">'+icon("history")+esc(t("recent"))+'</h3><div class="card">'+
       recent.map(x => '<div class="row-item"><div class="avatar">'+icon(ic[x.type] || "history")+
         '</div><div class="grow"><div class="t">'+esc(x.label)+'</div><div class="s">'+esc(x.date)+
@@ -2891,7 +2937,7 @@ function viewStock(){
         h += '<div class="card">'+rows.map(x =>
           '<div class="row-item"><div class="avatar">'+icon("trash")+'</div><div class="grow"><div class="t">'+esc(x.label)+
           '</div><div class="s">'+x.qty+" "+esc(t("pcs"))+" · "+esc(t("buyPrice"))+": "+money(x.buyPrice)+
-          " · "+esc(t("sellPrice"))+": "+money(x.sellPrice)+"</div>"+
+          " · "+esc(t("sellPrice"))+": "+sellPriceText(x)+"</div>"+
           (x.imei ? '<div class="s">'+icon("barcode")+" IMEI: "+esc(x.imei)+"</div>" : "")+
           (x.sku ? '<div class="s">SKU: '+esc(x.sku)+"</div>" : "")+
           '<div class="s">'+(x.supplierName ? esc(t("supplier"))+": "+esc(x.supplierName)+" · " : "")+
@@ -2911,7 +2957,7 @@ function viewStock(){
           return '<div class="row-item"><div class="avatar">'+icon("phone")+'</div><div class="grow"><div class="t">'+
             esc(modelLabel(m))+'</div><div class="s">'+
             (can("buyPrice") ? esc(t("buyPrice"))+": "+money(b.buyPrice)+" · " : "")+
-            esc(t("sellPrice"))+": "+money(b.sellPrice)+"</div>"+
+            esc(t("sellPrice"))+": "+sellPriceText(b)+"</div>"+
             (b.imei ? '<div class="s">'+icon("barcode")+" IMEI: "+esc(b.imei)+
               (b.rebuy ? ' <span class="pill violet">'+esc(t("rebuyTag"))+"</span>" : "")+"</div>" : "")+
             (b.sku ? '<div class="s">SKU: '+esc(b.sku)+"</div>" : "")+
@@ -2947,9 +2993,9 @@ function saleSelectableUnits(modelId){
 function saleImeiOptions(modelId){
   return saleSelectableUnits(modelId).map(b => ({
     value:b.id, label:b.imei || modelLabel(modelById(b.modelId)),
-    sub:modelLabel(modelById(b.modelId)) + (b.sellPrice ? " · " + money(b.sellPrice) : ""),
+    sub:modelLabel(modelById(b.modelId)) + (hasSellPrice(b) ? " · " + money(b.sellPrice) : " · " + t("noSetSellPrice")),
     search:modelLabel(modelById(b.modelId)) + " " + (b.imei || "") + " " + (b.sku || ""),
-    batchId:b.id, modelId:b.modelId, price:b.sellPrice || 0
+    batchId:b.id, modelId:b.modelId, price:hasSellPrice(b) ? num(b.sellPrice) : null
   }));
 }
 function findSaleUnitByImei(value, modelId){
@@ -3027,9 +3073,11 @@ function saleItemsHtml(highlightIndex){
       '" data-sale-item-index="'+i+'"><span class="sale-item-no">'+(i + 1)+"</span>"+
       '<span class="grow"><span class="t">'+esc(modelLabel(modelById(b.modelId)))+"</span>"+
       (b.imei ? '<span class="s">'+icon("barcode")+" IMEI: "+esc(b.imei)+"</span>" : "")+
+      '<span class="s sale-set-price">'+esc(hasSellPrice(b)
+        ? t("setSellPrice")+": "+money(b.sellPrice) : t("noSetSellPrice"))+"</span>"+
       "</span>"+
       '<input class="sale-item-price" type="number" inputmode="decimal" min="0" step="any" '+
-        'data-index="'+i+'" value="'+esc(x.price)+'" aria-label="'+esc(t("sellPrice"))+'">'+
+        'data-index="'+i+'" value="'+esc(x.price == null ? '' : x.price)+'" placeholder="'+esc(t("sellPrice"))+'" aria-label="'+esc(t("sellPrice"))+'">'+
       '<button type="button" class="icon-act danger" data-action="remove-sale-item" data-id="'+i+
         '" aria-label="'+esc(t("removeItem"))+'" title="'+esc(t("removeItem"))+'">'+
         icon("x")+"</button></div>";
@@ -3089,7 +3137,7 @@ function addSaleItem(batch){
     else toast(t("itemAlreadyAdded"));
     return false;
   }
-  saleItems.push({ batchId:batch.id, price:batch.sellPrice || 0 });
+  saleItems.push({ batchId:batch.id, price:hasSellPrice(batch) ? num(batch.sellPrice) : "" });
   renderSaleItems(saleItems.length - 1);
   openNewSellDropdown(true);
   updateSalePayUI(true);   // payment auto-suggests the new total
@@ -3535,11 +3583,23 @@ function memoCustomer(memo, customer){
     address:(memo && memo.customerAddress) || c.address || ""
   };
 }
-function memoPayments(memo){
-  if(memo.payments && memo.payments.length) return memo.payments;
-  if(memoPaid(memo) > 0 && memo.source && memo.source !== "due" && memo.source !== "split")
-    return [{ source:memo.source, amount:memoPaid(memo) }];
+function initialMemoPayments(memo){
+  if(memo.payments && memo.payments.length)
+    return memo.payments.filter(pp => (pp.amount || 0) > 0);
+  const dueAlloc = dueAllocationsFor("pawa", memo.id)
+    .reduce((a,x) => a + x.amount, 0);
+  const initialPaid = Math.max(0, Math.round((memoPaid(memo) - dueAlloc) * 100) / 100);
+  if(initialPaid > 0 && memo.source && memo.source !== "due" && memo.source !== "split")
+    return [{ source:memo.source, amount:initialPaid }];
   return [];
+}
+const initialMemoPaid = memo =>
+  initialMemoPayments(memo).reduce((a,pp) => a + (pp.amount || 0), 0);
+/* Display payments on the memo = sale-time payments + later due
+   receives allocated to this memo, so rows sum to the paid total. */
+function memoPayments(memo){
+  return initialMemoPayments(memo).concat(
+    dueAllocationsFor("pawa", memo.id).map(x => ({ source:x.source, amount:x.amount })));
 }
 /* Memo line items: multi-mobile memos store items[]; older memos derive
    one row per IMEI (or a single qty row) from their legacy fields. */
@@ -3690,6 +3750,78 @@ function personDueChips(p){
       : "")+
     "</div>";
 }
+/* Due receive/pay section on the Customer page (pawa: receive) and
+   Supplier page (dena: pay): everyone with due, amount, and a
+   Receive/Pay button. Partial or full, Cash/bank dropdown. */
+function dueSectionHtml(kind){
+  if(!can("dueView")) return "";
+  const isPawa = kind !== "dena";
+  const list = S.people
+    .filter(p => isPawa ? p.isCustomer : p.isSupplier)
+    .map(p => ({ p, due:isPawa ? personPawa(p) : personDena(p) }))
+    .filter(x => x.due > 0)
+    .sort((a,b) => b.due - a.due);
+  let h = '<h3 class="section-title">'+icon(isPawa ? "cash" : "wallet")+
+    esc(t(isPawa ? "dueReceiveSection" : "duePaySection"))+"</h3>";
+  h += list.length
+    ? '<div class="card due-section">'+list.map(x =>
+        '<div class="row-item due-section-row">'+personAvatarHtml(x.p)+
+        '<div class="grow"><div class="t">'+esc(x.p.name)+"</div>"+
+        '<div class="s">'+esc(isPawa ? t("pawaTaka") : t("denaTaka"))+
+        (x.p.phone ? " · "+esc(x.p.phone) : "")+"</div></div>"+
+        '<div class="end due-section-end"><div class="amt due-text">'+money(x.due)+"</div>"+
+        '<button type="button" class="btn small '+(isPawa ? "" : "purple")+
+        '" data-action="open-due-payment" data-kind="'+kind+'" data-id="'+x.p.id+'">'+
+        icon(isPawa ? "cash" : "wallet")+
+        esc(t(isPawa ? "dueReceive" : "duePay"))+"</button></div></div>").join("")+"</div>"
+    : '<div class="empty due-section-empty">'+icon("check")+"<br>"+
+      esc(t(isPawa ? "noPawa" : "noDena"))+"</div>";
+  return h;
+}
+function openDuePaymentSheet(p, kind){
+  if(!can("dueView") || !p) return;
+  const isPawa = kind !== "dena";
+  const due = isPawa ? personPawa(p) : personDena(p);
+  if(due <= 0){ toast(t(isPawa ? "noPawa" : "noDena")); return; }
+  openSheet(sheetHead(isPawa ? "cash" : "wallet",
+      t(isPawa ? "dueReceiveTitle" : "duePayTitle"),
+      p.name + (p.phone ? " · " + p.phone : ""))+
+    '<div class="stat warn"><div class="k">'+icon("alert")+
+      esc(t(isPawa ? "pawaTaka" : "denaTaka"))+" · "+
+      esc(t(isPawa ? "pawaHint" : "denaHint"))+
+      '</div><div class="v due-text">'+money(due)+"</div></div>"+
+    '<p class="hint">'+esc(t(isPawa ? "dueReceiveHint" : "duePayHint"))+"</p>"+
+    '<form data-form="due-payment" data-id="'+p.id+'" data-kind="'+kind+'" novalidate>'+
+    field(t("dueAmount"), numIn("dueAmount", "0", due))+
+    field(t(isPawa ? "receiveIn" : "payOutFrom"),
+      sourceCombo("dueSource", false, { selected:"cash",
+        hideBalances:!can("balance"),
+        label:t(isPawa ? "receiveIn" : "payOutFrom") }))+
+    field(t("note"), textIn("note", t("note")))+
+    '<p class="hint" id="due-remaining-hint">'+esc(t("dueRemainingAfter"))+
+      ": "+esc(money(0))+"</p>"+
+    formActions(t(isPawa ? "dueReceive" : "duePay"))+
+    "</form>");
+}
+function duePaymentHistoryHtml(p, kind){
+  const list = (S.duePayments || [])
+    .filter(dp => dp.personId === p.id && (!kind || dp.kind === kind));
+  if(!list.length) return "";
+  return '<h3 class="section-title">'+icon("history")+
+    esc(t("duePaymentHistory"))+" ("+list.length+")</h3>"+
+    '<div class="card">'+list.map(dp =>
+      '<div class="row-item"><div class="avatar">'+
+      icon(dp.kind === "pawa" ? "cash" : "wallet")+'</div><div class="grow">'+
+      '<div class="t">'+esc(t(dp.kind === "pawa" ? "typeDueReceive" : "typeDuePay"))+
+      " · "+esc(sourceLabel(dp.source))+"</div>"+
+      '<div class="s">'+esc(dp.date || "")+(dp.time ? " "+esc(dp.time) : "")+
+      (dp.actor ? " · "+esc(dp.actor) : "")+
+      (dp.note ? " · "+esc(dp.note) : "")+"</div>"+
+      '<div class="s">'+esc(t("due"))+": "+money(dp.dueBefore)+" → "+money(dp.dueAfter)+
+      "</div></div>"+
+      '<div class="amt '+(dp.kind === "pawa" ? "pos" : "neg")+'">'+
+      (dp.kind === "pawa" ? "+" : "−")+money(dp.amount)+"</div></div>").join("")+"</div>";
+}
 /* Tap a due amount in People -> report-style sheet: who, total due
    big, then every due entry (memo/purchase date, model/IMEI, total,
    received/paid, due). Entry tap opens the memo (pawa) or the
@@ -3732,7 +3864,7 @@ function personDueSheet(p, kind){
             '<div class="avatar">'+icon("truck")+'</div><div class="grow">'+
             '<div class="t">'+esc(x.date || "")+" · "+esc(x.label)+"</div>"+
             '<div class="s due-entry-sub">'+(x.qty ? "× "+x.qty+" · " : "")+
-            (imeis.length ? "IMEI: "+esc(imeis.join(", ")) : esc(t("paymentMethod"))+": "+esc(paymentsLabel(x.payments, x.source)))+"</div>"+
+            (imeis.length ? "IMEI: "+esc(imeis.join(", ")) : esc(t("paymentMethod"))+": "+esc(paymentsLabel(purchaseAllPayments(x), x.source)))+"</div>"+
             '<div class="s due-entry-sub">'+esc(t("total"))+": "+money(Math.abs(x.amount))+
             " · "+esc(t("paidToSupplier"))+": "+money(purchasePaid(x))+
             ' · <span class="due-text">'+esc(t("denaTaka"))+": "+money(purchaseDue(x))+"</span></div>"+
@@ -3740,7 +3872,13 @@ function personDueSheet(p, kind){
         }).join("")+"</div>"
       : '<div class="empty">'+icon("check")+"<br>"+esc(t("noDena"))+"</div>";
   }
-  h += '<div class="sheet-actions"><button class="btn" data-action="close-sheet">'+
+  h += duePaymentHistoryHtml(p, kind);
+  h += '<div class="sheet-actions">'+
+    (total > 0 ? '<button type="button" class="btn '+(isPawa ? "" : "purple")+
+      '" data-action="open-due-payment" data-kind="'+kind+'" data-id="'+p.id+'">'+
+      icon(isPawa ? "cash" : "wallet")+
+      esc(t(isPawa ? "dueReceive" : "duePay"))+"</button>" : "")+
+    '<button class="btn secondary" data-action="close-sheet">'+
     icon("check")+esc(t("close"))+"</button></div>";
   openSheet(h);
 }
@@ -3770,6 +3908,9 @@ function viewPeople(){
       : peopleTab === "suppliers" ? denaCard
       : '<div class="grid2 people-due-totals">'+pawaCard+denaCard+"</div>";
   }
+  if(peopleTab === "customers") h += dueSectionHtml("pawa");
+  else if(peopleTab === "suppliers") h += dueSectionHtml("dena");
+  else h += dueSectionHtml("pawa") + dueSectionHtml("dena");
   let list = inTab;
   if(searchQ) list = list.filter(p =>
     (p.name + " " + (p.phone || "") + " " + (p.address || "") + " " +
@@ -3820,7 +3961,7 @@ function personReportSheet(p){
             ? m.items.map((x,i) => '<div class="s">'+(i+1)+". "+esc(x.label)+
                 (x.imei ? " · IMEI: "+esc(x.imei) : "")+" · "+money(x.price)+"</div>").join("")
             : ((m.imeis && m.imeis.length) ? '<div class="s">'+icon("barcode")+" IMEI: "+esc(m.imeis.join(", "))+"</div>" : ""))+
-          '</div><div class="s">'+esc(t("paidVia"))+": "+esc(paymentsLabel(m.payments, m.source))+
+          '</div><div class="s">'+esc(t("paidVia"))+": "+esc(paymentsLabel(memoPayments(m), m.source))+
           (memoDue(m) > 0 ? ' · <span class="due-text">'+esc(t("due"))+": "+money(memoDue(m))+"</span>" : "")+
           '</div></div><div class="amt pos">'+money(m.total)+"</div></div>").join("")+"</div>"+
         '<div class="stat" style="margin-top:12px"><div class="k">'+icon("wallet")+esc(t("totalSoldTo"))+
@@ -3839,7 +3980,7 @@ function personReportSheet(p){
           '<div class="row-item"><div class="avatar">'+icon("phone")+'</div><div class="grow"><div class="t">'+esc(x.label)+
           '</div><div class="s">'+esc(x.date)+(x.qty ? " · × "+x.qty : "")+
           (x.qty ? " · "+money(Math.abs(x.amount) / x.qty)+" / "+esc(t("pcs")) : "")+
-          '</div><div class="s">'+esc(t("paymentMethod"))+": "+esc(paymentsLabel(x.payments, x.source))+
+          '</div><div class="s">'+esc(t("paymentMethod"))+": "+esc(paymentsLabel(purchaseAllPayments(x), x.source))+
           '</div><div class="s">'+esc(t("paidToSupplier"))+": "+money(purchasePaid(x))+
           (purchaseDue(x) > 0 ? ' · <span class="due-text">'+esc(t("due"))+": "+money(purchaseDue(x))+"</span>" : "")+
           '</div></div><div class="amt neg">'+money(Math.abs(x.amount))+"</div></div>").join("")+"</div>"+
@@ -3850,7 +3991,15 @@ function personReportSheet(p){
             '</div><div class="v due-text">'+money(buys.reduce((a,x) => a + purchaseDue(x), 0))+"</div></div>" : "")
       : '<div class="empty">'+icon("truck")+"<br>"+esc(t("noPurchases"))+"</div>";
   }
-  h += '<div class="sheet-actions"><button class="btn" data-action="close-sheet">'+icon("check")+esc(t("close"))+"</button></div>";
+  if(can("dueView")) h += duePaymentHistoryHtml(p);
+  h += '<div class="sheet-actions">'+
+    (can("dueView") && personPawa(p) > 0
+      ? '<button type="button" class="btn" data-action="open-due-payment" data-kind="pawa" data-id="'+p.id+'">'+
+        icon("cash")+esc(t("dueReceive"))+"</button>" : "")+
+    (can("dueView") && personDena(p) > 0
+      ? '<button type="button" class="btn purple" data-action="open-due-payment" data-kind="dena" data-id="'+p.id+'">'+
+        icon("wallet")+esc(t("duePay"))+"</button>" : "")+
+    '<button class="btn secondary" data-action="close-sheet">'+icon("check")+esc(t("close"))+"</button></div>";
   openSheet(h);
 }
 
@@ -3927,7 +4076,7 @@ function globalSearchHtml(q){
           (b.imei ? '<span class="s">'+icon("barcode")+" IMEI: "+esc(b.imei)+
             (b.rebuy ? ' <span class="pill violet">'+esc(t("rebuyTag"))+"</span>" : "")+"</span>" : "")+
           '<span class="s">'+(can("buyPrice") ? esc(t("buyPrice"))+": "+money(b.buyPrice)+" · " : "")+
-          esc(t("sellPrice"))+": "+money(b.sellPrice)+"</span>"+
+          esc(t("sellPrice"))+": "+sellPriceText(b)+"</span>"+
           (canAny(["peopleView","peopleEdit"]) && supplier || b.date ? '<span class="s">'+
             (canAny(["peopleView","peopleEdit"]) && supplier ? esc(t("supplier"))+": "+esc(supplier.name) : "")+
             (canAny(["peopleView","peopleEdit"]) && supplier && b.date ? " · " : "")+(b.date ? esc(b.date) : "")+"</span>" : "")+
@@ -3992,7 +4141,7 @@ function stockDetailSheet(b){
         item(t("qty"), b.qty+" "+t("pcs"))+
         item(t("stockDate"), b.date)+
         (can("buyPrice") ? item(t("buyPrice"), money(b.buyPrice)) : "")+
-        item(t("sellPrice"), money(b.sellPrice), "sd-price")+
+        item(t("sellPrice"), sellPriceText(b), "sd-price")+
         (canAny(["peopleView","peopleEdit"]) ? item(t("supplier"),
           supplier ? supplierDisplay(supplier) : "", "full") : "")+
         (canAny(["balance","buyPrice"]) ? item(t("paymentMethod"),
@@ -4251,7 +4400,8 @@ const MONEY_SORTS = [
 ];
 const moneyTypeLabel = type => t({
   "balance-set":"typeBalanceSet", sale:"typeSale", purchase:"typePurchase",
-  expense:"typeExpense", "purchase-edit":"typePurchaseEdit"
+  expense:"typeExpense", "purchase-edit":"typePurchaseEdit",
+  "due-receive":"typeDueReceive", "due-pay":"typeDuePay"
 }[type] || "typeBalanceSet");
 function moneyMovementEntries(){
   /* Recorded history first: who, date+time, source, +/- change,
@@ -4271,7 +4421,7 @@ function moneyMovementEntries(){
   const recordedKeys = entries.map(x =>
     [x.source, x.delta, x.date, x.label].join("|"));
   const legacy = [];
-  (S.memos || []).forEach(m => memoPayments(m).forEach(pp => {
+  (S.memos || []).forEach(m => initialMemoPayments(m).forEach(pp => {
     if((pp.amount || 0) > 0) legacy.push({ date:m.date || "", time:m.time || "",
       at:0, actor:"—", type:"sale", source:pp.source,
       label:m.label || t("sale"),
@@ -4280,7 +4430,7 @@ function moneyMovementEntries(){
       before:null, after:null, recorded:false });
   }));
   (S.transactions || []).filter(x => x.type === "purchase").forEach(x =>
-    reportPaymentParts(x, purchasePaid(x)).forEach(pp => {
+    initialPurchasePayments(x).forEach(pp => {
       if((pp.amount || 0) > 0) legacy.push({ date:x.date || "", time:"",
         at:0, actor:"—", type:"purchase", source:pp.source,
         label:x.label || t("purchases"),
@@ -4517,7 +4667,7 @@ function viewMore(){
   }
 
   else if(moreTab === "report"){
-    const income = S.transactions.filter(x => x.type === "sale").reduce((a,x) => a + x.amount, 0);
+    const income = S.transactions.filter(x => x.type === "sale" || x.type === "due-receive").reduce((a,x) => a + x.amount, 0);
     const spent = S.expenses.reduce((a,x) => a + x.amount, 0);
     const purchases = S.transactions.filter(x => x.type === "purchase").reduce((a,x) => a + Math.abs(x.amount), 0);
     const cogs = S.memos.reduce((a,m) => a + (m.cost || 0), 0);
@@ -4610,7 +4760,7 @@ function breakdownSection(title, ic, rows, barCls, valCls){
 }
 function reportDetailSheet(kind){
   if(!can("reports")) return;
-  const income = S.transactions.filter(x => x.type === "sale").reduce((a,x) => a + x.amount, 0);
+  const income = S.transactions.filter(x => x.type === "sale" || x.type === "due-receive").reduce((a,x) => a + x.amount, 0);
   const spent = S.expenses.reduce((a,x) => a + x.amount, 0);
   const purchases = S.transactions.filter(x => x.type === "purchase").reduce((a,x) => a + Math.abs(x.amount), 0);
   const cogs = S.memos.reduce((a,m) => a + (m.cost || 0), 0);
@@ -4625,10 +4775,9 @@ function reportDetailSheet(kind){
     body += breakdownSection(t("byCustomer"), "users",
       groupSum(S.memos, m => personName(m.customerId), m => memoPaid(m)), "", "pos");
     const saleParts = [];
-    S.memos.forEach(m => {
-      if(m.payments && m.payments.length) m.payments.forEach(pp => saleParts.push(pp));
-      else if(memoPaid(m) > 0) saleParts.push({ source:m.source, amount:memoPaid(m) });
-    });
+    S.memos.forEach(m => initialMemoPayments(m).forEach(pp => saleParts.push(pp)));
+    (S.duePayments || []).filter(dp => dp.kind === "pawa")
+      .forEach(dp => saleParts.push({ source:dp.source, amount:dp.amount }));
     body += breakdownSection(t("bySource"), "wallet",
       groupSum(saleParts, pp => sourceLabel(pp.source), pp => pp.amount), "", "pos");
     if(totalDueAll() > 0)
@@ -4651,10 +4800,9 @@ function reportDetailSheet(kind){
     body += breakdownSection(t("byProduct"), "phone",
       groupSum(buys, x => x.label, x => Math.abs(x.amount)), "", "");
     const payParts = [];
-    buys.forEach(x => {
-      if(x.payments && x.payments.length) x.payments.forEach(pp => payParts.push(pp));
-      else payParts.push({ source:x.source, amount:Math.abs(x.amount) });
-    });
+    buys.forEach(x => initialPurchasePayments(x).forEach(pp => payParts.push(pp)));
+    (S.duePayments || []).filter(dp => dp.kind === "dena")
+      .forEach(dp => payParts.push({ source:dp.source, amount:dp.amount }));
     body += breakdownSection(t("bySource"), "wallet",
       groupSum(payParts, pp => sourceLabel(pp.source), pp => pp.amount), "", "");
     /* Paid vs supplier due: balances only ever deducted the paid parts. */
@@ -4715,11 +4863,16 @@ function periodReportData(prefix){
     .filter(x => x.type === "purchase" && inPeriod(x.date)).slice().reverse();
   const expenses = (S.expenses || []).filter(x => inPeriod(x.date)).slice().reverse();
 
+  const duePays = (S.duePayments || []).filter(dp => inPeriod(dp.date));
   const salesTotal = memos.reduce((a,m) => a + (m.total || 0), 0);
-  const received = memos.reduce((a,m) => a + memoPaid(m), 0);
+  /* Received in this period = sale-time payments of period memos +
+     due money received in this period (whenever the sale was). */
+  const received = memos.reduce((a,m) => a + initialMemoPaid(m), 0) +
+    duePays.filter(dp => dp.kind === "pawa").reduce((a,dp) => a + dp.amount, 0);
   const customerDue = memos.reduce((a,m) => a + memoDue(m), 0);
   const purchaseTotal = purchases.reduce((a,x) => a + Math.abs(x.amount || 0), 0);
-  const purchasePaidTotal = purchases.reduce((a,x) => a + purchasePaid(x), 0);
+  const purchasePaidTotal = purchases.reduce((a,x) => a + initialPurchasePaid(x), 0) +
+    duePays.filter(dp => dp.kind === "dena").reduce((a,dp) => a + dp.amount, 0);
   const supplierDue = purchases.reduce((a,x) => a + purchaseDue(x), 0);
   const expenseTotal = expenses.reduce((a,x) => a + (x.amount || 0), 0);
   const cogs = memos.reduce((a,m) => a + (m.cost || 0), 0);
@@ -4733,9 +4886,11 @@ function periodReportData(prefix){
     movementMap[source].moneyIn += moneyIn || 0;
     movementMap[source].moneyOut += moneyOut || 0;
   };
-  memos.forEach(m => memoPayments(m).forEach(pp => move(pp.source, pp.amount, 0)));
-  purchases.forEach(x => reportPaymentParts(x, purchasePaid(x))
+  memos.forEach(m => initialMemoPayments(m).forEach(pp => move(pp.source, pp.amount, 0)));
+  purchases.forEach(x => initialPurchasePayments(x)
     .forEach(pp => move(pp.source, 0, pp.amount)));
+  duePays.forEach(dp => dp.kind === "pawa"
+    ? move(dp.source, dp.amount, 0) : move(dp.source, 0, dp.amount));
   expenses.forEach(x => move(x.source, 0, x.amount || 0));
   const sourceOrder = ["cash"].concat(S.banks.map(b => b.id));
   const movement = Object.values(movementMap)
@@ -4745,7 +4900,7 @@ function periodReportData(prefix){
       return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
     });
 
-  return { memos, purchases, expenses, salesTotal, received, customerDue,
+  return { memos, purchases, expenses, duePays, salesTotal, received, customerDue,
     purchaseTotal, purchasePaidTotal, supplierDue, expenseTotal, cogs,
     income:received, profit:received - cogs - expenseTotal, movement };
 }
@@ -4759,11 +4914,14 @@ function monthlyReportData(month){
     return dayMap[date];
   };
   d.memos.forEach(m => { const x = day(m.date);
-    x.salesTotal += m.total || 0; x.received += memoPaid(m);
+    x.salesTotal += m.total || 0; x.received += initialMemoPaid(m);
     x.customerDue += memoDue(m); x.cogs += m.cost || 0; });
   d.purchases.forEach(p => { const x = day(p.date);
     x.purchaseTotal += Math.abs(p.amount || 0);
-    x.purchasePaid += purchasePaid(p); x.supplierDue += purchaseDue(p); });
+    x.purchasePaid += initialPurchasePaid(p); x.supplierDue += purchaseDue(p); });
+  (d.duePays || []).forEach(dp => { const x = day(dp.date);
+    if(dp.kind === "pawa") x.received += dp.amount;
+    else x.purchasePaid += dp.amount; });
   d.expenses.forEach(e => { day(e.date).expense += e.amount || 0; });
   const days = Object.values(dayMap).sort((a,b) => a.date < b.date ? -1 : 1);
   days.forEach(x => { x.profit = x.received - x.cogs - x.expense; });
@@ -4845,7 +5003,7 @@ function dailyReportBodyHtml(d){
       "<td>"+esc(m.label)+'<span class="report-sub">'+(m.qty || items.length)+" "+esc(t("pcs"))+
       (imeis.length ? " · IMEI: "+esc(imeis.join(", ")) : "")+"</span></td>"+
       '<td class="num">'+money(m.total)+"</td>"+
-      '<td class="num pos">'+money(memoPaid(m))+"</td>"+
+      '<td class="num pos">'+money(initialMemoPaid(m))+"</td>"+
       '<td class="num'+(memoDue(m) > 0 ? " due" : "")+'">'+money(memoDue(m))+"</td></tr>";
   });
   const saleFoot = d.memos.length
@@ -4858,7 +5016,7 @@ function dailyReportBodyHtml(d){
       "<td>"+esc(x.label)+'<span class="report-sub">'+(x.qty || 1)+" "+esc(t("pcs"))+
       (imeis.length ? " · IMEI: "+esc(imeis.join(", ")) : "")+"</span></td>"+
       '<td class="num">'+money(Math.abs(x.amount || 0))+"</td>"+
-      '<td class="num">'+money(purchasePaid(x))+"</td>"+
+      '<td class="num">'+money(initialPurchasePaid(x))+"</td>"+
       '<td class="num'+(purchaseDue(x) > 0 ? " due" : "")+'">'+money(purchaseDue(x))+"</td></tr>";
   });
   const purchaseFoot = d.purchases.length
@@ -4874,6 +5032,13 @@ function dailyReportBodyHtml(d){
     ? '<tr><td colspan="2">'+esc(t("total"))+" ("+d.expenses.length+")</td>"+
       '<td class="num">'+money(d.expenseTotal)+"</td></tr>" : "";
 
+  const dueRows = (d.duePays || []).map(dp =>
+    "<tr><td><b>"+esc(reportPersonName(dp.personId))+"</b></td>"+
+    "<td>"+esc(t(dp.kind === "pawa" ? "typeDueReceive" : "typeDuePay"))+
+    (dp.note ? '<span class="report-sub">'+esc(dp.note)+"</span>" : "")+"</td>"+
+    "<td>"+esc(sourceLabel(dp.source))+"</td>"+
+    '<td class="num '+(dp.kind === "pawa" ? "pos" : "neg")+'"><b>'+
+    signedMoney(dp.kind === "pawa" ? dp.amount : -dp.amount)+"</b></td></tr>");
   return reportSummaryHtml(d)+
     reportTableHtml(t("salesList")+" ("+d.memos.length+")",
       [[t("memoNo")],[t("customer")],[t("product")],
@@ -4883,6 +5048,11 @@ function dailyReportBodyHtml(d){
       [[t("supplier")],[t("product")],[t("total"),"num"],
        [t("paidToSupplier"),"num"],[t("due"),"num"]],
       purchaseRows, purchaseFoot, "report-daily-purchases")+
+    ((d.duePays || []).length
+      ? reportTableHtml(t("duePaymentHistory")+" ("+d.duePays.length+")",
+          [[t("name")],[t("crKind")],[t("source")],[t("amount"),"num"]],
+          dueRows, "", "report-daily-due")
+      : "")+
     reportTableHtml(t("expenseList")+" ("+d.expenses.length+")",
       [[t("expenseHeads")],[t("source")],[t("amount"),"num"]],
       expenseRows, expenseFoot, "report-daily-expenses")+
@@ -4998,8 +5168,8 @@ function customReportData(){
       (!customReport.brand ||
         ((modelById(b.modelId) || {}).brand || "") === customReport.brand));
     list = crSortRows(list, {
-      "price-asc":crNumAsc(b => b.sellPrice || b.buyPrice || 0),
-      "price-desc":crNumDesc(b => b.sellPrice || b.buyPrice || 0),
+      "price-asc":crNumAsc(b => hasSellPrice(b) ? num(b.sellPrice) : (b.buyPrice || 0)),
+      "price-desc":crNumDesc(b => hasSellPrice(b) ? num(b.sellPrice) : (b.buyPrice || 0)),
       "model-az":crStrAsc(b => modelLabel(modelById(b.modelId))),
       "date-new":crDateDesc(b => b.date), "date-old":crDateAsc(b => b.date)
     });
@@ -5009,14 +5179,14 @@ function customReportData(){
       '<td title="'+esc(b.imei || b.sku || "")+'">'+esc(b.imei || b.sku || "—")+"</td>"+
       '<td class="num">'+(b.qty || 0)+"</td>"+
       '<td class="num">'+money(b.buyPrice)+"</td>"+
-      '<td class="num"><b>'+money(b.sellPrice)+"</b></td>"+
+      '<td class="num"><b>'+sellPriceText(b)+"</b></td>"+
       '<td title="'+esc(reportPersonName(b.supplierId))+'">'+esc(reportPersonName(b.supplierId))+"</td>"+
       '<td class="report-date">'+esc(b.date || "")+"</td></tr>");
     count = list.length;
     if(list.length) foot = '<tr><td colspan="2">'+esc(t("total"))+" ("+count+" "+esc(t("crRows"))+")</td>"+
       '<td class="num">'+list.reduce((a,b) => a + (b.qty || 0), 0)+"</td>"+
       '<td class="num">'+money(list.reduce((a,b) => a + (b.qty || 0) * (b.buyPrice || 0), 0))+"</td>"+
-      '<td class="num">'+money(list.reduce((a,b) => a + (b.qty || 0) * (b.sellPrice || 0), 0))+
+      '<td class="num">'+money(list.reduce((a,b) => a + (b.qty || 0) * (hasSellPrice(b) ? num(b.sellPrice) : 0), 0))+
       '</td><td colspan="2"></td></tr>';
   }
   else if(sec === "sales"){
@@ -5426,7 +5596,7 @@ function modelCombo(name, selectedId, opts){
     const a = agg ? agg.find(x => x.modelId === m.id) : null;
     return { value:m.id, label:modelLabel(m),
       sub:a ? a.qty+" "+t("pcs")+(a.sellPrice ? " · "+money(a.sellPrice) : "") : "",
-      search:(a ? a.imeis.join(" ") : ""), price:a ? (a.sellPrice || 0) : 0 };
+      search:(a ? a.imeis.join(" ") : ""), price:a && a.sellPrice ? a.sellPrice : null };
   });
   const selected = selectedId || (options.length && !opts.placeholder ? options[0].value : "");
   return comboBox({ name, options, selected, label:t("selectModel"),
@@ -5484,8 +5654,31 @@ function validateStockPayments(payments, totalCost){
   if(calc.over > 0.009) return t("overpaid")+": "+money(calc.over);
   return "";
 }
-/* Selling price must always be higher than buying price. */
-const sellPriceValid = (buyPrice, sellPrice) => num(sellPrice) > num(buyPrice);
+/* Selling price is OPTIONAL: empty (null) is allowed; if given it
+   must be higher than buying price. At sell time a manual price may
+   override the set price (warning popup), and with no set price a
+   manual price is required. */
+const hasSellPrice = b => !!b && b.sellPrice != null && num(b.sellPrice) > 0;
+const sellPriceText = b => hasSellPrice(b) ? money(b.sellPrice) : "—";
+const parseSellPrice = raw => {
+  const v = String(raw == null ? "" : raw).trim();
+  return v === "" ? null : num(v);
+};
+const sellPriceValid = (buyPrice, sellPrice) =>
+  sellPrice == null || sellPrice === "" || num(sellPrice) > num(buyPrice);
+/* Items whose entered sell price differs from the set inventory
+   price (only when a set price exists) — these need the override
+   warning before the sale completes. */
+function priceOverrides(items){
+  return (items || []).map(x => {
+    const b = S.stock.find(s2 => s2.id === x.batchId);
+    if(!b || !hasSellPrice(b)) return null;
+    if(Math.round(num(x.price) * 100) === Math.round(num(b.sellPrice) * 100))
+      return null;
+    return { batchId:b.id, label:modelLabel(modelById(b.modelId)),
+      imei:b.imei || "", setPrice:num(b.sellPrice), price:num(x.price) };
+  }).filter(Boolean);
+}
 const purchasePaid = x => x.paid != null ? x.paid
   : (x.payments && x.payments.length
       ? x.payments.reduce((a,pp) => a + (pp.amount || 0), 0)
@@ -5496,6 +5689,105 @@ function paymentsLabel(payments, fallbackSource){
   if(payments && payments.length)
     return payments.map(p => sourceLabel(p.source)+" "+money(p.amount)).join(" + ");
   return sourceLabel(fallbackSource);
+}
+/* ---- Due receive (customer pawa) / due pay (supplier dena) ----
+   One record per receive/pay action, allocated oldest-due-first
+   across the person's memos (pawa) or purchase txns (dena). The
+   memo/purchase paid+due fields move with it, cash/bank balance
+   moves via applyMoney (money history with who/when), and the
+   record shows in the person report. Initial sale/purchase
+   payments stay untouched in payments[], so period reports count
+   due money on the day it actually moves. */
+const round2 = n => Math.round(num(n) * 100) / 100;
+function dueAllocationsFor(kind, refId){
+  const out = [];
+  (S.duePayments || []).forEach(dp => {
+    if(dp.kind !== kind) return;
+    (dp.allocations || []).forEach(al => {
+      if(al.refId === refId && al.amount > 0)
+        out.push({ source:dp.source, amount:al.amount, date:dp.date });
+    });
+  });
+  return out;
+}
+function initialPurchasePayments(x){
+  if(x.payments && x.payments.length)
+    return x.payments.filter(pp => (pp.amount || 0) > 0);
+  const dueAlloc = dueAllocationsFor("dena", x.id)
+    .reduce((a,al) => a + al.amount, 0);
+  const initialPaid = Math.max(0, round2(purchasePaid(x) - dueAlloc));
+  if(initialPaid > 0 && x.source && x.source !== "due" && x.source !== "split")
+    return [{ source:x.source, amount:initialPaid }];
+  return [];
+}
+const initialPurchasePaid = x =>
+  initialPurchasePayments(x).reduce((a,pp) => a + (pp.amount || 0), 0);
+function purchaseAllPayments(x){
+  return initialPurchasePayments(x).concat(
+    dueAllocationsFor("dena", x.id).map(al => ({ source:al.source, amount:al.amount })));
+}
+/* Freeze the initial payments array before due money moves, so
+   legacy records (paid derived from source) never double-count. */
+function materializeInitialPayments(record, kind){
+  if(record.payments && record.payments.length) return;
+  record.payments = kind === "pawa"
+    ? initialMemoPayments(record) : initialPurchasePayments(record);
+}
+function validateDuePayment(person, kind, amount, source){
+  if(!person) return t("required");
+  if(kind === "pawa" && !person.isCustomer) return t("required");
+  if(kind === "dena" && !person.isSupplier) return t("required");
+  const due = kind === "pawa" ? personPawa(person) : personDena(person);
+  if(!(amount > 0)) return t("required");
+  if(round2(amount) > round2(due)) return t("dueOverAmount")+": "+money(due);
+  if(source !== "cash" && !bankById(source)) return t("selectPaySource");
+  return "";
+}
+function completeDuePayment(person, kind, amount, source, note){
+  amount = round2(amount);
+  const err = validateDuePayment(person, kind, amount, source);
+  if(err) return err;
+  const isPawa = kind === "pawa";
+  const dueBefore = isPawa ? personPawa(person) : personDena(person);
+  const entries = (isPawa ? customerDueEntries(person)
+    : supplierDueEntries(person)).slice()
+    .sort((a,b) => String(a.date || "").localeCompare(String(b.date || "")));
+  let left = amount;
+  const allocations = [];
+  for(const entry of entries){
+    if(left <= 0.009) break;
+    const entryDue = isPawa ? memoDue(entry) : purchaseDue(entry);
+    const take = round2(Math.min(left, entryDue));
+    if(take <= 0) continue;
+    materializeInitialPayments(entry, kind);
+    entry.paid = round2((isPawa ? memoPaid(entry) : purchasePaid(entry)) + take);
+    entry.due = round2(Math.max(0, entryDue - take));
+    if(!isPawa){
+      /* Stock batches copied the purchase paid/due at stock-in. */
+      (S.stock || []).filter(b => b.txnId === entry.id)
+        .forEach(b => { b.paid = entry.paid; b.due = entry.due; });
+    }
+    allocations.push({ refId:entry.id, amount:take });
+    left = round2(left - take);
+  }
+  if(left > 0.009) return t("dueOverAmount")+": "+money(dueBefore);
+  const now = new Date();
+  if(!Array.isArray(S.duePayments)) S.duePayments = [];
+  const record = { id:uid(), personId:person.id, kind, amount, source,
+    date:today(),
+    time:String(now.getHours()).padStart(2,"0")+":"+
+      String(now.getMinutes()).padStart(2,"0"),
+    actor:moneyActor(), note:note || "",
+    dueBefore:round2(dueBefore), dueAfter:round2(dueBefore - amount),
+    allocations };
+  S.duePayments.unshift(record);
+  applyMoney(source, isPawa ? amount : -amount,
+    { type:isPawa ? "due-receive" : "due-pay",
+      label:person.name, detail:note || "" });
+  addTxn(isPawa ? "due-receive" : "due-pay",
+    isPawa ? amount : -amount, person.name,
+    { personId:person.id, source, duePaymentId:record.id });
+  return "";
 }
 let lastStockAutoTotal = null;
 function stockFormTotal(){
@@ -5722,7 +6014,8 @@ function openStockInSheet(){
       field(t("buyPrice")+" *", numIn("buyPrice", "100000"))+"</div>"+
     imeiField("", true)+
     '<div class="field-row">'+field(t("sku"), textIn("sku", t("skuPh")))+
-      field(t("sellPrice"), numIn("sellPrice", "0"))+"</div>"+
+      field(t("sellPriceOptional"), numIn("sellPrice", t("sellPriceOptionalPh")))+"</div>"+
+    '<p class="hint" style="margin:-6px 0 12px">'+esc(t("sellPriceOptionalHint"))+"</p>"+
     field(t("supplier")+" *", supplierPicker(null))+
     paymentSection(null)+
     formActions(t("stockIn"))+
@@ -5740,10 +6033,15 @@ function openEditStockSheet(b){
       field(t("buyPrice")+" *", numIn("buyPrice", "100000", b.buyPrice))+"</div>"+
     imeiField(b.imei)+
     '<div class="field-row">'+field(t("sku"), textIn("sku", t("skuPh"), b.sku))+
-      field(t("sellPrice"), numIn("sellPrice", "0", b.sellPrice))+"</div>"+
+      field(t("sellPriceOptional"), numIn("sellPrice", t("sellPriceOptionalPh"),
+        hasSellPrice(b) ? b.sellPrice : ""))+"</div>"+
+    '<p class="hint" style="margin:-6px 0 12px">'+esc(t("sellPriceOptionalHint"))+"</p>"+
     field(t("supplier")+" *", supplierPicker(b.supplierId))+
-    paymentSection(b.payments && b.payments.length ? b.payments
-      : (b.source && b.source !== "due" ? [{ source:b.source, amount:(b.originalQty || b.qty) * (b.buyPrice || 0) }] : null))+
+    paymentSection((() => { const txn = b.txnId
+        ? S.transactions.find(x => x.id === b.txnId) : null;
+      const all = txn ? purchaseAllPayments(txn) : (b.payments || []);
+      return all.length ? all
+        : (b.source && b.source !== "due" ? [{ source:b.source, amount:(b.originalQty || b.qty) * (b.buyPrice || 0) }] : null); })())+
     formActions()+
   "</form>");
   updatePayTotal(false);
@@ -6769,7 +7067,10 @@ function completeEditStock(pl){
   const model = modelById(pl.modelId);
   if(!b || !model) return;
   // Refund the old paid parts, then deduct the new paid parts.
-  const oldPayments = (b.payments && b.payments.length) ? b.payments
+  const oldTxn = b.txnId ? S.transactions.find(x => x.id === b.txnId) : null;
+  const oldPayments = oldTxn && purchaseAllPayments(oldTxn).length
+    ? purchaseAllPayments(oldTxn)
+    : (b.payments && b.payments.length) ? b.payments
     : (b.source && b.source !== "due"
         ? [{ source:b.source, amount:(b.originalQty || b.qty || 0) * (b.buyPrice || 0) }] : []);
   oldPayments.forEach(pp => applyMoney(pp.source, pp.amount,
@@ -6780,8 +7081,18 @@ function completeEditStock(pl){
       detail:(personById(pl.supplierId) || {}).name || "" }); });
   const source = pl.paid <= 0 ? "due"
     : pl.payments.length === 1 ? pl.payments[0].source : "split";
-  const txn = b.txnId ? S.transactions.find(x => x.id === b.txnId) : null;
-  if(txn){ txn.amount = -pl.totalCost; txn.qty = pl.newOriginalQty; txn.label = modelLabel(model);
+  const txn = oldTxn;
+  if(txn){
+    /* Due-pay allocations are folded into the corrected payments
+       above (refunded + re-deducted), so drop them to avoid
+       counting the same due money twice. */
+    (S.duePayments || []).forEach(dp => {
+      if(dp.kind !== "dena") return;
+      dp.allocations = (dp.allocations || []).filter(al => al.refId !== txn.id);
+      dp.amount = round2(dp.allocations.reduce((a,al) => a + al.amount, 0));
+    });
+    S.duePayments = (S.duePayments || []).filter(dp => dp.amount > 0);
+    txn.amount = -pl.totalCost; txn.qty = pl.newOriginalQty; txn.label = modelLabel(model);
     txn.modelId = pl.modelId; txn.personId = pl.supplierId; txn.source = source;
     txn.payments = pl.payments; txn.paid = pl.paid; txn.due = pl.due; }
   b.modelId = pl.modelId; b.qty = pl.qty; b.originalQty = pl.newOriginalQty;
@@ -6906,7 +7217,7 @@ function handleForm(form){
   else if(kind === "stockin"){
     if(!can("stockAdd")) return toast(t("noAccess"));
     const model = modelById(get("modelId"));
-    const buyPrice = num(get("buyPrice")), sellPrice = num(get("sellPrice"));
+    const buyPrice = num(get("buyPrice")), sellPrice = parseSellPrice(get("sellPrice"));
     // Required: model, IMEI, supplier name, buying price, payment method (cash / which bank).
     if(!model) return toast(t("modelRequired"));
     const typedImei = get("imei");
@@ -6959,7 +7270,7 @@ function handleForm(form){
       return toast(t("rebuyRequired")+": "+get("imei"));
     }
     if(buyPrice <= 0) return toast(t("buyPriceRequired"));
-    const sellPrice = num(get("sellPrice"));
+    const sellPrice = parseSellPrice(get("sellPrice"));
     if(!sellPriceValid(buyPrice, sellPrice)) return toast(t("sellMustBeHigher"));
     const supplier = resolveSupplier(get);
     if(!supplier) return toast(t("supplierRequired"));
@@ -7001,7 +7312,7 @@ function handleForm(form){
           else return toast(t("imeiNotInStock")+": "+typed);
         }
       }
-      if(batch) items = [{ batchId:batch.id, price:batch.sellPrice || 0 }];
+      if(batch) items = [{ batchId:batch.id, price:hasSellPrice(batch) ? num(batch.sellPrice) : "" }];
     }
     if(!items.length){
       toast(t("saleImeiRequired"));
@@ -7016,7 +7327,7 @@ function handleForm(form){
       if(!b || b.qty <= 0) return toast(t("notEnough"));
       perBatch[x.batchId] = (perBatch[x.batchId] || 0) + 1;
       if(perBatch[x.batchId] > b.qty) return toast(t("notEnough"));
-      if(num(x.price) <= 0) return toast(t("required"));
+      if(num(x.price) <= 0) return toast(t("sellPriceRequiredAtSell"));
     }
     // Customer: existing by picked id / exact mobile, else new on completion.
     const existingCustomer = (get("customerId") && personById(get("customerId"))) ||
@@ -7035,18 +7346,22 @@ function handleForm(form){
       phone, cname:get("cname"), caddr:get("caddr"),
       customerId:existingCustomer ? existingCustomer.id : "",
       payments:calc.payments, paid:calc.paid, due:calc.due };
-    if(calc.due > 0.009){
-      pendingSale = payload;
-      openSheet(sheetHead("alert", t("dueAsk"),
-          t("remaining")+": "+money(calc.due)+" · "+t("paidAmount")+": "+money(calc.paid)+
-          " / "+money(total))+
-        '<div class="sheet-actions">'+
-        '<button type="button" class="btn secondary" data-action="due-no">'+esc(t("dueNo"))+"</button>"+
-        '<button type="button" class="btn purple" data-action="due-yes">'+icon("check")+esc(t("dueYes"))+"</button>"+
-        "</div>");
-      return;
-    }
-    completeSale(payload);
+    /* Manual price different from the set inventory price (discount
+       etc.) needs an explicit warning confirmation first. No set
+       price = manual price is simply required, no warning. */
+    const overrides = priceOverrides(payload.items);
+    if(overrides.length){ showPriceOverridePopup(payload, overrides); return; }
+    proceedSalePayload(payload);
+  }
+  else if(kind === "due-payment"){
+    if(!can("dueView")) return toast(t("noAccess"));
+    const person = personById(form.dataset.id);
+    const dueKind = form.dataset.kind === "dena" ? "dena" : "pawa";
+    const err = completeDuePayment(person, dueKind,
+      num(get("dueAmount")), get("dueSource"), get("note"));
+    if(err) return toast(err);
+    save(); closeSheet(); view = "people"; render(); bindPeopleSearch();
+    toast(t(dueKind === "pawa" ? "dueReceivedDone" : "duePaidDone"));
   }
   else if(kind === "person"){
     if(!can("peopleEdit")) return toast(t("noAccess"));
@@ -7259,6 +7574,64 @@ function completeSale(pl){
   resetSaleDraft();
   save(); render(); showMemo(memo, customer, false, !!pl.fromDueAsk);
   toast(pl.due > 0 ? t("saleDone")+" · "+t("due")+": "+money(pl.due) : t("saleDone"));
+}
+function proceedSalePayload(payload, replaceOverlay){
+  if(payload.due > 0.009){
+    pendingSale = payload;
+    if(replaceOverlay) navReplaceNextOverlay = true;
+    openSheet(sheetHead("alert", t("dueAsk"),
+        t("remaining")+": "+money(payload.due)+" · "+t("paidAmount")+": "+money(payload.paid)+
+        " / "+money(payload.total))+
+      '<div class="sheet-actions">'+
+      '<button type="button" class="btn secondary" data-action="due-no">'+esc(t("dueNo"))+"</button>"+
+      '<button type="button" class="btn purple" data-action="due-yes">'+icon("check")+esc(t("dueYes"))+"</button>"+
+      "</div>");
+    return;
+  }
+  completeSale(payload);
+}
+/* Price-override warning: centered popup ABOVE the sell form.
+   Yes proceeds with the manual price; No (or Back) returns to
+   price editing with every typed value intact. */
+let pendingPriceOverride = null, priceOverrideOpen = false;
+function showPriceOverridePopup(payload, overrides){
+  pendingPriceOverride = payload;
+  if(document.getElementById("price-override-popup")) navReplaceNextOverlay = true;
+  closePriceOverridePopup(true);
+  priceOverrideOpen = true;
+  const ov = document.createElement("div");
+  ov.id = "price-override-popup"; ov.className = "dup-popup-overlay";
+  ov.innerHTML = '<div class="dup-popup supplier-due price-override" role="alertdialog" aria-modal="true">'+
+    '<div class="dup-popup-icon">'+icon("alert")+"</div>"+
+    "<h2>"+esc(t("priceOverrideTitle"))+"</h2>"+
+    '<p class="dup-popup-body">'+esc(t("priceOverrideBody"))+"</p>"+
+    '<div class="override-list">'+overrides.map(o =>
+      '<div class="override-row"><span>'+esc(o.label)+
+      (o.imei ? " · IMEI: "+esc(o.imei) : "")+"</span><b>"+
+      esc(money(o.setPrice))+" → "+esc(money(o.price))+"</b></div>").join("")+"</div>"+
+    '<div class="sheet-actions" style="margin-top:16px">'+
+    '<button type="button" class="btn secondary" data-action="price-override-no">'+esc(t("priceOverrideNo"))+"</button>"+
+    '<button type="button" class="btn purple" data-action="price-override-yes">'+icon("check")+esc(t("priceOverrideYes"))+"</button>"+
+    "</div></div>";
+  document.body.appendChild(ov);
+  navOverlayOpened({ type:"popup", popupKind:"price-override", element:ov });
+}
+function closePriceOverridePopup(keepPending){
+  const ov = document.getElementById("price-override-popup");
+  if(ov) ov.remove();
+  priceOverrideOpen = false;
+  if(!keepPending) pendingPriceOverride = null;
+  navRemoveOverlayEntry("popup", "price-override");
+}
+function confirmPriceOverride(){
+  const pl = pendingPriceOverride;
+  closePriceOverridePopup();
+  if(!pl) return;
+  pl.overrideConfirmed = true;
+  proceedSalePayload(pl, true);
+}
+function cancelPriceOverride(){
+  requestNavBack();   // closes only the warning; sell form continues below
 }
 function confirmDueSale(){
   const pl = pendingSale;
@@ -7611,6 +7984,9 @@ document.addEventListener("click", e => {
   else if(a === "person-report"){ const p = personById(id); if(p && can("peopleView")) personReportSheet(p); }
   else if(a === "view-nid-card"){ const p = personById(id); if(p) nidCardSheet(p); }
   else if(a === "person-due"){ const p = personById(id); if(p) personDueSheet(p, el.dataset.kind); }
+  else if(a === "open-due-payment"){ const p = personById(id); if(p) openDuePaymentSheet(p, el.dataset.kind); }
+  else if(a === "price-override-yes") confirmPriceOverride();
+  else if(a === "price-override-no") cancelPriceOverride();
   else if(a === "restore-bin"){ if(!isStaff()) restoreBinItem(id); }
   else if(a === "exit-staff") logout();
 });
@@ -7677,6 +8053,19 @@ document.addEventListener("input", e => {
   if(e.target.closest && e.target.closest('form[data-form="sale"]') &&
      e.target.classList.contains("sale-pay-amount"))
     updateSalePayUI(false);
+  if(e.target.name === "dueAmount"){
+    const form = e.target.closest('form[data-form="due-payment"]');
+    const hint = document.getElementById("due-remaining-hint");
+    const person = form ? personById(form.dataset.id) : null;
+    if(form && hint && person){
+      const due = form.dataset.kind === "dena" ? personDena(person) : personPawa(person);
+      const amt = num(e.target.value);
+      hint.textContent = amt > due
+        ? "⚠ " + t("dueOverAmount") + ": " + money(due)
+        : t("dueRemainingAfter") + ": " + money(Math.max(0, due - amt));
+      hint.className = "hint" + (amt > due ? " due-red" : "");
+    }
+  }
   if(e.target.name === "imei") updateRebuyAlert();
   if(e.target.closest && (e.target.closest(".stock-pay-row") ||
      e.target.name === "qty" || e.target.name === "buyPrice" || e.target.name === "imei"))
@@ -7801,6 +8190,26 @@ function normalizeState(){
   ["banks","models","stock","people","expenseHeads","expenses","transactions","memos","recycleBin","soldImeis"]
     .forEach(k => { if(!Array.isArray(S[k])) S[k] = []; });
   if(typeof S.cash !== "number") S.cash = num(S.cash);
+  if(!Array.isArray(S.duePayments)) S.duePayments = [];
+  S.duePayments = S.duePayments.filter(x => x && typeof x === "object").map(x => ({
+    id:x.id || uid(), personId:String(x.personId || ""),
+    kind:x.kind === "dena" ? "dena" : "pawa",
+    amount:num(x.amount), source:String(x.source || "cash"),
+    date:String(x.date || ""), time:String(x.time || ""),
+    actor:String(x.actor || ""), note:String(x.note || ""),
+    dueBefore:num(x.dueBefore), dueAfter:num(x.dueAfter),
+    allocations:Array.isArray(x.allocations)
+      ? x.allocations.filter(al => al && al.refId)
+          .map(al => ({ refId:String(al.refId), amount:num(al.amount) }))
+      : []
+  })).filter(x => x.amount > 0 && x.personId);
+  /* Optional selling price: legacy 0/empty means no set price. */
+  (S.stock || []).forEach(b => {
+    b.sellPrice = b.sellPrice != null && num(b.sellPrice) > 0 ? num(b.sellPrice) : null;
+  });
+  (S.deletedStock || []).forEach(b => {
+    b.sellPrice = b.sellPrice != null && num(b.sellPrice) > 0 ? num(b.sellPrice) : null;
+  });
   if(!Array.isArray(S.moneyHistory)) S.moneyHistory = [];
   S.moneyHistory = S.moneyHistory.filter(x => x && typeof x === "object").map(x => ({
     id:x.id || uid(), at:num(x.at), date:String(x.date || ""), time:String(x.time || ""),

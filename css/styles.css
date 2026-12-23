@@ -2297,3 +2297,27 @@ label.person-toggle-row{cursor:pointer}
     .settings-acc-chevron{transition:none}
   }
 }
+
+/* Due receive/pay section (Customer pawa / Supplier dena pages) */
+.due-section{margin-bottom:14px}
+.due-section-row{align-items:center}
+.due-section-row .grow{min-width:0}
+.due-section-row .t,.due-section-row .s{overflow-wrap:anywhere}
+.due-section-end{display:flex;flex-direction:column;align-items:flex-end;gap:7px;flex:none}
+.due-section-end .btn{min-height:42px;white-space:nowrap}
+.due-section-empty{margin-bottom:14px;padding:18px 14px}
+@media(max-width:360px){
+  .due-section-end .btn{padding:8px 10px;font-size:13px}
+  .due-section-end .amt{font-size:15px}
+}
+/* Sell: set-price hint under each mobile + override warning list */
+.sale-item-row .sale-set-price{font-weight:700;color:var(--teal)}
+html[data-theme="dark"] .sale-item-row .sale-set-price{color:var(--teal-2)}
+.override-list{margin-top:14px;display:grid;gap:8px;text-align:left}
+.override-row{display:flex;justify-content:space-between;align-items:center;gap:12px;
+  padding:10px 12px;border-radius:13px;background:var(--surface-2);
+  border:1px solid var(--border);font-size:13.5px}
+.override-row span{min-width:0;overflow-wrap:anywhere;color:var(--muted);font-weight:600}
+.override-row b{flex:none;white-space:nowrap}
+.dup-popup.price-override{max-width:400px}
+.dup-popup.price-override .sheet-actions .btn{min-height:50px}
