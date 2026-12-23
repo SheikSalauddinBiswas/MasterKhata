@@ -2145,26 +2145,29 @@ label.cr-check{display:flex;align-items:center;gap:12px}
 /* ---------- Settings Language/Day-Night + per-user access ---------- */
 @media screen{
 .settings-prefs{padding:6px 16px}
-.pref-row{display:flex;align-items:center;gap:14px;padding:13px 0;border-bottom:1px solid var(--border)}
+/* Label line on top, segmented pills full-width below: the pills can
+   never squeeze into / overlap the label text at phone widths. */
+.pref-row{display:flex;flex-direction:column;align-items:stretch;gap:10px;padding:13px 0;border-bottom:1px solid var(--border)}
 .pref-row:last-child{border-bottom:none}
-.pref-label{display:flex;align-items:center;gap:9px;flex:1;min-width:0;font-weight:800;font-size:16px}
+.pref-label{display:flex;align-items:center;gap:9px;min-width:0;font-weight:800;font-size:16px}
 .pref-label svg.ic{width:22px;height:22px;color:var(--accent);flex:none}
-.pref-label small{display:block;font-size:12.5px;font-weight:600;color:var(--dim);margin-top:1px}
-.pref-seg{display:flex;gap:4px;background:var(--surface-alt);border:1px solid var(--border);border-radius:99px;padding:4px;flex:none}
-.pref-seg-item{display:flex;align-items:center;gap:7px;min-height:44px;padding:9px 15px;border-radius:99px;
+.pref-label>span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pref-label small{flex:none;white-space:nowrap;font-size:12.5px;font-weight:600;color:var(--dim)}
+.pref-seg{display:flex;gap:4px;width:100%;box-sizing:border-box;background:var(--surface-alt);border:1px solid var(--border);border-radius:99px;padding:4px}
+.pref-seg-item{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:9px 10px;border-radius:99px;
   font-weight:800;font-size:15px;color:var(--dim);background:transparent;border:none;cursor:pointer;
   transition:background .3s,color .3s,transform .18s}
-.pref-seg-item svg.ic{width:19px;height:19px}
+.pref-seg-item>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pref-seg-item svg.ic{width:19px;height:19px;flex:none}
 .pref-seg-item:active{transform:scale(.94)}
 .pref-seg-item.active{background:#16a34a;color:#fff;box-shadow:0 2px 8px rgba(22,163,74,.35)}
 html[data-theme="dark"] .pref-seg-item.active{background:#22c55e;color:#052e16}
-.pref-check{display:grid;place-items:center;width:19px;height:19px;border-radius:50%;background:#fff;color:#16a34a}
+.pref-check{display:grid;place-items:center;flex:none;width:19px;height:19px;border-radius:50%;background:#fff;color:#16a34a}
 .pref-check svg.ic{width:12px;height:12px}
 @media(max-width:430px){
-  /* Keep the control beside its label, never stacked below it. */
-  .pref-row{gap:10px}
+  .pref-row{gap:9px;padding:12px 0}
   .pref-label{font-size:15px}
-  .pref-seg-item{padding:8px 11px;font-size:14px;min-height:42px}
+  .pref-seg-item{padding:8px 6px;font-size:14px;min-height:42px;gap:6px}
 }
 .perm-list{border:1px solid var(--border);border-radius:18px;overflow:hidden;background:var(--bg)}
 /* .field label{display:block} must not stack the switch below the text:
