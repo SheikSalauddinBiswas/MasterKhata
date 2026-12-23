@@ -111,7 +111,7 @@ const T = {
     search:'সার্চ করুন…', available:'আছে', each:'প্রতি পিস', delete:'মুছুন',
     dualRole:'কাস্টমার + সাপ্লায়ার', customerOnly:'কাস্টমার', supplierOnly:'সাপ্লায়ার',
     settings:'সেটিংস', language:'ভাষা', theme:'Day/Night মোড',
-    holdDelete:'মুছতে ২ সেকেন্ড চেপে ধরে রাখুন', movedToBin:'রিসাইকেল বিনে পাঠানো হয়েছে',
+    holdDelete:'মুছতে ৩ সেকেন্ড চেপে ধরে রাখুন', movedToBin:'রিসাইকেল বিনে পাঠানো হয়েছে',
     recycleBin:'রিসাইকেল বিন', restore:'ফিরিয়ে আনুন', deleteForever:'চিরতরে মুছুন',
     binEmpty:'রিসাইকেল বিন খালি।',
     binHint:'মুছে ফেলা জিনিস এখানে থাকে। ফিরিয়ে আনতে পারেন, অথবা ২ দিন পর নিজে থেকেই চিরতরে মুছে যাবে।',
@@ -222,7 +222,7 @@ const T = {
     dueOverAmount:'Due-এর চেয়ে বেশি টাকা দেওয়া যাবে না',
     dueReceivedDone:'Due টাকা নেওয়া হয়েছে', duePaidDone:'Due টাকা দেওয়া হয়েছে',
     duePaymentHistory:'Due নেওয়া/দেওয়ার হিস্ট্রি',
-    typeDueReceive:'Due টাকা নেওয়া', typeDuePay:'Due টাকা দেওয়া', typeSaleDelete:'Sale delete (টাকা ফেরত)', typeStockDelete:'Stock delete (টাকা ফেরত)', deleteSale:'Sale মুছুন', saleDeleted:'Sale মুছে stock ও টাকা ফেরত আনা হয়েছে', deleteSaleHint:'Sale মুছলে মোবাইল stock-এ ফেরত আসবে, নেওয়া টাকা Cash/Bank থেকে কেটে ফেরত যাবে, customer due মুছে যাবে। কারণ লিখে ২ সেকেন্ড চেপে ধরুন।', saleDeleteBlocked:'এই IMEI এখন আবার stock-এ আছে — আগে ওই stock সরিয়ে তারপর sale মুছুন', saleRestoreBlocked:'Stock-এ এই মোবাইল আর নেই — sale ফিরিয়ে আনা যাবে না', refundBack:'টাকা ফেরত', dueRemoved:'Due মুছে গেছে', stockReturned:'Stock-এ ফেরত', auditHistory:'Audit History (কে কী বদলালো)', auditHint:'কে, কখন, কী delete/change করেছে, কেন, আর কোন stock/sale/customer/supplier/Cash-Bank-এ কত টাকার effect পড়েছে — সব এখানে থাকবে।', auditEmpty:'এখনো কোনো delete/change history নেই।', auditAll:'সব', auditDelete:'Delete', auditChange:'Change', auditRestore:'Restore', auditReason:'কারণ', auditEffects:'Effect',
+    typeDueReceive:'Due টাকা নেওয়া', typeDuePay:'Due টাকা দেওয়া', typeSaleDelete:'Sale delete (টাকা ফেরত)', typeStockDelete:'Stock delete (টাকা ফেরত)', deleteSale:'Sale মুছুন', saleDeleted:'Sale মুছে stock ও টাকা ফেরত আনা হয়েছে', deleteSaleHint:'Sale মুছলে মোবাইল stock-এ ফেরত আসবে, নেওয়া টাকা Cash/Bank থেকে কেটে ফেরত যাবে, customer due মুছে যাবে। কারণ লিখে ৩ সেকেন্ড চেপে ধরুন।', saleDeleteBlocked:'এই IMEI এখন আবার stock-এ আছে — আগে ওই stock সরিয়ে তারপর sale মুছুন', saleRestoreBlocked:'Stock-এ এই মোবাইল আর নেই — sale ফিরিয়ে আনা যাবে না', refundBack:'টাকা ফেরত', dueRemoved:'Due মুছে গেছে', stockReturned:'Stock-এ ফেরত', auditHistory:'Audit History (কে কী বদলালো)', auditHint:'কে, কখন, কী delete/change করেছে, কেন, আর কোন stock/sale/customer/supplier/Cash-Bank-এ কত টাকার effect পড়েছে — সব এখানে থাকবে।', auditEmpty:'এখনো কোনো delete/change history নেই।', auditAll:'সব', auditDelete:'Delete', auditChange:'Change', auditRestore:'Restore', auditReason:'কারণ', auditEffects:'Effect',
     receiveIn:'টাকা জমা হবে', payOutFrom:'টাকা কাটবে',
     stockPaidFull:'পুরো টাকা পরিশোধ হয়েছে ✓', paidToSupplier:'পরিশোধ করা হয়েছে',
     supplierDueAsk:'বাকি টাকা কি supplier-এর কাছে due থাকবে?',
@@ -292,7 +292,7 @@ const T = {
     dangerZone:'Danger zone — data clean', resetBusiness:'শুধু business data clean করুন',
     resetBusinessHint:'Stock, sale, customer/supplier, টাকা-পয়সা, model সব মুছে যাবে। দোকানের নাম/logo, admin password আর user থেকে যাবে।',
     factoryReset:'Full factory reset', factoryResetHint:'সবকিছু মুছে যাবে — দোকানের তথ্য, admin password, user সহ। App আবার প্রথম সেটআপ থেকে শুরু হবে।',
-    resetConfirmHint:'নিশ্চিত করতে admin password দিন, RESET লিখুন, তারপর বাটনটা ২ সেকেন্ড চেপে ধরে রাখুন।',
+    resetConfirmHint:'নিশ্চিত করতে admin password দিন, RESET লিখুন, তারপর বাটনটা ৩ সেকেন্ড চেপে ধরে রাখুন।',
     typeReset:'নিশ্চিত করতে RESET লিখুন', resetDone:'Business data clean হয়ে গেছে', factoryDone:'Factory reset হয়ে গেছে — নতুন সেটআপ করুন',
     showPassword:'Password দেখুন', hidePassword:'Password লুকান', loading:'Loading…',
     staffPasswordHint:'User-এর password/PIN আর access admin-ই সেট করে দেবে।',
@@ -305,7 +305,7 @@ const T = {
     restoreHint:'আগের backup file select করলে summary দেখাবে; confirm করলেই বর্তমান সব data ওই file-এর data দিয়ে বদলে যাবে (cloud-এও)।',
     restorePick:'Backup file বাছুন', restoreFile:'File', restoreExported:'Backup নেওয়া হয়েছিল',
     restoreCounts:'Backup-এ যা আছে', restoreOverwriteWarn:'সতর্কতা: Restore করলে এখনকার সব data মুছে backup file-এর data বসবে। এটা ফেরানো যাবে না — আগে দরকার হলে এখনকার data-রও একটা backup নিয়ে রাখুন।',
-    restoreConfirmHint:'নিশ্চিত করতে বর্তমান admin password দিন, তারপর Restore বাটনটা ২ সেকেন্ড চেপে ধরে রাখুন। Restore-এর পর login page আসবে (backup-এর admin password দিয়ে ঢুকুন)।',
+    restoreConfirmHint:'নিশ্চিত করতে বর্তমান admin password দিন, তারপর Restore বাটনটা ৩ সেকেন্ড চেপে ধরে রাখুন। Restore-এর পর login page আসবে (backup-এর admin password দিয়ে ঢুকুন)।',
     restoreHold:'Restore করুন (hold)', restoreDone:'Restore হয়ে গেছে — login করুন',
     backupInvalid:'এই file-টা সঠিক MasterKhata backup নয় — বর্তমান data-তে কিছু হয়নি',
     backupTooLarge:'Backup file-টা অনেক বড় — বর্তমান data-তে কিছু হয়নি',
@@ -394,7 +394,7 @@ const T = {
     search:'Search…', available:'available', each:'each', delete:'Delete',
     dualRole:'Customer + Supplier', customerOnly:'Customer', supplierOnly:'Supplier',
     settings:'Settings', language:'Language', theme:'Day/Night mode',
-    holdDelete:'Hold for 2 seconds to delete', movedToBin:'Moved to recycle bin',
+    holdDelete:'Hold for 3 seconds to delete', movedToBin:'Moved to recycle bin',
     recycleBin:'Recycle bin', restore:'Restore', deleteForever:'Delete forever',
     binEmpty:'Recycle bin is empty.',
     binHint:'Deleted items stay here. Restore them, or they are permanently deleted automatically after 2 days.',
@@ -505,7 +505,7 @@ const T = {
     dueOverAmount:'Cannot enter more than the due amount',
     dueReceivedDone:'Due money received', duePaidDone:'Due money paid',
     duePaymentHistory:'Due receive/pay history',
-    typeDueReceive:'Due received', typeDuePay:'Due paid', typeSaleDelete:'Sale deleted (money reversed)', typeStockDelete:'Stock deleted (money refunded)', deleteSale:'Delete sale', saleDeleted:'Sale deleted — stock and money returned', deleteSaleHint:'Deleting returns the mobile(s) to stock, reverses received money from Cash/Bank and removes customer due. Write a reason and hold for 2 seconds.', saleDeleteBlocked:'This IMEI is in stock again — remove that stock first, then delete the sale', saleRestoreBlocked:'This mobile is no longer in stock — the sale cannot be restored', refundBack:'Money back', dueRemoved:'Due removed', stockReturned:'Returned to stock', auditHistory:'Audit History', auditHint:'Who deleted/changed what, when, why, and the effect on stock/sale/customer/supplier/Cash-Bank amounts.', auditEmpty:'No delete/change history yet.', auditAll:'All', auditDelete:'Delete', auditChange:'Change', auditRestore:'Restore', auditReason:'Reason', auditEffects:'Effects',
+    typeDueReceive:'Due received', typeDuePay:'Due paid', typeSaleDelete:'Sale deleted (money reversed)', typeStockDelete:'Stock deleted (money refunded)', deleteSale:'Delete sale', saleDeleted:'Sale deleted — stock and money returned', deleteSaleHint:'Deleting returns the mobile(s) to stock, reverses received money from Cash/Bank and removes customer due. Write a reason and hold for 3 seconds.', saleDeleteBlocked:'This IMEI is in stock again — remove that stock first, then delete the sale', saleRestoreBlocked:'This mobile is no longer in stock — the sale cannot be restored', refundBack:'Money back', dueRemoved:'Due removed', stockReturned:'Returned to stock', auditHistory:'Audit History', auditHint:'Who deleted/changed what, when, why, and the effect on stock/sale/customer/supplier/Cash-Bank amounts.', auditEmpty:'No delete/change history yet.', auditAll:'All', auditDelete:'Delete', auditChange:'Change', auditRestore:'Restore', auditReason:'Reason', auditEffects:'Effects',
     receiveIn:'Money received in', payOutFrom:'Money paid from',
     stockPaidFull:'Full amount paid ✓', paidToSupplier:'Paid',
     supplierDueAsk:'Keep the remaining amount as due to the supplier?',
@@ -575,7 +575,7 @@ const T = {
     dangerZone:'Danger zone — clean data', resetBusiness:'Clean business data only',
     resetBusinessHint:'Stock, sales, customers/suppliers, money and models are cleared. Shop name/logo, admin password and users stay.',
     factoryReset:'Full factory reset', factoryResetHint:'Everything is cleared — shop details, admin password and users too. The app starts again from first-time setup.',
-    resetConfirmHint:'To confirm, enter the admin password, type RESET, then hold the button for 2 seconds.',
+    resetConfirmHint:'To confirm, enter the admin password, type RESET, then hold the button for 3 seconds.',
     typeReset:'Type RESET to confirm', resetDone:'Business data cleaned', factoryDone:'Factory reset done — please set up again',
     showPassword:'Show password', hidePassword:'Hide password', loading:'Loading…',
     staffPasswordHint:'The admin sets each user password/PIN and access.',
@@ -588,7 +588,7 @@ const T = {
     restoreHint:'Pick a previous backup file to see its summary; confirming replaces all current data with the file data (cloud too).',
     restorePick:'Choose backup file', restoreFile:'File', restoreExported:'Backed up on',
     restoreCounts:'In this backup', restoreOverwriteWarn:'Warning: Restore erases all current data and puts the backup data in its place. This cannot be undone — take a backup of the current data first if needed.',
-    restoreConfirmHint:'To confirm, enter the current admin password, then hold the Restore button for 2 seconds. After restore you will see the login page (log in with the backup admin password).',
+    restoreConfirmHint:'To confirm, enter the current admin password, then hold the Restore button for 3 seconds. After restore you will see the login page (log in with the backup admin password).',
     restoreHold:'Restore (hold)', restoreDone:'Restore complete — please log in',
     backupInvalid:'This file is not a valid MasterKhata backup — current data was not touched',
     backupTooLarge:'That backup file is too large — current data was not touched',
@@ -2857,9 +2857,9 @@ function closeDuplicateImeiPopup(){
   navRemoveOverlayEntry("popup", "duplicate");
 }
 
-/* Delete = press & hold 2 seconds (a normal tap never deletes).
+/* Delete = press & hold 3 seconds (a normal tap never deletes).
    Markup: <button class="hold-delete" data-hold="del-model" data-id="…"> */
-const HOLD_MS = 2000;
+const HOLD_MS = 3000;
 function holdBtn(action, id, opts){
   opts = opts || {};
   const label = opts.label || t("delete");
@@ -8021,7 +8021,7 @@ function handleForm(form){
     save(); closeSheet(); render(); toast(t("saved"));
   }
   else if(kind === "reset-data"){
-    toast(t("holdDelete"));   // reset only fires on the 2s hold, never on Enter/tap
+    toast(t("holdDelete"));   // reset only fires on the 3s hold, never on Enter/tap
   }
   else if(kind === "memo-verify"){
     verifyMemoCode(get("memoCode"));   // manual Unique ID fallback
@@ -8526,7 +8526,7 @@ function cancelDueSale(){
 }
 
 /* ---------------- Global events ---------------- */
-/* Hold-to-delete: press starts a 2s timer + progress fill; releasing early cancels. */
+/* Hold-to-delete: press starts a 3s timer + progress fill; releasing early cancels. */
 let holdTimer = null, holdEl = null, holdFired = false;
 function cancelHold(){
   if(holdTimer) clearTimeout(holdTimer);

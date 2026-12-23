@@ -405,7 +405,7 @@ html[data-theme="dark"] .tabbar button.active{color:var(--teal-2)}
 .toast svg{width:19px;height:19px;color:#34d399}
 @keyframes toastIn{from{opacity:0;transform:translateY(14px) scale(.95)}to{opacity:1;transform:none}}
 
-/* ---------- Hold-to-delete (2s press, progress fill) ---------- */
+/* ---------- Hold-to-delete (3s press, progress fill) ---------- */
 .hold-delete{
   position:relative;overflow:hidden;border-radius:12px;padding:8px;color:var(--rose);
   display:inline-flex;align-items:center;justify-content:center;gap:7px;
@@ -415,7 +415,7 @@ html[data-theme="dark"] .tabbar button.active{color:var(--teal-2)}
   position:absolute;inset:0;background:rgba(244,63,94,.28);
   transform:scaleX(0);transform-origin:left center;pointer-events:none;
 }
-.hold-delete.holding .hold-fill{animation:holdFill 2s linear forwards}
+.hold-delete.holding .hold-fill{animation:holdFill 3s linear forwards}
 .hold-delete.holding svg.ic{animation:iconPop .45s ease infinite}
 @keyframes holdFill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 .hold-delete.wide{
