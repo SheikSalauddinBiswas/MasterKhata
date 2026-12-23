@@ -4369,14 +4369,14 @@ function moneyReportHtml(){
       icon("printer")+esc(t("printReport"))+"</button></div>"+
     '<p class="muted money-filter-hint">'+esc(t("moneyFilterHint"))+"</p>"+
     '<div class="card money-controls"><div class="money-filter-grid">'+
-      '<label class="cr-field"><span>'+esc(t("source"))+"</span>"+
+      '<div class="cr-field"><span>'+esc(t("source"))+"</span>"+
         comboBox({ name:"moneySource", options:sourceOptions,
           selected:moneyFilter.source, label:t("source"),
-          onPick:"money-source" })+"</label>"+
-      '<label class="cr-field"><span>'+esc(t("crSort"))+"</span>"+
+          onPick:"money-source" })+"</div>"+
+      '<div class="cr-field"><span>'+esc(t("crSort"))+"</span>"+
         comboBox({ name:"moneySort", options:sortOptions,
           selected:moneyFilter.sort, label:t("crSort"),
-          onPick:"money-sort" })+"</label>"+
+          onPick:"money-sort" })+"</div>"+
       '<label class="cr-field"><span>'+esc(t("crFrom"))+"</span>"+
         '<input type="date" data-money="from" value="'+esc(moneyFilter.from)+'"></label>'+
       '<label class="cr-field"><span>'+esc(t("crTo"))+"</span>"+
@@ -7251,6 +7251,19 @@ document.addEventListener("click", e => {
   if(!(e.target.closest && e.target.closest(".supplier-combo, .customer-combo, .combo"))) closeComboLists();
   const btn = e.target.closest("button");
   if(btn){ btn.classList.remove("clicked"); void btn.offsetWidth; btn.classList.add("clicked"); }
+  if(e.target.classList && e.target.classList.contains("combo-input")){
+    const combo = e.target.closest(".combo");
+    const list = combo && combo.querySelector(".combo-list");
+    if(combo && list && list.hidden){
+      const cfg = comboRegistry[combo.dataset.combo] || { options:[] };
+      const hidden = combo.querySelector('input[type="hidden"]');
+      closeComboLists(list);
+      list.innerHTML = comboListHtml(combo.dataset.combo, cfg.options,
+        hidden ? hidden.value : "");
+      list.hidden = false;
+      e.target.select();
+    }
+  }
   const el = e.target.closest("[data-action]");
   if(!el) return;
   const a = el.dataset.action, id = el.dataset.id;
@@ -7548,11 +7561,9 @@ document.addEventListener("input", e => {
     if(hidden) hidden.value = exact ? exact.value : (cfg.allowNew ? typed : "");
     const list = combo && combo.querySelector(".combo-list");
     if(list){
-      if(typed){
-        list.innerHTML = comboListHtml(combo.dataset.combo,
-          comboMatches(cfg.options, typed), hidden ? hidden.value : "");
-        list.hidden = false;
-      } else list.hidden = true;
+      list.innerHTML = comboListHtml(combo.dataset.combo,
+        comboMatches(cfg.options, typed), hidden ? hidden.value : "");
+      list.hidden = false;
     }
   }
   if(e.target.classList && e.target.classList.contains("supplier-input")){
