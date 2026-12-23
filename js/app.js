@@ -3702,8 +3702,8 @@ function viewPeople(){
             "</div></div>" +
           personDueChips(p) +
           (p.isCustomer && can("peopleEdit")
-            ? '<div class="person-toggle-row"><span>'+esc(t("asSupplier"))+"</span>" +
-              '<label class="switch" title="'+esc(t("asSupplier"))+'"><input type="checkbox" data-action-change="toggle-supplier" data-id="'+p.id+'" '+(p.isSupplier ? "checked" : "")+'><span class="track"></span></label></div>'
+            ? '<label class="person-toggle-row"><span class="toggle-row-label">'+esc(t("asSupplier"))+"</span>" +
+              '<span class="switch" title="'+esc(t("asSupplier"))+'"><input type="checkbox" data-action-change="toggle-supplier" data-id="'+p.id+'" '+(p.isSupplier ? "checked" : "")+'><span class="track"></span></span></label>'
             : "") +
           '<div class="person-actions">' +
             (can("peopleEdit") ? '<button type="button" class="person-action edit" data-action="edit-person" data-id="'+p.id+'">'+icon("edit")+"<span>"+esc(t("edit"))+"</span></button>" : "") +
@@ -4822,14 +4822,14 @@ function customReportControlsHtml(){
       crSelect("supplierId", t("supplier"),
         [["", t("crAllSuppliers")]].concat((S.people || [])
           .filter(p => p.isSupplier).map(p => [p.id, p.name])), customReport.supplierId) +
-      '<label class="cr-check"><input type="checkbox" data-cr="inStockOnly"'+
-        (customReport.inStockOnly ? " checked" : "")+"><span>"+
-        esc(t("crInStockOnly"))+"</span></label>";
+      '<label class="cr-check"><span class="toggle-row-label">'+
+        esc(t("crInStockOnly"))+'</span><span class="switch"><input type="checkbox" data-cr="inStockOnly"'+
+        (customReport.inStockOnly ? " checked" : "")+'><span class="track"></span></span></label>';
   }
   else if(sec === "customers" || sec === "suppliers"){
-    h += '<label class="cr-check"><input type="checkbox" data-cr="dueOnly"'+
-      (customReport.dueOnly ? " checked" : "")+"><span>"+
-      esc(t("crDueOnly"))+"</span></label>";
+    h += '<label class="cr-check"><span class="toggle-row-label">'+
+      esc(t("crDueOnly"))+'</span><span class="switch"><input type="checkbox" data-cr="dueOnly"'+
+      (customReport.dueOnly ? " checked" : "")+'><span class="track"></span></span></label>';
   }
   else if(sec === "due"){
     h += crSelect("dueKind", t("crKind"),
@@ -5269,8 +5269,9 @@ function soldImeiInfo(v){
 function rebuyBoxHtml(excludeImei){
   return '<div class="rebuy-box" id="rebuy-box" hidden data-exclude="'+esc(excludeImei || "")+'">'+
     '<div class="rebuy-alert" id="rebuy-alert"></div>'+
-    '<label class="rebuy-check"><input type="checkbox" name="rebuy" id="rebuy-tick">'+
-    '<span>'+esc(t("rebuy"))+"</span></label>"+
+    '<label class="rebuy-check"><span class="toggle-row-label">'+esc(t("rebuy"))+"</span>"+
+    '<span class="switch"><input type="checkbox" name="rebuy" id="rebuy-tick">'+
+    '<span class="track"></span></span></label>'+
     '<p class="hint">'+esc(t("imeiSoldHint"))+"</p></div>";
 }
 function updateRebuyAlert(){
@@ -6302,9 +6303,9 @@ function openPersonSheet(person){
       '<textarea name="otherData" rows="3" placeholder="'+esc(t("otherDataPh"))+'">'+
       esc(p.otherData || "")+"</textarea>"))+
     (supplierOnly ? "" :
-    '<div class="row-item" style="border:1px solid var(--border);border-radius:14px;margin-bottom:6px">'+
+    '<label class="row-item toggle-row" style="border:1px solid var(--border);border-radius:14px;margin-bottom:6px">'+
       '<div class="grow"><div class="t">'+esc(t("asSupplier"))+'</div><div class="s">'+esc(t("asSupplierHint"))+"</div></div>"+
-      '<label class="switch"><input type="checkbox" name="asSupplier"'+(p.isSupplier ? " checked" : "")+'><span class="track"></span></label></div>')+
+      '<span class="switch"><input type="checkbox" name="asSupplier"'+(p.isSupplier ? " checked" : "")+'><span class="track"></span></span></label>')+
     formActions()+
   "</form>");
 }
