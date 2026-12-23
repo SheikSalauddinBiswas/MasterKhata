@@ -2332,3 +2332,45 @@ html[data-theme="dark"] .sale-item-row .sale-set-price{color:var(--teal-2)}
 .override-row b{flex:none;white-space:nowrap}
 .dup-popup.price-override{max-width:400px}
 .dup-popup.price-override .sheet-actions .btn{min-height:50px}
+
+/* ---------- Full-width dropdowns (md): Cash/Bank payment source +
+   Sell IMEI. Payment source takes the whole row width so bank name +
+   balance read clearly; amount + remove sit on the line below. Sell
+   IMEI field is full width (add/scan buttons below it), so its list
+   spans the sheet and model/IMEI/price details show without clipping. */
+.field .combo,.field .supplier-combo{width:100%;box-sizing:border-box}
+.combo-wide{width:100%}
+.combo-wide .combo-list{left:0;right:0;width:100%;box-sizing:border-box;max-height:320px}
+.combo-wide .combo-option{
+  flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;
+  padding:12px 14px;min-height:54px;
+}
+.combo-wide .combo-option-name{
+  white-space:normal;overflow:visible;text-overflow:clip;
+  overflow-wrap:anywhere;word-break:break-word;line-height:1.35;width:100%;
+}
+.combo-wide .combo-option-sub{
+  white-space:normal;overflow-wrap:anywhere;line-height:1.4;font-size:14px;
+}
+.combo-imei .combo-option-name{letter-spacing:.4px;font-size:16.5px}
+.combo-imei .combo-option-sub{font-weight:600;color:var(--accent)}
+.pay-row{
+  display:grid;grid-template-columns:minmax(0,1fr) auto;gap:9px;
+  align-items:stretch;
+}
+.pay-row .combo{grid-column:1/-1;width:100%;min-width:0}
+.pay-row .combo-input{font-size:15.5px;width:100%;box-sizing:border-box}
+.pay-row .pay-amount{grid-column:1;min-width:0;width:100%;box-sizing:border-box;min-height:50px}
+.pay-row .pay-remove{grid-column:2;width:50px;min-height:50px}
+.sale-imei-row{
+  display:grid;grid-template-columns:1fr 1fr;gap:9px;align-items:stretch;width:100%;
+}
+.sale-imei-row #sale-imei-wrap{grid-column:1/-1;width:100%;min-width:0}
+.sale-imei-row .combo{width:100%}
+.sale-imei-row .add-imei-btn,.sale-imei-row .scan-btn{
+  width:100%;min-height:50px;display:grid;place-items:center;
+}
+@media(max-width:360px){
+  .combo-wide .combo-option{padding:11px 12px}
+  .pay-row .pay-remove{width:46px}
+}

@@ -3238,7 +3238,8 @@ function selectSaleUnit(batch){
 function saleImeiCombo(modelId, selectedBatchId){
   return comboBox({ name:"saleBatchId", options:saleImeiOptions(modelId),
     selected:selectedBatchId || "", label:t("saleImei"),
-    placeholder:t("saleImeiPh"), onPick:"sale-imei", inputClass:"sale-imei-input" });
+    placeholder:t("saleImeiPh"), onPick:"sale-imei", inputClass:"sale-imei-input",
+    comboClass:"combo-wide combo-imei" });
 }
 function customerListHtml(list){
   if(!list.length) return '<div class="supplier-empty">' + esc(t("customerNewHint")) + "</div>";
@@ -5616,7 +5617,7 @@ function comboBox(opts){
   comboRegistry[id] = { options, allowNew:!!opts.allowNew, onPick:opts.onPick || "" };
   const sel = options.find(o => String(o.value) === selected);
   const ph = opts.placeholder || ((opts.label ? opts.label+" — " : "") + t("comboPh"));
-  return '<div class="combo" data-combo="'+id+'">'+
+  return '<div class="combo'+(opts.comboClass ? " "+esc(opts.comboClass) : "")+'" data-combo="'+id+'">'+
     '<input class="combo-input'+(opts.inputClass ? " "+esc(opts.inputClass) : "")+'" placeholder="'+esc(ph)+'" value="'+esc(sel ? sel.label : "")+'" autocomplete="off">'+
     '<input type="hidden"'+(opts.name ? ' name="'+esc(opts.name)+'"' : "")+
       (opts.hiddenClass ? ' class="'+esc(opts.hiddenClass)+'"' : "")+' value="'+esc(selected)+'">'+
@@ -5632,7 +5633,7 @@ function sourceCombo(name, includeDue, opts){
   const options = [{ value:"cash", label:t("cash"), sub:bal(S.cash), search:"cash নগদ" }];
   S.banks.forEach(b => options.push({ value:b.id, label:b.name, sub:bal(b.balance), search:"bank ব্যাংক" }));
   if(includeDue) options.push({ value:"due", label:t("notPaid"), search:"due বাকি" });
-  return comboBox({ name, options, label:opts.label || t("source"),
+  return comboBox({ name, options, label:opts.label || t("source"), comboClass:"combo-wide",
     placeholder:opts.placeholder, hiddenClass:opts.hiddenClass, onPick:opts.onPick || "",
     selected:opts.selected != null ? opts.selected : (opts.placeholder ? "" : "cash") });
 }
