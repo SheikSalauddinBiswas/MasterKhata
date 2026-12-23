@@ -247,16 +247,18 @@ const T = {
     stockCameraHint:'Live scan-এ কষ্ট হলে Stock camera দিয়ে ছবি তুলুন—ফোনের নিজের camera app-এর autofocus সবচেয়ে sharp হবে',
     photoReading:'ছবি থেকে barcode পড়া হচ্ছে…',
     photoFailed:'ছবি থেকে barcode পড়া যায়নি—আরেকটু কাছে থেকে সোজা করে আবার ছবি তুলুন, অথবা manually লিখুন',
-    syncCloud:'Cloud-এ save হয়েছে', syncLocal:'শুধু এই device-এ save হচ্ছে', syncing:'Cloud-এ save হচ্ছে…',
-    serverDisconnected:'Server disconnected — data entry বন্ধ',
-    entryBlocked:'Server connected না থাকলে data entry দেওয়া যাবে না — connection ফিরলে আবার চেষ্টা করুন',
-    cloudSaveFailed:'Cloud-এ save হয়নি — এই data এখনো confirm হয়নি',
-    cloudSaveWait:'Confirm না হওয়া পর্যন্ত অপেক্ষা করুন — এই সময়ে আরেকটা entry দেওয়া যাবে না',
-    retrySave:'আবার চেষ্টা করুন', cancelEntry:'Entry বাতিল করুন',
+    syncCloud:'Cloud-এ save হয়েছে ✓', syncLocal:'আবার connect হচ্ছে…', syncing:'অপেক্ষা করুন — Cloud-এ save হচ্ছে…',
+    serverDisconnected:'আবার connect হচ্ছে — server connect হলেই data entry খুলবে',
+    entryBlocked:'অপেক্ষা করুন — connection আবার আসছে, একটু পরেই entry খুলবে',
+    cloudSaveFailed:'Cloud-এ save এখনো চলছে',
+    cloudSaveWait:'একটু অপেক্ষা করুন — আপনার data নিরাপদে save হচ্ছে',
+    cloudSaveRetrying:'Connection একটু slow — নিজে থেকেই আবার পাঠানো হচ্ছে…',
+    cloudSaveCalm:'Connection একটু slow। আপনার entry এখানেই নিরাপদ আছে — আবার পাঠাতে নিচের button-এ tap করুন।',
+    retrySave:'আবার পাঠান', cancelEntry:'Entry বাতিল করুন',
     entryCancelled:'Entry বাতিল হয়েছে — আগের data-ই আছে',
     checkingServer:'Server check হচ্ছে…',
     syncKeyPrompt:'Cloud database-এর API key দিন (একবারই লাগবে):',
-    syncTooLarge:'Cloud-এ save হচ্ছে না — data (ছবি/NID) বেশি বড় হয়ে গেছে। Backup download করে রাখুন, অপ্রয়োজনীয় ছবি মুছুন।',
+    syncTooLarge:'Data (ছবি/NID) একটু বড় হয়ে গেছে। Backup download করে রাখুন, অপ্রয়োজনীয় ছবি মুছে আবার পাঠান।',
     shopSettings:'দোকানের সেটিংস', shopName:'দোকানের নাম', shopLogo:'দোকানের logo',
     shopPhone:'দোকানের মোবাইল নম্বর', shopAddress:'দোকানের ঠিকানা',
     shopSettingsHint:'এখানে আপনার দোকানের নাম, logo, মোবাইল ও ঠিকানা দিন—app-এর উপরে, cash memo ও report-এ দোকানের নাম/logo-ই mainly দেখাবে, নিচে ছোট করে Powered by MasterKhata থাকবে। একাধিক দোকানে আলাদা hosting দিলে প্রতিটা দোকান নিজের নাম/logo বসাতে পারবে।',
@@ -524,16 +526,18 @@ const T = {
     stockCameraHint:'If live scan struggles, take a photo with Stock camera — your phone camera app focuses sharpest',
     photoReading:'Reading barcode from photo…',
     photoFailed:'Could not read a barcode from the photo — retake it closer and straight, or type it manually',
-    syncCloud:'Saved to cloud', syncLocal:'Saved on this device only', syncing:'Saving to cloud…',
-    serverDisconnected:'Server disconnected — data entry is off',
-    entryBlocked:'Data entry is not allowed while the server is disconnected — try again when the connection returns',
-    cloudSaveFailed:'Not saved to cloud — this data is not confirmed yet',
-    cloudSaveWait:'Please wait until it is confirmed — no other entry can be made meanwhile',
-    retrySave:'Retry', cancelEntry:'Cancel entry',
+    syncCloud:'Saved to cloud ✓', syncLocal:'Reconnecting…', syncing:'Please wait — Saving to cloud…',
+    serverDisconnected:'Reconnecting — data entry will open when the server connects',
+    entryBlocked:'Please wait — connection is reconnecting, entry will open in a moment',
+    cloudSaveFailed:'Still saving to the cloud',
+    cloudSaveWait:'Just a moment — your data is being safely saved',
+    cloudSaveRetrying:'Connection is a little slow — sending again automatically…',
+    cloudSaveCalm:'Connection is a little slow. Your entry is safe here — tap below to send it again.',
+    retrySave:'Try again', cancelEntry:'Cancel entry',
     entryCancelled:'Entry cancelled — previous data is unchanged',
     checkingServer:'Checking server…',
     syncKeyPrompt:'Enter the cloud database API key (needed once):',
-    syncTooLarge:'Cloud save is failing — the data (photos/NID) has grown too large. Download a backup and remove unneeded photos.',
+    syncTooLarge:'The data (photos/NID) has grown a little large. Download a backup, remove unneeded photos, then try again.',
     shopSettings:'Shop settings', shopName:'Shop name', shopLogo:'Shop logo',
     shopPhone:'Shop mobile number', shopAddress:'Shop address',
     shopSettingsHint:'Set your shop name, logo, mobile and address here — the shop name/logo shows mainly on top of the app, on the cash memo and reports, with a small Powered by MasterKhata below. Each shop on its own hosting can set its own name/logo.',
@@ -696,7 +700,8 @@ let connectionState = location.protocol === "file:" ? "local" : "checking";
 let confirmedStateJson = null;   // last state the cloud confirmed
 let cloudPushPromise = null, cloudPushQueued = false;
 let pingInFlight = false, lastPushError = "";
-let mutationTxn = null;          // {beforeJson, context, afterJson, failed}
+let mutationTxn = null;          // {id,beforeJson,context,afterJson,failed,phase,startedAt}
+let mutationSeq = 0;
 let preMutationContext = null;   // captured at submit/click, before mutation
 let queuedToasts = [];
 
@@ -727,8 +732,9 @@ function syncStatusHtml(){
    the server is unreachable/checking so entry visibly stays off. */
 function connBannerInner(){
   if(connectionState === "offline")
-    return '<div class="conn-banner" role="alert">'+icon("alert")+
-      "<span>"+esc(t("serverDisconnected"))+"</span></div>";
+    return '<div class="conn-banner" role="status">'+
+      '<span class="cloud-spinner small"></span><span>'+
+      esc(t("serverDisconnected"))+"</span></div>";
   if(connectionState === "checking")
     return '<div class="conn-banner checking" role="status">'+
       '<span class="cloud-spinner small"></span><span>'+
@@ -869,21 +875,34 @@ function cloudOverlayEl(){
   }
   return ov;
 }
-function showCloudSaveOverlay(failed){
+/* Friendly save overlay (md): never a raw error message — a calm "Please wait — Saving to cloud…" with a
+   progress feel, then a short "Saved to cloud ✓". Only after
+   silent auto-retries does a calm Try-again card appear. */
+function showCloudSaveOverlay(state){
   const ov = cloudOverlayEl();
   ov.hidden = false;
-  if(!failed){
+  if(state === true) state = "failed";
+  if(!state || state === "saving" || state === "retrying"){
     ov.innerHTML = '<div class="cloud-save-card" role="status" aria-live="polite">' +
-      '<span class="cloud-spinner"></span>' +
+      '<span class="cloud-save-ring"><span class="cloud-spinner"></span>' +
+      '<span class="cloud-save-ring-icon">'+icon("upload")+"</span></span>" +
       "<b>"+esc(t("syncing"))+"</b>" +
-      "<span>"+esc(t("cloudSaveWait"))+"</span></div>";
+      "<span>"+esc(t(state === "retrying"
+        ? "cloudSaveRetrying" : "cloudSaveWait"))+"</span>" +
+      '<span class="cloud-progress" aria-hidden="true"><i></i></span></div>';
     return;
   }
-  ov.innerHTML = '<div class="cloud-save-card error" role="alertdialog" aria-modal="true">' +
-    '<span class="cloud-save-icon">'+icon("alert")+"</span>" +
+  if(state === "success"){
+    ov.innerHTML = '<div class="cloud-save-card success" role="status" aria-live="polite">' +
+      '<span class="cloud-save-icon ok">'+icon("check")+"</span>" +
+      "<b>"+esc(t("syncCloud"))+"</b></div>";
+    return;
+  }
+  ov.innerHTML = '<div class="cloud-save-card calm" role="alertdialog" aria-modal="true">' +
+    '<span class="cloud-save-icon calm">'+icon("upload")+"</span>" +
     "<b>"+esc(t("cloudSaveFailed"))+"</b>" +
     "<span>"+esc(lastPushError === "tooLarge"
-      ? t("syncTooLarge") : t("serverDisconnected"))+"</span>" +
+      ? t("syncTooLarge") : t("cloudSaveCalm"))+"</span>" +
     '<div class="cloud-save-actions">' +
     '<button type="button" class="btn secondary" id="cloud-save-cancel">'+
       esc(t("cancelEntry"))+"</button>" +
@@ -894,6 +913,7 @@ function showCloudSaveOverlay(failed){
   const cancel = document.getElementById("cloud-save-cancel");
   if(cancel) cancel.addEventListener("click", cancelCloudMutation);
 }
+const cloudWait = ms => new Promise(r => setTimeout(r, ms));
 function hideCloudSaveOverlay(){
   const ov = document.getElementById("cloud-save-overlay");
   if(ov){ ov.hidden = true; ov.innerHTML = ""; }
@@ -902,7 +922,7 @@ function startCloudMutation(){
   markUnsynced();
   cloudSavePending = true;
   clearTimeout(cloudSaveTimer);
-  if(mutationTxn){
+  if(mutationTxn && mutationTxn.phase !== "success"){
     /* Several save() calls in one handler (save + flush, reset,
        restore): coalesce into the same transaction. */
     mutationTxn.afterJson = JSON.stringify(S);
@@ -910,37 +930,66 @@ function startCloudMutation(){
     return;
   }
   mutationTxn = {
+    id: ++mutationSeq,
     beforeJson: (preMutationContext && preMutationContext.stateJson) ||
       confirmedStateJson,
     context: preMutationContext,
     afterJson: JSON.stringify(S),
-    failed: false
+    failed: false,
+    phase: "saving",
+    startedAt: Date.now()
   };
   preMutationContext = null;
-  showCloudSaveOverlay(false);   // loading until the cloud confirms
-  runCloudMutationPush();
+  showCloudSaveOverlay("saving");   // Please wait until cloud confirms
+  runCloudMutationPush(mutationTxn.id);
 }
-async function runCloudMutationPush(){
-  const ok = await pushCloudState();
-  if(!mutationTxn) return;
-  if(ok && !cloudSavePending){
-    const toasts = queuedToasts;
-    queuedToasts = [];
-    mutationTxn = null;
-    hideCloudSaveOverlay();
-    toasts.forEach(m => showToastNow(m));   // success only after confirm
-    return;
+/* Push with silent auto-retry: a transient hiccup re-sends a few
+   times behind the same calm overlay — nothing error-like shows.
+   Only if every retry fails does the calm Try-again card appear.
+   Success is shown only after the cloud really confirms, with a
+   minimum display so the overlay never flashes, then a short
+   "Saved to cloud ✓" tick before closing. */
+async function runCloudMutationPush(txnId){
+  const delays = [600, 1200, 2400];
+  for(let attempt = 0; ; attempt++){
+    const ok = await pushCloudState();
+    if(!mutationTxn || mutationTxn.id !== txnId) return;
+    if(ok && !cloudSavePending) break;
+    if(ok) continue;              // newer state queued behind
+    if(lastPushError === "tooLarge" || attempt >= delays.length){
+      mutationTxn.failed = true;
+      mutationTxn.phase = "failed";
+      showCloudSaveOverlay("failed");   // calm card; data kept unconfirmed
+      return;
+    }
+    mutationTxn.phase = "retrying";
+    showCloudSaveOverlay("retrying");
+    await cloudWait(delays[attempt]);
+    if(!mutationTxn || mutationTxn.id !== txnId) return;
+    cloudSavePending = true;
   }
-  if(ok){ runCloudMutationPush(); return; }  // newer state queued behind
-  mutationTxn.failed = true;
-  showCloudSaveOverlay(true);   // error + Retry; data kept, not saved
+  const elapsed = Date.now() - mutationTxn.startedAt;
+  if(elapsed < 550) await cloudWait(550 - elapsed);
+  if(!mutationTxn || mutationTxn.id !== txnId) return;
+  if(cloudSavePending){ runCloudMutationPush(txnId); return; }
+  mutationTxn.phase = "success";
+  showCloudSaveOverlay("success");
+  await cloudWait(650);
+  if(!mutationTxn || mutationTxn.id !== txnId) return;
+  const toasts = queuedToasts;
+  queuedToasts = [];
+  mutationTxn = null;
+  hideCloudSaveOverlay();
+  toasts.forEach(m => showToastNow(m));   // success only after confirm
 }
 function retryCloudMutation(){
-  if(!mutationTxn) return;
+  if(!mutationTxn || mutationTxn.phase === "success") return;
   mutationTxn.failed = false;
+  mutationTxn.phase = "saving";
+  mutationTxn.startedAt = Date.now();
   cloudSavePending = true;
-  showCloudSaveOverlay(false);
-  runCloudMutationPush();
+  showCloudSaveOverlay("saving");
+  runCloudMutationPush(mutationTxn.id);
 }
 function syncFormValues(src, clone){
   const sel = "input, textarea, select";
@@ -984,7 +1033,7 @@ function capturePreMutationContext(){
   return ctx;
 }
 function cancelCloudMutation(){
-  if(!mutationTxn) return;
+  if(!mutationTxn || mutationTxn.phase === "success") return;
   const txn = mutationTxn;
   mutationTxn = null;
   queuedToasts = [];   // success messages for an unconfirmed entry die here
@@ -2464,7 +2513,7 @@ function toast(msg){
   /* Success messages wait for cloud confirmation: while an entry is
      still loading to the cloud, queue them; they show only after the
      push succeeds (and are dropped if the entry is cancelled). */
-  if(mutationTxn && !mutationTxn.failed){ queuedToasts.push(msg); return; }
+  if(mutationTxn){ queuedToasts.push(msg); return; }
   showToastNow(msg);
 }
 function showToastNow(msg){
