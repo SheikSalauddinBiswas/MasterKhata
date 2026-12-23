@@ -68,7 +68,7 @@ const T = {
     stockIn:'স্টকে তুলুন', newModel:'মডেল এন্ট্রি', expense:'খরচ', sale:'বিক্রি করুন',
     guide:'শুরু করার গাইড',
     g1t:'১. মডেল/ভেরিয়েন্ট এন্ট্রি দিন', g1s:'স্টক ট্যাবে মডেল প্যানেলে iPhone 16 Pro Max-এর মতো মডেল, স্টোরেজ, কালার ও variant (USA/Global) ড্রপডাউন থেকে সিলেক্ট করে আলাদা আলাদা এন্ট্রি করুন।',
-    g2t:'২. ক্যাশ ও ব্যাংক সেট করুন', g2s:'আরও → সেটিংস থেকে দোকান, user, bank, master option সব সেট করুন; টাকা-পয়সা থেকে ক্যাশের পরিমাণ লিখুন।',
+    g2t:'২. ক্যাশ ও ব্যাংক সেট করুন', g2s:'আরও → সেটিংস থেকে দোকান, user, bank, master option আর cash/bank ব্যালেন্স সব সেট করুন।',
     g3t:'৩. স্টকে তুলুন ও বিক্রি করুন', g3s:'সাপ্লায়ার সিলেক্ট করে স্টকে তুলুন; বিক্রির সময় মেমো তৈরি হবে আর কাস্টমার সেভ হয়ে যাবে।',
     models:'মডেল প্যানেল', inStock:'বর্তমান স্টক', options:'ব্র্যান্ড, RAM, স্টোরেজ, কালার ও ভেরিয়েন্ট',
     addModel:'নতুন মডেল/ভেরিয়েন্ট', editModel:'মডেল এডিট করুন', brand:'ব্র্যান্ড', modelName:'মডেলের নাম', ram:'RAM', storage:'স্টোরেজ', color:'কালার', region:'ভেরিয়েন্ট',
@@ -132,6 +132,17 @@ const T = {
     salesList:'বিক্রির list', purchaseList:'কেনাকাটার list', expenseList:'খরচের list',
     moneyMovement:'Cash / Bank টাকা চলাচল', moneyIn:'টাকা ঢুকেছে', moneyOut:'টাকা বেরিয়েছে',
     netMovement:'Net চলাচল', salesTotal:'মোট বিক্রি', purchaseTotal:'মোট কেনাকাটা',
+    cashBankReport:'Cash / Bank রিপোর্ট', allCashBank:'সব Cash + Bank',
+    currentBalance:'বর্তমান ব্যালেন্স', moneyDetails:'বিবরণ',
+    moneyInOnly:'শুধু টাকা ঢুকেছে', moneyOutOnly:'শুধু টাকা বেরিয়েছে',
+    noMoneyEntries:'এই filter-এ কোনো টাকা চলাচল নেই।',
+    balanceSettings:'Cash / Bank ব্যালেন্স সেট করুন',
+    balanceSettingsHint:'Cash ও প্রতিটা bank-এর বর্তমান ব্যালেন্স এখান থেকে বসান (শুধু admin)। Cash/Bank screen-এ শুধু balance আর filter করা report দেখা যাবে।',
+    moneyFilterHint:'Cash/bank, তারিখ আর sorting বেছে নিলেই নিচে report দেখাবে — পাশের Print বাটনে A4 print হবে।',
+    moneyHistory:'টাকা বদলের history', moneyWho:'কে বদলেছেন', moneyWhen:'কখন',
+    moneyChange:'পরিমাণ বদল', balanceBeforeAfter:'আগে → পরে ব্যালেন্স',
+    typeBalanceSet:'ব্যালেন্স সেট', typeSale:'বিক্রি', typePurchase:'কেনাকাটা',
+    typeExpense:'খরচ', typePurchaseEdit:'স্টক edit (কেনা ঠিক করা)',
     customerDue:'Customer-এর কাছে due', noReportData:'এই সময়ে কোনো তথ্য নেই।',
     dayByDay:'দিন অনুযায়ী list', topModels:'বেশি বিক্রি হওয়া মডেল',
     topSuppliers:'বেশি কেনা supplier', topCustomers:'বেশি কেনা customer',
@@ -315,7 +326,7 @@ const T = {
     stockIn:'Stock in', newModel:'Add model', expense:'Expense', sale:'New sale',
     guide:'Getting started',
     g1t:'1. Enter models/variants', g1s:'In the Stock tab model panel, enter models like iPhone 16 Pro Max with storage, color and variant (USA/Global) picked from dropdowns, as separate entries.',
-    g2t:'2. Set cash & banks', g2s:'From More → Settings set shop, users, banks and master options; set cash from Money.',
+    g2t:'2. Set cash & banks', g2s:'From More → Settings set shop, users, banks, master options and cash/bank balances.',
     g3t:'3. Stock in & sell', g3s:'Select a supplier to stock in; selling creates a memo and saves the customer.',
     models:'Model panel', inStock:'Current stock', options:'Brand, RAM, storage, color & variant',
     addModel:'New model/variant', editModel:'Edit model', brand:'Brand', modelName:'Model name', ram:'RAM', storage:'Storage', color:'Color', region:'Variant',
@@ -378,7 +389,18 @@ const T = {
     printReport:'Print report (A4)', selectDate:'Select date', selectMonth:'Select month',
     salesList:'Sales list', purchaseList:'Purchases list', expenseList:'Expenses list',
     moneyMovement:'Cash / bank money movement', moneyIn:'Money in', moneyOut:'Money out',
-    netMovement:'Net movement', salesTotal:'Total sales', purchaseTotal:'Total purchases',
+    netMovement:'Net movement',
+    cashBankReport:'Cash / bank report', allCashBank:'All cash + banks',
+    currentBalance:'Current balance', moneyDetails:'Details',
+    moneyInOnly:'Money in only', moneyOutOnly:'Money out only',
+    noMoneyEntries:'No money movement for this filter.',
+    balanceSettings:'Set cash / bank balance',
+    balanceSettingsHint:'Set the current cash and each bank balance here (admin only). The Cash/Bank screen only shows balances and the filtered report.',
+    moneyFilterHint:'Pick cash/bank, dates and sorting — the report shows below; use the Print button beside it for A4 print.',
+    moneyHistory:'Money change history', moneyWho:'Changed by', moneyWhen:'When',
+    moneyChange:'Amount change', balanceBeforeAfter:'Balance before → after',
+    typeBalanceSet:'Balance set', typeSale:'Sale', typePurchase:'Purchase',
+    typeExpense:'Expense', typePurchaseEdit:'Stock edit (purchase corrected)', salesTotal:'Total sales', purchaseTotal:'Total purchases',
     customerDue:'Due from customers', noReportData:'No data for this period.',
     dayByDay:'Day-by-day list', topModels:'Top selling models',
     topSuppliers:'Top suppliers', topCustomers:'Top customers',
@@ -586,7 +608,8 @@ function defaultState(){
     staff:[],                       // {id,name,staffId,pin,photo,permissions} photo optional; permissions default stockAdd+sell
     recycleBin:[],                  // {id,kind,label,deletedAt,data} soft-deleted, auto-purged after 2 days
     deletedStock:[],                // month-wise archive {id,label,qty,buyPrice,sellPrice,imei,sku,supplierName,stockDate,deletedAt,note}
-    soldImeis:[]                    // permanent sold-IMEI history {imei,modelId,label,customerId,customerName,date,price,memoId}
+    soldImeis:[],                   // permanent sold-IMEI history {imei,modelId,label,customerId,customerName,date,price,memoId}
+    moneyHistory:[]                 // cash/bank change ledger {id,at,date,time,actor,role,source,delta,before,after,type,label,detail}
   };
 }
 let S;
@@ -1244,6 +1267,7 @@ let peopleTab = "customers";  // customers | suppliers | all
 let moreTab = "money";        // money | expenses | report | staff
 let reportDate = today();     // Daily A4 report date (default today)
 let reportMonth = today().slice(0, 7); // Monthly A4 report month (default current)
+let moneyFilter = { source:"all", from:"", to:"", sort:"date-new" }; // Cash/Bank report filter
 let searchQ = "";
 let saleSearchQ = "";       // Sell → Search sale query (kept across re-renders)
 let saleItems = [];         // Sell form mobiles [{batchId,price}] — multi-mobile sale
@@ -2315,11 +2339,50 @@ function addTxn(type, amount, label, extra){
   S.transactions.unshift(txn);
   return txn;
 }
-function applyMoney(source, delta){           // source: "cash" | bankId | "due"
+/* Money change history: EVERY cash/bank amount change is recorded
+   with who did it (admin/user name), date+time, source, +/- change,
+   balance before -> after, and reason/type — so the Cash/Bank
+   filter shows exactly who changed/added amount, when. */
+function moneyActor(){
+  if(isStaff()){ const me = currentUser(); return me ? me.name : t("staff"); }
+  return t("adminOwner");
+}
+function recordMoneyHistory(source, before, after, meta){
+  meta = meta || {};
+  const delta = Math.round(((after || 0) - (before || 0)) * 100) / 100;
+  if(!source || source === "due" || source === "split" || !delta) return;
+  if(!Array.isArray(S.moneyHistory)) S.moneyHistory = [];
+  const now = new Date();
+  S.moneyHistory.unshift({
+    id:uid(), at:now.getTime(), date:today(),
+    time:String(now.getHours()).padStart(2,"0")+":"+
+      String(now.getMinutes()).padStart(2,"0")+":"+
+      String(now.getSeconds()).padStart(2,"0"),
+    actor:moneyActor(), role:isStaff() ? "staff" : "admin",
+    source, delta, before:before || 0, after:after || 0,
+    type:meta.type || "balance-set", label:meta.label || "",
+    detail:meta.detail || ""
+  });
+}
+function sourceBalance(source){
+  if(source === "cash") return S.cash || 0;
+  const b = bankById(source);
+  return b ? (b.balance || 0) : 0;
+}
+function setSourceBalance(source, value, meta){
+  const before = sourceBalance(source);
+  if(source === "cash") S.cash = value;
+  else { const b = bankById(source); if(!b) return; b.balance = value; }
+  recordMoneyHistory(source, before, value, meta);
+}
+function applyMoney(source, delta, meta){    // source: "cash" | bankId | "due"
   /* Only the chosen source moves: cash expense → cash only, bank expense →
      that bank only. The overall total is derived, never touched here. */
+  if(!source || source === "due" || source === "split" || !delta) return;
+  const before = sourceBalance(source);
   if(source === "cash") S.cash += delta;
-  else if(source && source !== "due"){ const b = bankById(source); if(b) b.balance += delta; }
+  else { const b = bankById(source); if(!b) return; b.balance += delta; }
+  recordMoneyHistory(source, before, sourceBalance(source), meta);
 }
 function sourceOptions(includeDue, opts){
   opts = opts || {};
@@ -3977,13 +4040,27 @@ function shopSettingsHtml(){
     '<div><div class="t">MasterKhata</div><div class="s">'+esc(t("sub"))+"</div></div></div>" +
     creditHtml("about-credit") + "</div>";
 }
-function banksSettingsHtml(){
-  let h = S.banks.length
+/* Cash/Bank balance SETTING lives in Settings only (admin): set the
+   cash amount and each bank balance here. The Cash/Bank (Money)
+   screen only displays balances + the filtered movement report. */
+function balanceSettingsHtml(){
+  let h = '<p class="muted" style="margin-bottom:12px;line-height:1.6">'+
+    esc(t("balanceSettingsHint"))+"</p>";
+  h += '<h3 class="section-title">'+icon("cash")+esc(t("setCash"))+
+    '</h3><form data-form="set-cash" class="card inline-form" style="padding:16px">'+
+    '<input name="amount" type="number" inputmode="decimal" min="0" step="any" value="'+
+    S.cash+'" class="inline-input" aria-label="'+esc(t("setCash"))+'">'+
+    '<button type="submit" class="btn small">'+icon("check")+esc(t("save"))+"</button></form>";
+  h += '<h3 class="section-title">'+icon("bank")+esc(t("banks"))+"</h3>";
+  h += S.banks.length
     ? '<div class="card">'+S.banks.map(b =>
         '<div class="row-item"><div class="avatar">'+icon("bank")+'</div><div class="grow"><div class="t">'+esc(b.name)+
         '</div><div class="s">'+esc(t("balance"))+'</div></div><div class="end"><div class="amt">'+money(b.balance)+"</div>"+
+        '<div class="balance-actions">'+
+        '<button type="button" class="btn small secondary" data-action="open-bank-balance" data-id="'+b.id+'">'+
+          esc(t("setBalance"))+"</button>"+
         '<button type="button" class="icon-btn small" data-action="edit-bank" data-id="'+b.id+
-          '" aria-label="'+esc(t("editBank"))+'">'+icon("edit")+"</button></div></div>").join("")+"</div>"
+          '" aria-label="'+esc(t("editBank"))+'">'+icon("edit")+"</button></div></div></div>").join("")+"</div>"
     : '<div class="empty">'+icon("bank")+"<br>"+esc(t("noBanks"))+"</div>";
   h += '<button class="btn secondary" style="margin-top:14px" data-action="open-bank">'+icon("plus")+esc(t("addBank"))+"</button>";
   return h;
@@ -4057,7 +4134,7 @@ function settingsHtml(){
   h += '<h3 class="section-title">'+icon("users")+esc(t("users"))+"</h3>" + usersHtml();
   h += '<h3 class="section-title">'+icon("palette")+esc(t("masterOptions"))+"</h3>" +
     '<p class="muted" style="margin-bottom:6px">'+esc(t("optHint"))+" "+esc(t("holdDelete"))+"</p>" + masterOptionsHtml();
-  h += '<h3 class="section-title">'+icon("bank")+esc(t("banks"))+"</h3>" + banksSettingsHtml();
+  h += '<h3 class="section-title">'+icon("wallet")+esc(t("balanceSettings"))+"</h3>" + balanceSettingsHtml();
   h += '<h3 class="section-title">'+icon("tag")+esc(t("expenseHeads"))+"</h3>" + expenseHeadsHtml();
   h += '<h3 class="section-title">'+icon("lock")+esc(t("changeAdminPassword"))+"</h3>" +
     '<form data-form="change-admin-password" class="card" style="padding:16px">' +
@@ -4102,6 +4179,240 @@ function openOptionSheet(kind, value){
     field(t("name"), textIn("value", t("optPh"), value)) + formActions() + "</form>");
 }
 
+/* ---------------- Cash/Bank filtered movement report ----------------
+   Balance setting moved to Settings (admin). This screen only shows
+   balances plus a filterable report: dropdown source (All / Cash /
+   each bank), date range, sorting (date, amount, money in/out),
+   totals, and an A4 print button beside the filters. Entries are
+   the actual money movements: sale payments in, purchase payments
+   and expenses out, each on its own cash/bank source (due never
+   moves a balance). Gated by the balance-view permission. */
+const MONEY_SORTS = [
+  ["date-new","crSortDateNew"],["date-old","crSortDateOld"],
+  ["amount-desc","crSortAmountDesc"],["amount-asc","crSortAmountAsc"],
+  ["money-in","moneyInOnly"],["money-out","moneyOutOnly"]
+];
+const moneyTypeLabel = type => t({
+  "balance-set":"typeBalanceSet", sale:"typeSale", purchase:"typePurchase",
+  expense:"typeExpense", "purchase-edit":"typePurchaseEdit"
+}[type] || "typeBalanceSet");
+function moneyMovementEntries(){
+  /* Recorded history first: who, date+time, source, +/- change,
+     balance before -> after, type/reason. Older movements from
+     before history recording are derived from memos/purchases/
+     expenses (actor/time/before-after unknown, shown as —) and
+     deduped against recorded entries so nothing counts twice. */
+  const entries = (S.moneyHistory || []).map(x => ({
+    date:x.date || "", time:x.time || "", at:x.at || 0,
+    actor:x.actor || "—", type:x.type || "balance-set",
+    source:x.source, label:x.label || moneyTypeLabel(x.type),
+    detail:x.detail || "", delta:x.delta || 0,
+    moneyIn:(x.delta || 0) > 0 ? x.delta : 0,
+    moneyOut:(x.delta || 0) < 0 ? -x.delta : 0,
+    before:x.before, after:x.after, recorded:true
+  }));
+  const recordedKeys = entries.map(x =>
+    [x.source, x.delta, x.date, x.label].join("|"));
+  const legacy = [];
+  (S.memos || []).forEach(m => memoPayments(m).forEach(pp => {
+    if((pp.amount || 0) > 0) legacy.push({ date:m.date || "", time:m.time || "",
+      at:0, actor:"—", type:"sale", source:pp.source,
+      label:m.label || t("sale"),
+      detail:memoCustomer(m).name+" · "+memoNumber(m),
+      delta:pp.amount, moneyIn:pp.amount, moneyOut:0,
+      before:null, after:null, recorded:false });
+  }));
+  (S.transactions || []).filter(x => x.type === "purchase").forEach(x =>
+    reportPaymentParts(x, purchasePaid(x)).forEach(pp => {
+      if((pp.amount || 0) > 0) legacy.push({ date:x.date || "", time:"",
+        at:0, actor:"—", type:"purchase", source:pp.source,
+        label:x.label || t("purchases"),
+        detail:reportPersonName(x.personId),
+        delta:-pp.amount, moneyIn:0, moneyOut:pp.amount,
+        before:null, after:null, recorded:false });
+    }));
+  (S.expenses || []).forEach(x => {
+    if((x.amount || 0) > 0) legacy.push({ date:x.date || "", time:"",
+      at:0, actor:"—", type:"expense", source:x.source,
+      label:reportHeadName(x.headId), detail:x.note || "",
+      delta:-x.amount, moneyIn:0, moneyOut:x.amount,
+      before:null, after:null, recorded:false });
+  });
+  legacy.forEach(x => {
+    /* Sale/purchase history labels may list several models; match on
+       source+delta+date plus label containment either way. */
+    const idx = recordedKeys.findIndex(k => {
+      const parts = k.split("|");
+      return parts[0] === x.source && Number(parts[1]) === x.delta &&
+        parts[2] === x.date &&
+        (parts.slice(3).join("|").includes(x.label) ||
+         x.label.includes(parts.slice(3).join("|")));
+    });
+    if(idx >= 0) recordedKeys.splice(idx, 1);   // already recorded
+    else entries.push(x);
+  });
+  return entries;
+}
+function moneyReportData(){
+  const f = moneyFilter;
+  let list = moneyMovementEntries().filter(x =>
+    (f.source === "all" || x.source === f.source) &&
+    (!f.from || String(x.date || "") >= f.from) &&
+    (!f.to || String(x.date || "") <= f.to));
+  if(f.sort === "money-in") list = list.filter(x => x.moneyIn > 0);
+  if(f.sort === "money-out") list = list.filter(x => x.moneyOut > 0);
+  const amt = x => Math.abs((x.moneyIn || 0) - (x.moneyOut || 0));
+  const byDate = dir => (a,b) =>
+    dir * String(a.date || "").localeCompare(String(b.date || "")) ||
+    dir * ((a.at || 0) - (b.at || 0)) ||
+    dir * String(a.time || "").localeCompare(String(b.time || "")) ||
+    amt(b) - amt(a);
+  const sorters = {
+    "date-new":byDate(-1), "date-old":byDate(1),
+    "amount-desc":(a,b) => amt(b) - amt(a), "amount-asc":(a,b) => amt(a) - amt(b),
+    "money-in":byDate(-1), "money-out":byDate(-1)
+  };
+  list = list.slice().sort(sorters[f.sort] || sorters["date-new"]);
+  const totalIn = list.reduce((a,x) => a + (x.moneyIn || 0), 0);
+  const totalOut = list.reduce((a,x) => a + (x.moneyOut || 0), 0);
+  const current = f.source === "all" ? totalBalance()
+    : f.source === "cash" ? S.cash
+    : ((bankById(f.source) || {}).balance || 0);
+  const sourceName = f.source === "all" ? t("allCashBank") : sourceLabel(f.source);
+  return { entries:list, totalIn, totalOut, net:totalIn - totalOut,
+    current, sourceName };
+}
+function moneyReportA4Html(){
+  const d = moneyReportData();
+  const sortLabel = t((MONEY_SORTS.find(x => x[0] === moneyFilter.sort) ||
+    ["","crSortDateNew"])[1]);
+  const now = new Date();
+  const generated = today()+" "+
+    String(now.getHours()).padStart(2,"0")+":"+String(now.getMinutes()).padStart(2,"0");
+  const range = (moneyFilter.from || moneyFilter.to)
+    ? (moneyFilter.from || "…")+" → "+(moneyFilter.to || "…") : t("crAll");
+  const summaryItem = (label, val, cls) =>
+    '<div class="report-summary-item"><span>'+esc(label)+'</span><b class="'+
+    (cls || "")+'">'+money(val)+"</b></div>";
+  const rows = d.entries.map(x =>
+    '<tr><td class="report-date">'+esc(x.date || "")+
+      (x.time ? " "+esc(x.time) : "")+"</td>"+
+    '<td title="'+esc(x.actor || "—")+'">'+esc(x.actor || "—")+"</td>"+
+    '<td title="'+esc(sourceLabel(x.source))+'">'+esc(sourceLabel(x.source))+"</td>"+
+    '<td title="'+esc(moneyTypeLabel(x.type)+" · "+x.label+(x.detail ? " · "+x.detail : ""))+'"><b>'+
+      esc(moneyTypeLabel(x.type))+"</b> · "+esc(x.label)+
+      (x.detail ? " · "+esc(x.detail) : "")+"</td>"+
+    '<td class="num '+(x.delta >= 0 ? "pos" : "neg")+'"><b>'+signedMoney(x.delta)+"</b></td>"+
+    '<td class="num">'+(x.before == null || x.after == null ? "—"
+      : money(x.before)+" → "+money(x.after))+"</td></tr>");
+  const foot = d.entries.length
+    ? '<tr><td colspan="4">'+esc(t("total"))+" ("+d.entries.length+" "+esc(t("crRows"))+")</td>"+
+      '<td class="num">'+signedMoney(d.net)+'</td><td class="num">'+money(d.current)+"</td></tr>" : "";
+  return '<div class="report-wrap"><div class="report-page report-page-custom" id="a4-report">'+
+    '<div class="report-watermark" aria-hidden="true"><img src="'+LOGO+'" alt="" />'+
+      "<span>MASTERKHATA</span></div>"+
+    '<div class="report-head"><div class="report-brand">' +
+      '<img class="report-logo'+(validPhotoDataUri(shopInfo().logo) ? " shop-logo-img" : "")+
+      '" src="'+shopLogo()+'" alt="'+esc(shopName())+' logo" />' +
+      '<div><div class="report-name">'+
+        ((shopInfo().name || "").trim() ? esc(shopName()) : 'MASTER<span>KHATA</span>')+"</div>" +
+      '<div class="report-contact">'+esc(shopContact() || "INVENTORY • ACCOUNTS")+"</div>" +
+      '<div class="report-powered">'+esc(creditLine())+"</div></div></div>" +
+      '<div class="report-badge">'+esc(t("cashBankReport"))+"</div></div>"+
+    '<div class="report-meta"><span><b>'+esc(d.sourceName)+"</b> · "+esc(range)+
+      " · "+esc(t("crSort"))+": "+esc(sortLabel)+"</span>"+
+      "<span><b>"+esc(t("generated"))+":</b> "+esc(generated)+"</span></div>"+
+    '<div class="report-summary">'+
+      summaryItem(t("moneyIn"), d.totalIn, "pos")+
+      summaryItem(t("moneyOut"), d.totalOut, "neg")+
+      summaryItem(t("netMovement"), d.net, d.net >= 0 ? "pos" : "neg")+
+      summaryItem(t("currentBalance"), d.current)+
+    "</div>"+
+    reportTableHtml(t("moneyHistory")+" ("+d.entries.length+")",
+      [[t("moneyWhen")],[t("moneyWho")],[t("source")],[t("moneyDetails")],
+       [t("moneyChange"),"num"],[t("balanceBeforeAfter"),"num"]],
+      rows, foot, "report-custom-table report-money-table")+
+    '<div class="report-foot">'+esc(shopName())+" · "+esc(t("cashBankReport"))+
+      "<br>"+esc(creditLine())+"</div>" +
+    "</div></div>";
+}
+function openMoneyReportPrint(){
+  if(!can("balance")) return;
+  openSheet(sheetHead("wallet", t("cashBankReport"), t("moneyFilterHint"))+
+    moneyReportA4Html()+
+    '<div class="sheet-actions report-actions">'+
+      '<button type="button" class="btn secondary" data-action="close-sheet">'+
+        icon("check")+esc(t("close"))+"</button>"+
+      '<button type="button" class="btn purple" data-action="print-money-report">'+
+        icon("printer")+esc(t("printReport"))+"</button>"+
+    "</div>");
+}
+function printMoneyReport(){
+  if(!can("balance")) return;
+  document.body.classList.add("printing-report");
+  const done = () => document.body.classList.remove("printing-report");
+  window.addEventListener("afterprint", done, { once:true });
+  setTimeout(() => window.print(), 60);
+  setTimeout(done, 60000);
+}
+function moneyReportHtml(){
+  const d = moneyReportData();
+  const sourceOptions = [{ value:"all", label:t("allCashBank"),
+      sub:money(totalBalance()), search:"all cash bank সব" },
+    { value:"cash", label:t("cash"), sub:money(S.cash), search:"cash নগদ" }]
+    .concat(S.banks.map(b => ({ value:b.id, label:b.name,
+      sub:money(b.balance), search:"bank ব্যাংক" })));
+  const sortOptions = MONEY_SORTS.map(([v,k]) => ({ value:v, label:t(k) }));
+  let h = '<div class="money-report-head"><h3 class="section-title">'+
+    icon("chart")+esc(t("cashBankReport"))+"</h3>"+
+    '<button type="button" class="btn small purple money-print-btn" data-action="open-money-report-print">'+
+      icon("printer")+esc(t("printReport"))+"</button></div>"+
+    '<p class="muted money-filter-hint">'+esc(t("moneyFilterHint"))+"</p>"+
+    '<div class="card money-controls"><div class="money-filter-grid">'+
+      '<label class="cr-field"><span>'+esc(t("source"))+"</span>"+
+        comboBox({ name:"moneySource", options:sourceOptions,
+          selected:moneyFilter.source, label:t("source"),
+          onPick:"money-source" })+"</label>"+
+      '<label class="cr-field"><span>'+esc(t("crSort"))+"</span>"+
+        comboBox({ name:"moneySort", options:sortOptions,
+          selected:moneyFilter.sort, label:t("crSort"),
+          onPick:"money-sort" })+"</label>"+
+      '<label class="cr-field"><span>'+esc(t("crFrom"))+"</span>"+
+        '<input type="date" data-money="from" value="'+esc(moneyFilter.from)+'"></label>'+
+      '<label class="cr-field"><span>'+esc(t("crTo"))+"</span>"+
+        '<input type="date" data-money="to" value="'+esc(moneyFilter.to)+'"></label>'+
+    "</div></div>";
+  const stat = (label, val, cls) =>
+    '<div class="stat"><div class="k">'+esc(label)+'</div><div class="v '+
+    (cls || "")+'">'+money(val)+"</div></div>";
+  h += '<div class="grid2 money-totals">'+
+    stat(t("moneyIn"), d.totalIn, "pos")+
+    stat(t("moneyOut"), d.totalOut, "neg")+
+    stat(t("netMovement"), d.net, d.net >= 0 ? "pos" : "neg")+
+    stat(t("currentBalance")+" · "+d.sourceName, d.current)+
+    "</div>";
+  h += '<h3 class="section-title">'+icon("history")+esc(t("moneyHistory"))+
+    " ("+d.entries.length+")</h3>";
+  h += d.entries.length
+    ? '<div class="card money-entries">'+d.entries.map(x => {
+        const signed = (x.moneyIn || 0) - (x.moneyOut || 0);
+        return '<div class="money-entry"><div class="grow"><div class="t">'+
+          esc(moneyTypeLabel(x.type))+" · "+esc(x.label)+
+          '</div><div class="s">'+esc(x.date || "")+
+          (x.time ? " "+esc(x.time) : "")+" · "+esc(x.actor || "—")+" · "+
+          esc(sourceLabel(x.source))+
+          (x.detail ? " · "+esc(x.detail) : "")+"</div>"+
+          (x.before == null || x.after == null ? ""
+            : '<div class="s money-before-after">'+esc(t("balanceBeforeAfter"))+
+              ": "+money(x.before)+" → "+money(x.after)+"</div>")+
+          "</div>"+
+          '<div class="amt '+(signed >= 0 ? "pos" : "neg")+'">'+
+          signedMoney(signed)+"</div></div>";
+      }).join("")+"</div>"
+    : '<div class="empty">'+icon("wallet")+"<br>"+esc(t("noMoneyEntries"))+"</div>";
+  return h;
+}
+
 /* ---------------- More: money / expenses / report / staff / settings ---------------- */
 function viewMore(){
   if(isStaff() && !allowedMoreTabs().length) return "";
@@ -4121,18 +4432,16 @@ function viewMore(){
       '</div><div class="amount">'+money(totalBalance())+"</div>"+
       '<div class="row"><div class="mini"><div class="k">'+icon("cash")+esc(t("cash"))+'</div><div class="v">'+money(S.cash)+"</div></div>"+
       '<div class="mini"><div class="k">'+icon("bank")+esc(t("bank"))+'</div><div class="v">'+money(bankTotal())+"</div></div></div></div>";
-    if(!isStaff()) h += '<h3 class="section-title">'+icon("cash")+esc(t("setCash"))+'</h3><form data-form="set-cash" class="card inline-form" style="padding:16px">'+
-      '<input name="amount" type="number" inputmode="decimal" min="0" step="any" value="'+S.cash+'" class="inline-input">'+
-      '<button type="submit" class="btn small">'+icon("check")+esc(t("save"))+"</button></form>";
     h += '<h3 class="section-title">'+icon("bank")+esc(t("banks"))+"</h3>";
     h += S.banks.length
       ? '<div class="card">'+S.banks.map(b =>
           '<div class="row-item"><div class="avatar">'+icon("bank")+'</div><div class="grow"><div class="t">'+esc(b.name)+
-          '</div><div class="s">'+esc(t("balance"))+'</div></div><div class="end"><div class="amt">'+money(b.balance)+"</div>"+
-          (isStaff() ? "" : '<button data-action="open-bank-balance" data-id="'+b.id+'" style="color:var(--teal);font-weight:700;font-size:12.5px;padding:5px">'+esc(t("setBalance"))+"</button>")+"</div></div>"
+          '</div><div class="s">'+esc(t("balance"))+'</div></div><div class="end"><div class="amt">'+money(b.balance)+"</div></div></div>"
         ).join("")+"</div>"
       : '<div class="empty">'+icon("bank")+"<br>"+esc(t("noBanks"))+"</div>";
-    /* Bank add/edit lives in Settings only (no duplicate entry). */
+    /* Balance setting (cash + banks) lives in Settings only (admin);
+       here balances are display-only plus the filtered report. */
+    h += moneyReportHtml();
   }
 
   else if(moreTab === "expenses"){
@@ -6320,6 +6629,7 @@ function openBankSheet(bank){
   "</form>");
 }
 function openBankBalanceSheet(b){
+  if(isStaff()) return;   // balance setting is admin-only (Settings)
   openSheet(sheetHead("bank", t("setBalance"), b.name)+
   '<form data-form="bank-balance" data-id="'+b.id+'">'+
     field(t("balance"), numIn("balance", "0", b.balance))+
@@ -6369,7 +6679,9 @@ function openStaffLoginSheet(){
 function completeStockIn(pl){
   const model = modelById(pl.modelId);
   if(!model) return;
-  pl.payments.forEach(pp => { if(pp.amount > 0) applyMoney(pp.source, -pp.amount); });
+  pl.payments.forEach(pp => { if(pp.amount > 0) applyMoney(pp.source, -pp.amount,
+      { type:"purchase", label:modelLabel(model),
+        detail:(personById(pl.supplierId) || {}).name || "" }); });
   const source = pl.paid <= 0 ? "due"
     : pl.payments.length === 1 ? pl.payments[0].source : "split";
   const txn = addTxn("purchase", -pl.totalCost, modelLabel(model),
@@ -6403,8 +6715,12 @@ function completeEditStock(pl){
   const oldPayments = (b.payments && b.payments.length) ? b.payments
     : (b.source && b.source !== "due"
         ? [{ source:b.source, amount:(b.originalQty || b.qty || 0) * (b.buyPrice || 0) }] : []);
-  oldPayments.forEach(pp => applyMoney(pp.source, pp.amount));
-  pl.payments.forEach(pp => { if(pp.amount > 0) applyMoney(pp.source, -pp.amount); });
+  oldPayments.forEach(pp => applyMoney(pp.source, pp.amount,
+    { type:"purchase-edit", label:modelLabel(model),
+      detail:(personById(pl.supplierId) || {}).name || "" }));
+  pl.payments.forEach(pp => { if(pp.amount > 0) applyMoney(pp.source, -pp.amount,
+    { type:"purchase-edit", label:modelLabel(model),
+      detail:(personById(pl.supplierId) || {}).name || "" }); });
   const source = pl.paid <= 0 ? "due"
     : pl.payments.length === 1 ? pl.payments[0].source : "split";
   const txn = b.txnId ? S.transactions.find(x => x.id === b.txnId) : null;
@@ -6709,19 +7025,29 @@ function handleForm(form){
     if(isStaff()) return;
     if(!get("name")) return toast(t("required"));
     const existingBank = form.dataset.id ? bankById(form.dataset.id) : null;
-    if(existingBank){ existingBank.name = get("name"); existingBank.balance = num(get("balance")); }
-    else S.banks.unshift({ id:uid(), name:get("name"), balance:num(get("balance")) });
+    if(existingBank){
+      existingBank.name = get("name");
+      setSourceBalance(existingBank.id, num(get("balance")),
+        { type:"balance-set", label:existingBank.name, detail:t("editBank") });
+    } else {
+      const nb = { id:uid(), name:get("name"), balance:0 };
+      S.banks.unshift(nb);
+      setSourceBalance(nb.id, num(get("balance")),
+        { type:"balance-set", label:nb.name, detail:t("addBank") });
+    }
     save(); closeSheet(); render(); toast(t("saved"));
   }
   else if(kind === "bank-balance"){
     if(isStaff()) return;
     const b = bankById(form.dataset.id);
-    if(b) b.balance = num(get("balance"));
+    if(b) setSourceBalance(b.id, num(get("balance")),
+      { type:"balance-set", label:b.name, detail:t("setBalance") });
     save(); closeSheet(); render(); toast(t("saved"));
   }
   else if(kind === "set-cash"){
     if(isStaff()) return;
-    S.cash = num(get("amount"));
+    setSourceBalance("cash", num(get("amount")),
+      { type:"balance-set", label:t("cash"), detail:t("setCash") });
     save(); render(); toast(t("saved"));
   }
   else if(kind === "add-head"){
@@ -6746,7 +7072,7 @@ function handleForm(form){
     const source = get("source") || "cash";
     if(source !== "cash" && !bankById(source)) return toast(t("required"));
     S.expenses.unshift({ id:uid(), headId:head.id, amount, source, date:today(), note:get("note") });
-    applyMoney(source, -amount);
+    applyMoney(source, -amount, { type:"expense", label:head ? head.name : t("expense"), detail:get("note") });
     addTxn("expense", -amount, head ? head.name : t("expense"), { source });
     save(); closeSheet(); render(); toast(t("expenseDone"));
   }
@@ -6834,7 +7160,9 @@ function completeSale(pl){
     if(pl.cname) customer.name = pl.cname;
     if(pl.caddr) customer.address = pl.caddr;
   }
-  pl.payments.forEach(pp => { if(pp.amount > 0) applyMoney(pp.source, pp.amount); });
+  pl.payments.forEach(pp => { if(pp.amount > 0) applyMoney(pp.source, pp.amount,
+    { type:"sale", label:soldItems.map(x => x.label).join(", "),
+      detail:customer.name || "" }); });
   const source = pl.paid <= 0 ? "due"
     : pl.payments.length === 1 ? pl.payments[0].source : "split";
   const now = new Date();
@@ -6965,6 +7293,8 @@ document.addEventListener("click", e => {
   else if(a === "open-period-report") openPeriodReport(el.dataset.kind);
   else if(a === "open-custom-report") openCustomReport();
   else if(a === "print-report") printPeriodReport();
+  else if(a === "open-money-report-print") openMoneyReportPrint();
+  else if(a === "print-money-report") printMoneyReport();
   else if(a === "open-due-details") dueDetailsSheet();
   else if(a === "add-payment-row"){
     const host = document.getElementById("pay-rows");
@@ -7037,6 +7367,12 @@ document.addEventListener("click", e => {
           if(suggest > 0) amt.value = suggest;
         }
         updateSalePayUI(false);
+      }
+      else if(cfg.onPick === "money-source"){
+        if(can("balance")){ moneyFilter.source = opt.value; render(); }
+      }
+      else if(cfg.onPick === "money-sort"){
+        if(can("balance")){ moneyFilter.sort = opt.value; render(); }
       }
       else if(cfg.onPick === "stock-pay-source"){
         /* Selecting Cash/Bank auto-suggests the remaining buying amount
@@ -7268,6 +7604,12 @@ document.addEventListener("input", e => {
     captureSaleDraft();
 });
 document.addEventListener("change", e => {
+  if(e.target.dataset && e.target.dataset.money){
+    if(!can("balance")) return;
+    moneyFilter[e.target.dataset.money] = e.target.value;
+    render();
+    return;
+  }
   if(e.target.dataset && e.target.dataset.cr){
     if(!can("reports")) return;
     const key = e.target.dataset.cr;
@@ -7376,6 +7718,14 @@ function normalizeState(){
   ["banks","models","stock","people","expenseHeads","expenses","transactions","memos","recycleBin","soldImeis"]
     .forEach(k => { if(!Array.isArray(S[k])) S[k] = []; });
   if(typeof S.cash !== "number") S.cash = num(S.cash);
+  if(!Array.isArray(S.moneyHistory)) S.moneyHistory = [];
+  S.moneyHistory = S.moneyHistory.filter(x => x && typeof x === "object").map(x => ({
+    id:x.id || uid(), at:num(x.at), date:String(x.date || ""), time:String(x.time || ""),
+    actor:String(x.actor || ""), role:String(x.role || ""), source:String(x.source || ""),
+    delta:num(x.delta), before:num(x.before), after:num(x.after),
+    type:String(x.type || "balance-set"), label:String(x.label || ""),
+    detail:String(x.detail || "")
+  }));
   if(!Array.isArray(S.brandOptions)) S.brandOptions = defaultState().brandOptions;
   if(!Array.isArray(S.ramOptions)) S.ramOptions = defaultState().ramOptions;
   if(!Array.isArray(S.storageOptions)) S.storageOptions = defaultState().storageOptions;
