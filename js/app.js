@@ -1346,7 +1346,7 @@ function cancelCloudMutation(){
 /* ---- Entry gate: no data entry while disconnected / unconfirmed ---- */
 const ENTRY_ACTIONS = new Set([
   "open-model","edit-model","open-stockin","edit-stock","delete-stock","delete-sale",
-  "open-person","edit-person","open-bank","edit-bank","open-bank-balance",
+  "open-person","edit-person","open-bank","edit-bank","open-bank-balance","open-cash-balance",
   "open-expense","open-staff","edit-staff","open-reset","sell-stock",
   "due-yes","supplier-due-yes","restore-bin","add-sale-item",
   "open-due-payment","price-override-yes"
@@ -4692,11 +4692,18 @@ function shopSettingsHtml(){
 function balanceSettingsHtml(){
   let h = '<p class="muted" style="margin-bottom:12px;line-height:1.6">'+
     esc(t("balanceSettingsHint"))+"</p>";
-  h += '<h3 class="section-title">'+icon("cash")+esc(t("setCash"))+
-    '</h3><form data-form="set-cash" class="card inline-form" style="padding:16px">'+
-    '<input name="amount" type="number" inputmode="decimal" min="0" step="any" value="'+
-    S.cash+'" class="inline-input" aria-label="'+esc(t("setCash"))+'">'+
-    '<button type="submit" class="btn small">'+icon("check")+esc(t("save"))+"</button></form>";
+  /* Cash gets the exact same row as a bank: icon, name + Balance,
+     amount on the right, Set balance button + edit icon opening the
+     set-cash sheet. */
+  h += '<h3 class="section-title">'+icon("cash")+esc(t("cash"))+"</h3>"+
+    '<div class="card"><div class="row-item"><div class="avatar">'+icon("cash")+
+    '</div><div class="grow"><div class="t">'+esc(t("cash"))+
+    '</div><div class="s">'+esc(t("balance"))+'</div></div><div class="end"><div class="amt">'+money(S.cash)+"</div>"+
+    '<div class="balance-actions">'+
+    '<button type="button" class="btn small secondary" data-action="open-cash-balance">'+
+      esc(t("setBalance"))+"</button>"+
+    '<button type="button" class="icon-btn small" data-action="open-cash-balance"'+
+      ' aria-label="'+esc(t("setCash"))+'">'+icon("edit")+"</button></div></div></div></div>";
   h += '<h3 class="section-title">'+icon("bank")+esc(t("banks"))+"</h3>";
   h += S.banks.length
     ? '<div class="card">'+S.banks.map(b =>
@@ -7789,6 +7796,14 @@ function openBankSheet(bank){
     formActions()+
   "</form>");
 }
+function openCashBalanceSheet(){
+  if(isStaff()) return;   // balance setting is admin-only (Settings)
+  openSheet(sheetHead("cash", t("setBalance"), t("cash"))+
+  '<form data-form="set-cash">'+
+    field(t("balance"), numIn("amount", "0", S.cash))+
+    formActions()+
+  "</form>");
+}
 function openBankBalanceSheet(b){
   if(isStaff()) return;   // balance setting is admin-only (Settings)
   openSheet(sheetHead("bank", t("setBalance"), b.name)+
@@ -8274,7 +8289,7 @@ function handleForm(form){
     recordAudit("change", "cash-balance", t("cash"), t("setCash"),
       [t("balance") + ": " + money(oldCash) + " → " + money(num(get("amount"))),
        auditMoneyFx("cash", num(get("amount")) - oldCash)]);
-    save(); render(); toast(t("saved"));
+    save(); closeSheet(); render(); toast(t("saved"));
   }
   else if(kind === "add-head"){
     if(isStaff()) return;
@@ -8831,6 +8846,7 @@ document.addEventListener("click", e => {
   else if(a === "backup-download"){ if(!isStaff()) downloadBackup(); }
   else if(a === "open-bank") openBankSheet();
   else if(a === "open-bank-balance"){ const b = bankById(id); if(b) openBankBalanceSheet(b); }
+  else if(a === "open-cash-balance"){ if(!isStaff()) openCashBalanceSheet(); }
   else if(a === "open-expense") openExpenseSheet();
   else if(a === "open-staff"){ if(!isStaff()) openStaffSheet(); }
   else if(a === "edit-staff"){ const x = S.staff.find(y => y.id === id); if(x && !isStaff()) openStaffSheet(x); }
