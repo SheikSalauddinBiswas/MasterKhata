@@ -218,7 +218,15 @@ const T = {
     photoReading:'ছবি থেকে barcode পড়া হচ্ছে…',
     photoFailed:'ছবি থেকে barcode পড়া যায়নি—আরেকটু কাছে থেকে সোজা করে আবার ছবি তুলুন, অথবা manually লিখুন',
     syncCloud:'Cloud-এ save হয়েছে', syncLocal:'শুধু এই device-এ save হচ্ছে', syncing:'Cloud-এ save হচ্ছে…',
+    serverDisconnected:'Server disconnected — data entry বন্ধ',
+    entryBlocked:'Server connected না থাকলে data entry দেওয়া যাবে না — connection ফিরলে আবার চেষ্টা করুন',
+    cloudSaveFailed:'Cloud-এ save হয়নি — এই data এখনো confirm হয়নি',
+    cloudSaveWait:'Confirm না হওয়া পর্যন্ত অপেক্ষা করুন — এই সময়ে আরেকটা entry দেওয়া যাবে না',
+    retrySave:'আবার চেষ্টা করুন', cancelEntry:'Entry বাতিল করুন',
+    entryCancelled:'Entry বাতিল হয়েছে — আগের data-ই আছে',
+    checkingServer:'Server check হচ্ছে…',
     syncKeyPrompt:'Cloud database-এর API key দিন (একবারই লাগবে):',
+    syncTooLarge:'Cloud-এ save হচ্ছে না — data (ছবি/NID) বেশি বড় হয়ে গেছে। Backup download করে রাখুন, অপ্রয়োজনীয় ছবি মুছুন।',
     shopSettings:'দোকানের সেটিংস', shopName:'দোকানের নাম', shopLogo:'দোকানের logo',
     shopPhone:'দোকানের মোবাইল নম্বর', shopAddress:'দোকানের ঠিকানা',
     shopSettingsHint:'এখানে আপনার দোকানের নাম, logo, মোবাইল ও ঠিকানা দিন—app-এর উপরে, cash memo ও report-এ দোকানের নাম/logo-ই mainly দেখাবে, নিচে ছোট করে Powered by MasterKhata থাকবে। একাধিক দোকানে আলাদা hosting দিলে প্রতিটা দোকান নিজের নাম/logo বসাতে পারবে।',
@@ -457,7 +465,15 @@ const T = {
     photoReading:'Reading barcode from photo…',
     photoFailed:'Could not read a barcode from the photo — retake it closer and straight, or type it manually',
     syncCloud:'Saved to cloud', syncLocal:'Saved on this device only', syncing:'Saving to cloud…',
+    serverDisconnected:'Server disconnected — data entry is off',
+    entryBlocked:'Data entry is not allowed while the server is disconnected — try again when the connection returns',
+    cloudSaveFailed:'Not saved to cloud — this data is not confirmed yet',
+    cloudSaveWait:'Please wait until it is confirmed — no other entry can be made meanwhile',
+    retrySave:'Retry', cancelEntry:'Cancel entry',
+    entryCancelled:'Entry cancelled — previous data is unchanged',
+    checkingServer:'Checking server…',
     syncKeyPrompt:'Enter the cloud database API key (needed once):',
+    syncTooLarge:'Cloud save is failing — the data (photos/NID) has grown too large. Download a backup and remove unneeded photos.',
     shopSettings:'Shop settings', shopName:'Shop name', shopLogo:'Shop logo',
     shopPhone:'Shop mobile number', shopAddress:'Shop address',
     shopSettingsHint:'Set your shop name, logo, mobile and address here — the shop name/logo shows mainly on top of the app, on the cash memo and reports, with a small Powered by MasterKhata below. Each shop on its own hosting can set its own name/logo.',
@@ -576,21 +592,51 @@ function defaultState(){
 let S;
 try{ S = Object.assign(defaultState(), JSON.parse(localStorage.getItem(LS_KEY) || "{}")); }
 catch(e){ S = defaultState(); }
-function save(){
+function save(opts){
   try{ localStorage.setItem(LS_KEY, JSON.stringify(S)); }catch(e){}
-  scheduleCloudSave();
+  /* Quiet saves (language/theme/recycle purge) sync in the background.
+     Every real data entry goes through the cloud-confirm transaction:
+     loading overlay until the cloud PUT succeeds. */
+  if(opts && opts.quiet){ scheduleCloudSave(); return; }
+  if(location.protocol === "file:") return;   // local-file demo mode
+  startCloudMutation();
 }
 
 /* ---------------- Cloud sync (Neon via /api/state on Vercel) ----------------
-   Data lives in Neon when hosted on Vercel with DATABASE_URL; localStorage is
-   always kept as cache/fallback (local file, GitHub Pages, offline). */
+   ONLINE-ONLY DATA ENTRY (md): data is too important to risk a
+   mismatch, so when the server is disconnected NO data entry is
+   allowed (viewing/search/report/print still work). Every entry
+   shows a loading overlay until the data has really pushed from
+   the phone to the cloud; only then is it confirmed. If the push
+   fails, the entry stays unconfirmed with Retry / Cancel — it is
+   never silently marked saved. localStorage is only a cache.
+   (Opening the file directly, file://, stays a local demo mode.) */
 const API_KEY_LS = "masterkhata_api_key";
+const UNSYNCED_LS = "masterkhata_unsynced";
+/* Set when a local change has not reached the cloud yet. Snapshot at
+   load, before any startup save() runs: if it was set, this device
+   holds newer data than the cloud, so the cloud copy must NOT
+   overwrite it on open — push local up instead, and block new entry
+   until that push is confirmed. */
+const hadUnsyncedLocalAtLoad = (() => {
+  try{ return localStorage.getItem(UNSYNCED_LS) === "1"; }catch(e){ return false; }
+})();
+function markUnsynced(){ try{ localStorage.setItem(UNSYNCED_LS, "1"); }catch(e){} }
+function clearUnsynced(){ try{ localStorage.removeItem(UNSYNCED_LS); }catch(e){} }
 let syncStatus = "local";        // local | syncing | cloud
 let cloudAvailable = null;       // null = unknown yet, true/false after first check
 let cloudSaveTimer = null;
 let cloudSavePending = false;
 let applyingRemote = false;
 let cloudCheckPending = /^https?:$/.test(location.protocol);
+/* Connection gate: "checking" | "online" | "offline" | "local"(file://) */
+let connectionState = location.protocol === "file:" ? "local" : "checking";
+let confirmedStateJson = null;   // last state the cloud confirmed
+let cloudPushPromise = null, cloudPushQueued = false;
+let pingInFlight = false, lastPushError = "";
+let mutationTxn = null;          // {beforeJson, context, afterJson, failed}
+let preMutationContext = null;   // captured at submit/click, before mutation
+let queuedToasts = [];
 
 function syncHeaders(){
   const h = { "Content-Type": "application/json" };
@@ -615,38 +661,107 @@ function syncStatusHtml(){
   return '<div class="sync-status sync-' + syncStatus + '" id="sync-status">' +
     '<span class="sync-dot"></span>' + esc(label) + "</div>";
 }
+/* Disconnected banner: always in the DOM (host), filled only while
+   the server is unreachable/checking so entry visibly stays off. */
+function connBannerInner(){
+  if(connectionState === "offline")
+    return '<div class="conn-banner" role="alert">'+icon("alert")+
+      "<span>"+esc(t("serverDisconnected"))+"</span></div>";
+  if(connectionState === "checking")
+    return '<div class="conn-banner checking" role="status">'+
+      '<span class="cloud-spinner small"></span><span>'+
+      esc(t("checkingServer"))+"</span></div>";
+  return "";
+}
+function connectionBannerHtml(){
+  return '<div id="conn-banner-host">'+connBannerInner()+"</div>";
+}
+function setConnection(state){
+  connectionState = state;
+  if(document.body && document.body.classList)
+    document.body.classList.toggle("server-offline",
+      state === "offline" || state === "checking");
+  const host = document.getElementById("conn-banner-host");
+  if(host) host.innerHTML = connBannerInner();
+  if(state === "offline") setSyncStatus("local");
+}
+function entryAllowed(){
+  if(location.protocol === "file:") return true;
+  return connectionState === "online" && !cloudSavePending &&
+    !cloudPushPromise && !mutationTxn;
+}
 function hasMeaningfulData(s){
   return !!(s && (s.cash || (s.banks||[]).length || (s.models||[]).length ||
     (s.stock||[]).length || (s.people||[]).length || (s.memos||[]).length ||
     (s.transactions||[]).length || (s.expenses||[]).length || (s.staff||[]).length ||
     (s.shop && (s.shop.name || s.shop.logo)) || s.adminPassword));
 }
+function fetchWithTimeout(url, opts, ms){
+  opts = opts || {};
+  if(typeof AbortController === "undefined") return fetch(url, opts);
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => { try{ ctrl.abort(); }catch(e){} }, ms || 20000);
+  return fetch(url, Object.assign({}, opts, { signal:ctrl.signal }))
+    .finally(() => clearTimeout(timer));
+}
 function scheduleCloudSave(){
-  if(applyingRemote || cloudAvailable === false) return;
+  if(applyingRemote) return;
   if(location.protocol === "file:") return;
+  markUnsynced();
   cloudSavePending = true;
   clearTimeout(cloudSaveTimer);
   cloudSaveTimer = setTimeout(pushCloudState, 800);
 }
-async function pushCloudState(){
-  if(!cloudSavePending) return;
+/* Sequential cloud push: one PUT at a time; saves landing during a
+   push queue exactly one follow-up PUT with the newest state. */
+function pushCloudState(){
+  if(cloudPushPromise){ cloudPushQueued = true; return cloudPushPromise; }
+  cloudPushPromise = (async () => {
+    let ok = true;
+    do{
+      cloudPushQueued = false;
+      ok = await pushCloudOnce();
+    }while(ok && cloudPushQueued);
+    cloudPushPromise = null;
+    return ok;
+  })();
+  return cloudPushPromise;
+}
+async function pushCloudOnce(){
+  if(!cloudSavePending && !mutationTxn) return true;
   cloudSavePending = false;
   setSyncStatus("syncing");
+  const sentJson = JSON.stringify(S);
   try{
-    const res = await fetch("/api/state", {
+    const res = await fetchWithTimeout("/api/state", {
       method: "PUT", headers: syncHeaders(),
-      body: JSON.stringify({ data: S }), keepalive: true
-    });
-    if(res.ok){ cloudAvailable = true; setSyncStatus("cloud"); return; }
-    if(res.status === 404 || res.status === 503){
-      cloudAvailable = false; setSyncStatus("local"); return;   // no API here (Pages/local)
+      body: JSON.stringify({ data: JSON.parse(sentJson) }), keepalive: true
+    }, 20000);
+    if(res.ok){
+      cloudAvailable = true; lastPushError = "";
+      confirmedStateJson = sentJson;
+      setConnection("online");
+      if(JSON.stringify(S) === sentJson) clearUnsynced();
+      else { markUnsynced(); cloudSavePending = true; cloudPushQueued = true; }
+      setSyncStatus("cloud");
+      return true;
     }
-    if(res.status === 401 && await askApiKey()){ cloudSavePending = true; return pushCloudState(); }
-    setSyncStatus("local");
+    if(res.status === 401 && await askApiKey()){
+      cloudSavePending = true;
+      return pushCloudOnce();
+    }
+    lastPushError = res.status === 400 ? "tooLarge" : "http" + res.status;
+    if(res.status === 404 || res.status === 503) cloudAvailable = false;
+    /* 400 = server reached but state too large; anything else means
+       the server is not reachable for entry right now. */
+    setConnection(res.status === 400 ? "online" : "offline");
   }catch(e){
-    setSyncStatus("local");   // offline — next save() retries
-    cloudSavePending = true;
+    lastPushError = "network";
+    setConnection("offline");
   }
+  cloudSavePending = true;   // unsynced flag stays until confirmed
+  setSyncStatus("local");
+  return false;
 }
 async function askApiKey(){
   try{
@@ -656,41 +771,322 @@ async function askApiKey(){
     return true;
   }catch(e){ return false; }
 }
+/* Lightweight heartbeat: server reachable? (ping returns no data) */
+async function pingCloud(){
+  if(location.protocol === "file:" || pingInFlight || mutationTxn) return;
+  if(typeof navigator !== "undefined" && navigator.onLine === false){
+    setConnection("offline"); return;
+  }
+  pingInFlight = true;
+  try{
+    const res = await fetchWithTimeout("/api/state?ping=1",
+      { headers: syncHeaders() }, 8000);
+    if(res.ok){
+      cloudAvailable = true;
+      setConnection("online");
+      /* Reconnected with unsynced local data: push it up first —
+         entry stays blocked until the cloud confirms it. */
+      if(cloudSavePending) pushCloudState();
+    }else{
+      if(res.status === 404 || res.status === 503) cloudAvailable = false;
+      setConnection("offline");
+    }
+  }catch(e){
+    setConnection("offline");
+  }finally{ pingInFlight = false; }
+}
+
+/* ---- Cloud-confirm transaction for every data entry ---- */
+function cloudOverlayEl(){
+  let ov = document.getElementById("cloud-save-overlay");
+  if(!ov){
+    ov = document.createElement("div");
+    ov.id = "cloud-save-overlay";
+    ov.className = "cloud-save-overlay";
+    document.body.appendChild(ov);
+  }
+  return ov;
+}
+function showCloudSaveOverlay(failed){
+  const ov = cloudOverlayEl();
+  ov.hidden = false;
+  if(!failed){
+    ov.innerHTML = '<div class="cloud-save-card" role="status" aria-live="polite">' +
+      '<span class="cloud-spinner"></span>' +
+      "<b>"+esc(t("syncing"))+"</b>" +
+      "<span>"+esc(t("cloudSaveWait"))+"</span></div>";
+    return;
+  }
+  ov.innerHTML = '<div class="cloud-save-card error" role="alertdialog" aria-modal="true">' +
+    '<span class="cloud-save-icon">'+icon("alert")+"</span>" +
+    "<b>"+esc(t("cloudSaveFailed"))+"</b>" +
+    "<span>"+esc(lastPushError === "tooLarge"
+      ? t("syncTooLarge") : t("serverDisconnected"))+"</span>" +
+    '<div class="cloud-save-actions">' +
+    '<button type="button" class="btn secondary" id="cloud-save-cancel">'+
+      esc(t("cancelEntry"))+"</button>" +
+    '<button type="button" class="btn" id="cloud-save-retry">'+
+      icon("check")+esc(t("retrySave"))+"</button></div></div>";
+  const retry = document.getElementById("cloud-save-retry");
+  if(retry) retry.addEventListener("click", retryCloudMutation);
+  const cancel = document.getElementById("cloud-save-cancel");
+  if(cancel) cancel.addEventListener("click", cancelCloudMutation);
+}
+function hideCloudSaveOverlay(){
+  const ov = document.getElementById("cloud-save-overlay");
+  if(ov){ ov.hidden = true; ov.innerHTML = ""; }
+}
+function startCloudMutation(){
+  markUnsynced();
+  cloudSavePending = true;
+  clearTimeout(cloudSaveTimer);
+  if(mutationTxn){
+    /* Several save() calls in one handler (save + flush, reset,
+       restore): coalesce into the same transaction. */
+    mutationTxn.afterJson = JSON.stringify(S);
+    if(mutationTxn.failed) retryCloudMutation();
+    return;
+  }
+  mutationTxn = {
+    beforeJson: (preMutationContext && preMutationContext.stateJson) ||
+      confirmedStateJson,
+    context: preMutationContext,
+    afterJson: JSON.stringify(S),
+    failed: false
+  };
+  preMutationContext = null;
+  showCloudSaveOverlay(false);   // loading until the cloud confirms
+  runCloudMutationPush();
+}
+async function runCloudMutationPush(){
+  const ok = await pushCloudState();
+  if(!mutationTxn) return;
+  if(ok && !cloudSavePending){
+    const toasts = queuedToasts;
+    queuedToasts = [];
+    mutationTxn = null;
+    hideCloudSaveOverlay();
+    toasts.forEach(m => showToastNow(m));   // success only after confirm
+    return;
+  }
+  if(ok){ runCloudMutationPush(); return; }  // newer state queued behind
+  mutationTxn.failed = true;
+  showCloudSaveOverlay(true);   // error + Retry; data kept, not saved
+}
+function retryCloudMutation(){
+  if(!mutationTxn) return;
+  mutationTxn.failed = false;
+  cloudSavePending = true;
+  showCloudSaveOverlay(false);
+  runCloudMutationPush();
+}
+function syncFormValues(src, clone){
+  const sel = "input, textarea, select";
+  const a = src.querySelectorAll(sel), b = clone.querySelectorAll(sel);
+  a.forEach((el, i) => {
+    const c = b[i]; if(!c) return;
+    if(el.type === "checkbox" || el.type === "radio"){
+      c.checked = el.checked;
+      if(el.checked) c.setAttribute("checked", ""); else c.removeAttribute("checked");
+    }else{
+      c.value = el.value;
+      if(el.tagName === "TEXTAREA") c.textContent = el.value;
+      else if(el.tagName === "SELECT") c.selectedIndex = el.selectedIndex;
+      else c.setAttribute("value", el.value);
+    }
+  });
+}
+/* Snapshot taken in the capture phase, BEFORE the handler mutates
+   anything: previous state + the open form with its typed values,
+   so a failed push can put the exact form back. */
+function capturePreMutationContext(){
+  let sheetHtml = null;
+  try{
+    const sheet = document.querySelector("#sheet-host .sheet");
+    if(sheet){
+      const clone = sheet.cloneNode(true);
+      syncFormValues(sheet, clone);
+      sheetHtml = clone.innerHTML;
+    }
+  }catch(e){}
+  let ctx = { stateJson: JSON.stringify(S), sheetHtml };
+  try{
+    ctx.view = view; ctx.stockTab = stockTab; ctx.peopleTab = peopleTab;
+    ctx.moreTab = moreTab; ctx.newSellOpen = newSellOpen;
+    ctx.saleItems = JSON.parse(JSON.stringify(saleItems || []));
+    ctx.saleDraft = JSON.parse(JSON.stringify(saleDraft || {}));
+    ctx.pendingSale = pendingSale; ctx.pendingStock = pendingStock;
+  }catch(e){}
+  preMutationContext = ctx;
+  return ctx;
+}
+function cancelCloudMutation(){
+  if(!mutationTxn) return;
+  const txn = mutationTxn;
+  mutationTxn = null;
+  queuedToasts = [];   // success messages for an unconfirmed entry die here
+  hideCloudSaveOverlay();
+  if(txn.beforeJson){
+    S = Object.assign(defaultState(), JSON.parse(txn.beforeJson));
+    normalizeState();
+    try{ localStorage.setItem(LS_KEY, JSON.stringify(S)); }catch(e){}
+    if(txn.beforeJson === confirmedStateJson){
+      clearUnsynced(); cloudSavePending = false;
+    }else{
+      markUnsynced(); cloudSavePending = true;
+    }
+  }
+  const ctx = txn.context;
+  if(ctx){
+    try{
+      if(ctx.view) view = ctx.view;
+      if(ctx.stockTab) stockTab = ctx.stockTab;
+      if(ctx.peopleTab) peopleTab = ctx.peopleTab;
+      if(ctx.moreTab) moreTab = ctx.moreTab;
+      if(typeof ctx.newSellOpen === "boolean") newSellOpen = ctx.newSellOpen;
+      if(ctx.saleItems) saleItems = ctx.saleItems;
+      if(ctx.saleDraft) saleDraft = ctx.saleDraft;
+      pendingSale = ctx.pendingSale || null;
+      pendingStock = ctx.pendingStock || null;
+    }catch(e){}
+  }
+  render();
+  if(ctx && ctx.sheetHtml){
+    /* Put the exact form back (typed values included) so nothing
+       the user entered is lost; they can fix/retry from here. */
+    const host = document.getElementById("sheet-host");
+    if(host){
+      host.innerHTML = '<div class="sheet-backdrop" id="sheet-backdrop">' +
+        '<div class="sheet" role="dialog" aria-modal="true">'+ctx.sheetHtml+"</div></div>";
+      const backdrop = document.getElementById("sheet-backdrop");
+      if(backdrop) backdrop.addEventListener("click", e => {
+        if(e.target.id === "sheet-backdrop") requestNavBack();
+      });
+      try{
+        navOverlayStack = [{ id: navCurrent ? navCurrent.id : ++navSeq,
+          type:"sheet", element:backdrop }];
+      }catch(e){}
+    }
+  }else{
+    try{ if(view === "sell") bindSellForm(); }catch(e){}
+    try{ if(view === "people") bindPeopleSearch(); }catch(e){}
+  }
+  showToastNow(t("entryCancelled"));
+  pingCloud();
+}
+
+/* ---- Entry gate: no data entry while disconnected / unconfirmed ---- */
+const ENTRY_ACTIONS = new Set([
+  "open-model","edit-model","open-stockin","edit-stock","delete-stock",
+  "open-person","edit-person","open-bank","edit-bank","open-bank-balance",
+  "open-expense","open-staff","edit-staff","open-reset","sell-stock",
+  "due-yes","supplier-due-yes","restore-bin","add-sale-item"
+]);
+const ENTRY_FORMS = new Set([
+  "setup-admin","change-admin-password","edit-head","edit-opt","model",
+  "add-opt","stockin","edit-stock","sale","person","bank","bank-balance",
+  "set-cash","add-head","expense","shop-settings","staff"
+]);
+function gateEntry(e, kind){
+  if(location.protocol === "file:") return true;
+  if(mutationTxn){
+    /* A save is loading/unconfirmed: double-tap can never create a
+       duplicate entry. */
+    e.preventDefault(); e.stopPropagation();
+    return false;
+  }
+  /* Opening an entry form only needs the server connected; the
+     actual save additionally waits until any earlier unsynced data
+     has been confirmed by the cloud. */
+  const allowed = kind === "open"
+    ? connectionState === "online" : entryAllowed();
+  if(allowed){ capturePreMutationContext(); return true; }
+  e.preventDefault(); e.stopPropagation();
+  showToastNow(connectionState === "online"
+    ? t("syncing") : t("entryBlocked"));
+  if(connectionState !== "online") pingCloud();
+  return false;
+}
+document.addEventListener("click", e => {
+  const el = e.target.closest && e.target.closest("[data-action]");
+  if(el && ENTRY_ACTIONS.has(el.dataset.action))
+    gateEntry(e, el.dataset.action.startsWith("open-") ||
+      el.dataset.action.startsWith("edit-") ||
+      el.dataset.action === "delete-stock" ||
+      el.dataset.action === "sell-stock" ? "open" : "mutate");
+}, true);
+document.addEventListener("submit", e => {
+  const form = e.target.closest && e.target.closest("form[data-form]");
+  if(form && ENTRY_FORMS.has(form.dataset.form)) gateEntry(e);
+}, true);
+document.addEventListener("change", e => {
+  const el = e.target;
+  if(el.id === "backup-file-input"){
+    if(!gateEntry(e)) el.value = "";   // allow re-picking the same file later
+  }
+  else if(el.closest && el.closest('[data-action-change="toggle-supplier"]'))
+    gateEntry(e);
+}, true);
+document.addEventListener("pointerdown", e => {
+  /* Every hold button is a mutation (delete / reset / restore). */
+  if(e.target.closest && e.target.closest("[data-hold]")) gateEntry(e);
+}, true);
+
 async function initCloudSync(){
-  try{ await initCloudSyncInner(); }finally{ cloudCheckPending = false; render(); }
+  try{ await initCloudSyncInner(); }
+  finally{
+    cloudCheckPending = false;
+    if(connectionState === "checking")
+      setConnection(location.protocol === "file:" ? "local" : "offline");
+    render();
+  }
 }
 async function initCloudSyncInner(){
-  if(location.protocol === "file:"){ setSyncStatus("local"); return; }
+  if(location.protocol === "file:"){ setConnection("local"); setSyncStatus("local"); return; }
   try{
-    let res = await fetch("/api/state", { headers: syncHeaders() });
+    let res = await fetchWithTimeout("/api/state", { headers: syncHeaders() }, 15000);
     if(res.status === 401 && await askApiKey()){
-      res = await fetch("/api/state", { headers: syncHeaders() });
+      res = await fetchWithTimeout("/api/state", { headers: syncHeaders() }, 15000);
     }
     if(!res.ok){
       cloudAvailable = (res.status === 404 || res.status === 503) ? false : cloudAvailable;
-      setSyncStatus("local");
+      setConnection("offline");   // server unreachable: entry stays off
       return;
     }
     const payload = await res.json();
     cloudAvailable = true;
-    if(payload && payload.data){
+    setConnection("online");
+    if(payload && payload.data)
+      confirmedStateJson = JSON.stringify(
+        Object.assign(defaultState(), payload.data));
+    if(hadUnsyncedLocalAtLoad && hasMeaningfulData(S)){
+      /* This device changed data the cloud never received. Keep
+         local and push it up first; new entry stays blocked until
+         the cloud confirms (cloudSavePending), and pulling the
+         older cloud copy would silently erase those changes. */
+      cloudSavePending = true;
+      pushCloudState();
+    }else if(payload && payload.data){
       /* Cloud wins on load; cache locally, no save loop. */
       applyingRemote = true;
       S = Object.assign(defaultState(), payload.data);
       normalizeState();
       try{ localStorage.setItem(LS_KEY, JSON.stringify(S)); }catch(e){}
       applyingRemote = false;
+      confirmedStateJson = JSON.stringify(S);
       render();
       setSyncStatus("cloud");
     }else if(hasMeaningfulData(S)){
-      /* First cloud run: upload this device's existing data as the seed. */
+      /* First cloud run: upload this device's existing data as seed;
+         entry unlocks once that push confirms. */
       cloudSavePending = true;
       pushCloudState();
     }else{
+      confirmedStateJson = JSON.stringify(S);
       setSyncStatus("cloud");
     }
   }catch(e){
-    setSyncStatus("local");   // offline / no API — localStorage keeps working
+    setConnection("offline");   // viewing works, data entry stays off
   }
 }
 document.addEventListener("visibilitychange", () => {
@@ -698,7 +1094,22 @@ document.addEventListener("visibilitychange", () => {
     clearTimeout(cloudSaveTimer);
     pushCloudState();
   }
+  if(document.visibilityState === "visible") pingCloud();
 });
+if(typeof window !== "undefined" && window.addEventListener){
+  window.addEventListener("online", () => {
+    /* Connection back while an entry waits unconfirmed: retry it. */
+    if(mutationTxn && mutationTxn.failed) retryCloudMutation();
+    else pingCloud();
+  });
+  window.addEventListener("offline", () => setConnection("offline"));
+}
+if(location.protocol !== "file:" && typeof setInterval !== "undefined"){
+  const heartbeat = setInterval(() => {
+    if(!document.hidden) pingCloud();
+  }, 20000);
+  if(heartbeat && heartbeat.unref) heartbeat.unref();
+}
 const t = k => (T[S.lang] && T[S.lang][k]) || T.en[k] || k;
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const money = n => "৳" + Number(n || 0).toLocaleString("en-IN");
@@ -738,7 +1149,7 @@ function fitDimensions(w, h, maxDim){
 const dataUriBytes = uri => Math.floor(((uri || "").split(",")[1] || "").length * 3 / 4);
 /* Read an image file, shrink to maxDim, JPEG-compress (stepping
    quality/size down) until it fits the byte budget. cb(dataUri|null). */
-function processPhotoFile(file, maxDim, cb){
+function processPhotoFile(file, maxDim, cb, maxBytes){
   if(!file || !/^image\//.test(file.type || "")) return cb(null);
   const url = URL.createObjectURL(file);
   const img = new Image();
@@ -754,7 +1165,7 @@ function processPhotoFile(file, maxDim, cb){
         ctx.drawImage(img, 0, 0, dim.w, dim.h);
         const quality = Math.max(0.45, 0.85 - attempt * 0.1);
         const uri = canvas.toDataURL("image/jpeg", quality);
-        if(dataUriBytes(uri) <= PHOTO_MAX_BYTES) return cb(uri);
+        if(dataUriBytes(uri) <= (maxBytes || PHOTO_MAX_BYTES)) return cb(uri);
         dim = fitDimensions(dim.w, dim.h, Math.round(Math.max(dim.w, dim.h) * 0.75));
       }
       cb(null);   // still too large after shrinking
@@ -1421,7 +1832,7 @@ function authShell(inner){
     '<div class="app-sub">'+esc(shopContact() || t("sub"))+"</div>"+syncStatusHtml()+"</div>" +
     '<button class="icon-btn" data-action="toggle-lang" aria-label="'+esc(t("language"))+'">'+icon("globe")+'<span class="badge">'+(S.lang === "bn" ? "অ" : "A")+"</span></button>" +
     '<button class="icon-btn" data-action="toggle-theme" aria-label="'+esc(t("theme"))+'">'+icon(S.theme === "dark" ? "sun" : "moon")+"</button></div>" +
-    inner + '<footer class="app-footer auth-footer">'+creditHtml()+"</footer></div>";
+    connectionBannerHtml() + inner + '<footer class="app-footer auth-footer">'+creditHtml()+"</footer></div>";
 }
 function renderSetup(){
   const shop = setupDraft || shopInfo();
@@ -1491,7 +1902,7 @@ function factoryResetData(){
   save(); flushCloudSave();
 }
 function flushCloudSave(){
-  if(location.protocol === "file:" || cloudAvailable === false) return;
+  if(location.protocol === "file:") return;
   cloudSavePending = true; clearTimeout(cloudSaveTimer); pushCloudState();
 }
 
@@ -1850,7 +2261,7 @@ function purgeRecycleBin(){
   const cutoff = Date.now() - BIN_TTL_MS;
   const before = (S.recycleBin || []).length;
   S.recycleBin = (S.recycleBin || []).filter(x => (x.deletedAt || 0) > cutoff);
-  if(S.recycleBin.length !== before) save();
+  if(S.recycleBin.length !== before) save({ quiet:true });
 }
 function optionListName(kind){
   return kind === "brand" ? "brandOptions"
@@ -1920,6 +2331,13 @@ function sourceOptions(includeDue, opts){
   return h;
 }
 function toast(msg){
+  /* Success messages wait for cloud confirmation: while an entry is
+     still loading to the cloud, queue them; they show only after the
+     push succeeds (and are dropped if the entry is cancelled). */
+  if(mutationTxn && !mutationTxn.failed){ queuedToasts.push(msg); return; }
+  showToastNow(msg);
+}
+function showToastNow(msg){
   const host = document.getElementById("toast-host");
   host.innerHTML = '<div class="toast">'+icon("check")+"<span>"+esc(msg)+"</span></div>";
   setTimeout(() => { host.innerHTML = ""; }, 2600);
@@ -2118,7 +2536,7 @@ function toggleTheme(origin, wanted){
   const next = (wanted === "dark" || wanted === "light")
     ? wanted : (S.theme === "dark" ? "light" : "dark");
   if(next === S.theme) return;
-  const apply = () => { S.theme = next; save(); render(); };
+  const apply = () => { S.theme = next; save({ quiet:true }); render(); };
   const reduced = window.matchMedia &&
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const rect = origin && origin.getBoundingClientRect
@@ -2236,7 +2654,7 @@ function render(){
       /* Header right side: ONLY logout. Language + Day/Night live in
          Settings (and on the login/setup screen for staff). */
       '<button class="icon-btn" data-action="logout" aria-label="'+esc(t("logout"))+'" title="'+esc(t("logout"))+'">'+icon("logout")+"</button>" +
-    "</header>" +
+    "</header>" + connectionBannerHtml() +
     '<main class="main"><div class="view" id="view">'+renderView()+
       '<footer class="app-footer">'+creditHtml()+"</footer></div></main>" +
     '<nav class="tabbar">' + tabs.map(([v,ic]) =>
@@ -6723,10 +7141,10 @@ document.addEventListener("click", e => {
   else if(a === "close-scanner") requestNavBack();
   else if(a === "stock-camera") openStockCamera();
   else if(a === "live-camera") openImeiScanner(scanPurpose);
-  else if(a === "toggle-lang"){ S.lang = S.lang === "bn" ? "en" : "bn"; save(); render(); }
+  else if(a === "toggle-lang"){ S.lang = S.lang === "bn" ? "en" : "bn"; save({ quiet:true }); render(); }
   else if(a === "set-lang"){
     if(el.dataset.v === "bn" || el.dataset.v === "en"){
-      S.lang = el.dataset.v; save(); render();
+      S.lang = el.dataset.v; save({ quiet:true }); render();
     }
   }
   else if(a === "toggle-theme"){ toggleTheme(el); }
@@ -6890,6 +7308,10 @@ document.addEventListener("change", e => {
     if(!file) return;
     const kind = input.dataset.photoInput;
     const maxDim = kind === "shop-logo" ? 256 : kind === "person-nid-card" ? 720 : 200;
+    /* Small per-photo budgets: many people x photo+NID must stay well
+       under the cloud state cap, or cloud saves start failing. */
+    const maxBytes = kind === "shop-logo" ? 70 * 1024
+      : kind === "person-nid-card" ? 110 * 1024 : 45 * 1024;
     processPhotoFile(file, maxDim, uri => {
       if(!uri) return toast(t("photoTooLarge")+" / "+t("photoBad"));
       const wrap = input.closest(".photo-field");
@@ -6911,7 +7333,7 @@ document.addEventListener("change", e => {
         }
       }
       toast(t("saved"));
-    });
+    }, maxBytes);
     return;
   }
   if(e.target.id === "stock-camera-input"){

@@ -2,7 +2,7 @@
    Pure logic with injected SQL so it can be unit-tested without a database.
    The Vercel route in api/state.js wires this to Neon via DATABASE_URL. */
 
-const MAX_STATE_BYTES = 2 * 1024 * 1024; // 2 MB — plenty for one shop's data
+const MAX_STATE_BYTES = 4 * 1024 * 1024; // 4 MB — under Vercel's ~4.5 MB request-body limit; NID/person photos live in state
 
 function isPlainObject(v){
   return v !== null && typeof v === "object" && !Array.isArray(v);
@@ -60,6 +60,13 @@ function createHandler({ getSql, apiKey }){
 
     try{
       await ensureTable(sql);
+      if(req.method === "GET" && req.query && req.query.ping){
+        /* Heartbeat for online-only data entry: proves the server +
+           database are reachable without shipping the whole state. */
+        const rows = await sql`SELECT updated_at FROM masterkhata_state WHERE id = 1`;
+        return send(200, { ok: true, ping: true,
+          updatedAt: rows.length ? rows[0].updated_at : null });
+      }
       if(req.method === "GET"){
         const rows = await sql`SELECT data, updated_at FROM masterkhata_state WHERE id = 1`;
         if(!rows.length) return send(200, { data: null, updatedAt: null });

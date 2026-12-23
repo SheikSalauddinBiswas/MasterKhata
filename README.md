@@ -46,6 +46,7 @@ Track products coming in and going out, money coming in and being spent — all 
 - **Android/browser Back বাটন (in-app navigation)** — menu-তে ঢুকে ফোনের **Back** চাপলে browser থেকে বের হয়ে যাবে না; Back প্রথমে খোলা **popup/scanner/sheet** বন্ধ করবে, তারপর এক ধাপ করে আগের menu/tab-এ ফিরবে (যেমন Settings → More → Home), আর শুধু **Home root / login / setup-এর প্রথম ধাপে** Back দিলে app থেকে বের হবে। Bottom tab, More-এর sub-menu (Settings, Cash/Bank, Expenses, Report, Recycle Bin), Stock/People sub-tab, memo/report sheet — সবই history-তে থাকে, তাই **Forward**-ও কাজ করে, refresh/deep-link (`#more/settings`) হলেও screen ঠিক থাকে। **Logout-এর পর Back দিলে app-এ আবার ঢোকা যাবে না** — login page-এই থাকবে
 - **মোবাইল-ফার্স্ট UI** — উপরের মেনু বার (আরও/স্টক/মানুষ) **হাত দিয়ে slide/swipe** করা যায়, প্রতিটি মেনুর লেখায় আলাদা রঙ; নিচে ট্যাব বার, বড় টাচ বাটন, নিচ থেকে ওঠা বটম-শিট ফর্ম, প্রতিটি আইকনে click animation
 - **Cloud database (Neon)** — Vercel-এ host করলে ডেটা **Neon Postgres**-এ সেভ হয় (`/api/state` দিয়ে), তাই যেকোনো device/browser থেকে খুললেই একই ডেটা পাওয়া যাবে; header-এ ছোট sync status দেখাবে (**Cloud-এ save হয়েছে** / শুধু এই device-এ)। প্রথমবার cloud খালি থাকলে এই device-এর পুরনো localStorage ডেটা নিজে থেকে cloud-এ উঠে যাবে। Local file/GitHub Pages/offline-এ আগের মতোই **localStorage**-এ চলবে (fallback)। অ্যাপ খালি অবস্থায় শুরু হয় (কোনো ভুয়া ডেটা নেই)
+- **Online-only data entry (server disconnect = entry বন্ধ)** — ডেটা mismatch এড়াতে **server connected না থাকলে কোনো data entry দেওয়া যাবে না** (stock add/edit/delete, sell, expense, customer/supplier, model/option, bank/head, user, shop settings, reset/restore — সব বন্ধ; দেখা/search/report/print চলবে)। উপরে লাল banner দেখাবে **"Server disconnected — data entry বন্ধ"**। প্রতিটা entry save-এ **loading overlay** থাকবে যতক্ষণ না ডেটা মোবাইল থেকে **cloud-এ real-time push হয়ে confirm** হচ্ছে — confirm হলেই success দেখাবে, তার আগে আরেকটা entry/double-tap-ও হবে না। Push fail হলে entry **confirm হয়নি** বলে error আসবে **Retry** (আবার পাঠানো) / **Cancel entry** (আগের ডেটা ও form ফেরত) সহ — চুপচাপ "saved" দেখাবে না। Connection ফিরলে banner সরে entry আবার চালু হবে; আগের unsynced ডেটা থাকলে আগে সেটা cloud-এ উঠে confirm হবে, তারপর নতুন entry। (শুধু local file `file://` demo mode-এ localStorage-এ চলবে।)
 
 ## How to run / কীভাবে চালাবেন
 
@@ -100,6 +101,7 @@ MasterKhata/
 - [x] PWA shell — manifest + standalone display, Muse app-এর premium design-এর সাথে exact visual parity (Day/Night tokens, bottom nav pill, hero gradient)
 - [ ] মোবাইল অ্যাপ (React Native / Flutter / APK wrap) — একই ডিজাইন ও ফ্লো
 - [x] ব্যাকএন্ড + ডেটাবেস (Vercel serverless API + Neon Postgres, localStorage fallback)
+- [x] Online-only data entry — server disconnected থাকলে entry বন্ধ (banner), প্রতিটা save-এ cloud confirm পর্যন্ত loading, fail হলে Retry/Cancel (form/data ফেরত), double-tap duplicate বন্ধ
 - [x] First-run setup (দোকান + admin password), প্রতিবার login page (Admin/User), Settings hub (shop/user/master/bank/head/password), data clean + factory reset
 - [ ] সার্ভার-সাইড পারমিশন (login এখনো client-side যাচাই হয়)
 - [x] স্টক এন্ট্রিতে IMEI (ম্যানুয়াল + ক্যামেরা বারকোড স্ক্যান) ও SKU
