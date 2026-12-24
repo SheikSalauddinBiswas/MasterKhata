@@ -365,7 +365,15 @@ const T = {
     resetSendLater:'এখন পাঠানো গেল না — একটু পরে আবার চেষ্টা করুন',
     resetUsernameRequired:'User-এর নাম / ID লিখুন',
     masterCommandApplied:'Master Admin থেকে update এসেছে',
-    masterPasswordReset:'Password reset হয়েছে — temporary password দিয়ে login করে নতুন password বসান'
+    masterPasswordReset:'Password reset হয়েছে — temporary password দিয়ে login করে নতুন password বসান',
+    deviceAuthTitle:'Device authorization',
+    deviceAuthChecking:'Device check হচ্ছে…',
+    deviceAuthPending:'Device authorization pending — Master Admin accept করলে ঢুকতে পারবেন',
+    deviceAuthPendingHint:'এই phone-টা Master Admin-এর কাছে approval-এর জন্য গেছে। Admin-এর জন্য ২টা আর user-এর জন্য ১টা device approved থাকে — limit-এর বাইরে নতুন phone accept হলে সবচেয়ে পুরনো phone-এর authorization চলে যাবে।',
+    deviceAuthRejected:'Device authorization reject হয়েছে — Master Admin-এর সাথে যোগাযোগ করুন',
+    deviceAuthRevoked:'এই device-এর authorization চলে গেছে',
+    deviceAuthRevokedHint:'একই ID অন্য phone-এ authorized হয়েছে, তাই এই phone থেকে আর ঢোকা যাবে না। আবার ঢুকতে চাইলে login করে নতুন করে authorization নিন।',
+    deviceAuthorized:'Device authorized', deviceAuthWait:'অপেক্ষা করুন…'
 
   },
   en:{
@@ -670,7 +678,15 @@ const T = {
     resetSendLater:'Could not send just now — please try again in a little while',
     resetUsernameRequired:'Enter the user name / ID',
     masterCommandApplied:'Update received from Master Admin',
-    masterPasswordReset:'Password reset done — log in with the temporary password and set a new one'
+    masterPasswordReset:'Password reset done — log in with the temporary password and set a new one',
+    deviceAuthTitle:'Device authorization',
+    deviceAuthChecking:'Checking this device…',
+    deviceAuthPending:'Device authorization pending — you can enter once the Master Admin accepts',
+    deviceAuthPendingHint:'This phone has been sent to the Master Admin for approval. Admin keeps 2 approved devices and each user keeps 1 — approving a new phone beyond the limit removes the oldest phone authorization.',
+    deviceAuthRejected:'Device authorization was rejected — please contact the Master Admin',
+    deviceAuthRevoked:'This device authorization has been removed',
+    deviceAuthRevokedHint:'The same ID was authorized on another phone, so this phone can no longer enter. Log in again to request authorization for this phone.',
+    deviceAuthorized:'Device authorized', deviceAuthWait:'Please wait…'
 
   }
 };
@@ -834,11 +850,106 @@ let mutationSeq = 0;
 let preMutationContext = null;   // captured at submit/click, before mutation
 let queuedToasts = [];
 
+/* ---- Device authorization (Master Admin approval) ----
+   Password login alone does not open a new phone: the device asks
+   Master Admin for approval (admin: 2 devices, user: 1 device —
+   Master Admin enforces the limit and replaces the oldest beyond
+   it). Approval returns a signed device token stored here, and the
+   state API accepts that token instead of typing the long API key.
+   Logout keeps the approval, so the same phone re-logs-in without
+   waiting again unless it was replaced/revoked. */
+const DEVICE_ID_LS = "masterkhata_device_id";
+const DEVICE_TOKENS_LS = "masterkhata_device_tokens";
+const DEVICE_LAST_TOKEN_LS = "masterkhata_device_last_token";
+let deviceAuth = null;  // {phase, role, username, session, welcome}
+let deviceAuthTimer = null, deviceAuthInFlight = false;
+function deviceId(){
+  try{
+    let id = localStorage.getItem(DEVICE_ID_LS);
+    if(id && /^[A-Za-z0-9][A-Za-z0-9-]{7,63}$/.test(id)) return id;
+    id = (typeof crypto !== "undefined" && crypto.randomUUID)
+      ? crypto.randomUUID()
+      : "dev-" + Date.now().toString(36) + "-" +
+        Math.random().toString(36).slice(2, 12);
+    localStorage.setItem(DEVICE_ID_LS, id);
+    return id;
+  }catch(e){ return "dev-unknown-device"; }
+}
+function deviceLabel(){
+  try{
+    const ua = navigator.userAgent || "";
+    const platform = (navigator.userAgentData &&
+      navigator.userAgentData.platform) || navigator.platform || "";
+    const browser = /Edg\//.test(ua) ? "Edge"
+      : /OPR\//.test(ua) ? "Opera"
+      : /Chrome\//.test(ua) ? "Chrome"
+      : /Firefox\//.test(ua) ? "Firefox"
+      : /Safari\//.test(ua) ? "Safari" : "Browser";
+    const os = /Android/.test(ua) ? "Android"
+      : /iPhone|iPad/.test(ua) ? "iPhone/iPad"
+      : /Windows/.test(ua) ? "Windows"
+      : /Mac/.test(ua) ? "Mac" : platform;
+    return [os, browser].filter(Boolean).join(" · ").slice(0, 120) ||
+      "Unknown device";
+  }catch(e){ return "Unknown device"; }
+}
+const deviceIdentityKey = (role, username) =>
+  role + ":" + String(username || "").trim().toLowerCase();
+function deviceTokens(){
+  try{
+    const v = JSON.parse(localStorage.getItem(DEVICE_TOKENS_LS) || "{}");
+    return v && typeof v === "object" && !Array.isArray(v) ? v : {};
+  }catch(e){ return {}; }
+}
+function storeDeviceToken(role, username, token){
+  try{
+    const map = deviceTokens();
+    map[deviceIdentityKey(role, username)] = token;
+    localStorage.setItem(DEVICE_TOKENS_LS, JSON.stringify(map));
+    localStorage.setItem(DEVICE_LAST_TOKEN_LS, token);
+  }catch(e){}
+}
+function clearDeviceToken(role, username){
+  try{
+    const map = deviceTokens();
+    const key = deviceIdentityKey(role, username);
+    const removed = map[key];
+    delete map[key];
+    localStorage.setItem(DEVICE_TOKENS_LS, JSON.stringify(map));
+    if(removed &&
+       localStorage.getItem(DEVICE_LAST_TOKEN_LS) === removed){
+      const rest = Object.values(map).filter(Boolean);
+      if(rest.length)
+        localStorage.setItem(DEVICE_LAST_TOKEN_LS, rest[rest.length - 1]);
+      else localStorage.removeItem(DEVICE_LAST_TOKEN_LS);
+    }
+  }catch(e){}
+}
+function sessionDeviceIdentity(){
+  try{
+    const sess = getSession();
+    if(!sess) return null;
+    if(sess.role === "admin") return { role:"admin", username:"Admin" };
+    const me = (S.staff || []).find(x => x.id === sess.staffId);
+    return me ? { role:"user", username:me.staffId || me.name } : null;
+  }catch(e){ return null; }
+}
+function currentDeviceToken(){
+  try{
+    const idn = sessionDeviceIdentity();
+    const map = deviceTokens();
+    if(idn && map[deviceIdentityKey(idn.role, idn.username)])
+      return map[deviceIdentityKey(idn.role, idn.username)];
+    return localStorage.getItem(DEVICE_LAST_TOKEN_LS) || "";
+  }catch(e){ return ""; }
+}
 function syncHeaders(){
   const h = { "Content-Type": "application/json" };
   try{
     const key = localStorage.getItem(API_KEY_LS);
     if(key) h["x-masterkhata-key"] = key;
+    const token = currentDeviceToken();
+    if(token) h["x-masterkhata-device-token"] = token;
   }catch(e){}
   return h;
 }
@@ -1126,6 +1237,9 @@ async function pushCloudOnce(){
   return false;
 }
 async function askApiKey(){
+  /* Never pop the long-key prompt over the device-approval flow:
+     approval brings a token that replaces typing the key. */
+  if(deviceAuth) return false;
   try{
     const key = prompt(t("syncKeyPrompt"));
     if(!key) return false;
@@ -1287,7 +1401,10 @@ async function masterHeartbeat(){
   masterCheckInFlight = true;
   try{
     const data = await masterCall("heartbeat");
-    if(data && data.linked) await masterPollCommands();
+    if(data && data.linked){
+      await checkDeviceAuthorization();
+      if(!deviceAuth) await masterPollCommands();
+    }
   }finally{ masterCheckInFlight = false; }
 }
 function masterLinkBadgeHtml(){
@@ -1299,10 +1416,135 @@ function masterLinkBadgeHtml(){
   }
   if(!masterLinkState.linked)
     return '<span class="pill amber">'+esc(t("masterNotLinked"))+"</span>";
+  const held = deviceTokens()[deviceIdentityKey("admin", "Admin")];
   return '<span class="pill teal">'+esc(t("masterConnected"))+"</span>" +
-    (masterLinkState.commandsLocked
+    (held ? ' <span class="pill teal">'+esc(t("deviceAuthorized"))+"</span>" : "") +
+    (masterLinkState.commandsLocked && !held
       ? ' <span class="pill amber">'+esc(t("masterCommandsLocked"))+"</span>"
       : "");
+}
+/* ---- Device authorization flow ----
+   beginDeviceAuth runs AFTER the local password check passes. The
+   session is only set once Master Admin approves this device (or
+   immediately when Master Admin is not linked — demo/no lockout).
+   While pending, a calm full-screen wait polls every 5 seconds. */
+function deviceAuthFields(role, username){
+  return { role, username, deviceId:deviceId(),
+    deviceLabel:deviceLabel() };
+}
+function stopDeviceAuthPoll(){
+  if(deviceAuthTimer){ clearInterval(deviceAuthTimer); deviceAuthTimer = null; }
+}
+function startDeviceAuthPoll(){
+  stopDeviceAuthPoll();
+  deviceAuthTimer = setInterval(() => {
+    if(!document.hidden) pollDeviceAuth();
+  }, 5000);
+  if(deviceAuthTimer && deviceAuthTimer.unref) deviceAuthTimer.unref();
+}
+async function beginDeviceAuth(auth){
+  /* auth: {role, username, session, welcome} — password already OK */
+  if(location.protocol === "file:"){
+    finishDeviceAuthLogin(auth); return;
+  }
+  deviceAuth = Object.assign({ phase:"checking" }, auth);
+  render();
+  const data = await masterCall("device-auth-request",
+    deviceAuthFields(auth.role, auth.username));
+  handleDeviceAuthResult(data, auth);
+}
+async function pollDeviceAuth(){
+  if(!deviceAuth || deviceAuthInFlight) return;
+  if(deviceAuth.phase !== "pending" && deviceAuth.phase !== "checking")
+    return;
+  deviceAuthInFlight = true;
+  try{
+    const auth = deviceAuth;
+    const data = await masterCall("device-auth-status",
+      deviceAuthFields(auth.role, auth.username));
+    if(deviceAuth === auth) handleDeviceAuthResult(data, auth);
+  }finally{ deviceAuthInFlight = false; }
+}
+function handleDeviceAuthResult(data, auth){
+  if(!deviceAuth) return;
+  if(data && data.linked === false){
+    /* Master Admin not linked yet: enter exactly as before. */
+    deviceAuth = null; stopDeviceAuthPoll();
+    finishDeviceAuthLogin(auth);
+    return;
+  }
+  const status = data && data.status;
+  if(status === "approved" && data.deviceToken){
+    storeDeviceToken(auth.role, auth.username, data.deviceToken);
+    deviceAuth = null; stopDeviceAuthPoll();
+    finishDeviceAuthLogin(auth);
+    /* Token now unlocks the state API: pull the latest cloud data
+       (covers first login on a phone that only had a cache). */
+    fetchLatestCloud({ force:true, notice:null });
+    masterHeartbeat();
+    return;
+  }
+  if(status === "rejected" || status === "revoked" ||
+     status === "replaced"){
+    clearDeviceToken(auth.role, auth.username);
+    deviceAuth = Object.assign({}, auth,
+      { phase: status === "rejected" ? "rejected" : "revoked" });
+    stopDeviceAuthPoll();
+    render();
+    return;
+  }
+  /* pending, master unreachable, or approved-without-token: calm
+     wait screen, keep polling. A phone that already holds an
+     approved token for this ID enters right away instead of
+     waiting on a flaky connection. */
+  const held = deviceTokens()[deviceIdentityKey(auth.role, auth.username)];
+  if(held && (!data || data.delivered === false || data.ok === false)){
+    deviceAuth = null; stopDeviceAuthPoll();
+    finishDeviceAuthLogin(auth);
+    return;
+  }
+  deviceAuth = Object.assign({}, auth, { phase:"pending" });
+  render();
+  startDeviceAuthPoll();
+}
+function finishDeviceAuthLogin(auth){
+  authError = "";
+  setSession(auth.session);
+  navApplyIntendedOrHome();
+  render();
+  if(auth.welcome) toast(auth.welcome);
+}
+function cancelDeviceAuth(){
+  deviceAuth = null; stopDeviceAuthPoll();
+  setSession(null);
+  authError = "";
+  render();
+}
+/* While logged in, re-check approval on the heartbeat cadence and
+   on visibility return: if this device was replaced (same ID
+   approved on a newer phone beyond the limit) or revoked, lock
+   this phone out calmly and clear its token. */
+async function checkDeviceAuthorization(){
+  const idn = sessionDeviceIdentity();
+  if(!idn || deviceAuth || location.protocol === "file:") return;
+  if(!deviceTokens()[deviceIdentityKey(idn.role, idn.username)]) return;
+  const data = await masterCall("device-auth-status",
+    deviceAuthFields(idn.role, idn.username));
+  if(!data || data.linked === false || data.delivered === false) return;
+  if(data.status === "approved" && data.deviceToken){
+    storeDeviceToken(idn.role, idn.username, data.deviceToken);
+    return;
+  }
+  if(data.status === "revoked" || data.status === "replaced" ||
+     data.status === "rejected"){
+    clearDeviceToken(idn.role, idn.username);
+    const host = document.getElementById("sheet-host");
+    if(host) host.innerHTML = "";
+    deviceAuth = { phase:"revoked", role:idn.role,
+      username:idn.username, session:null, welcome:"" };
+    setSession(null);
+    render();
+  }
 }
 if(location.protocol !== "file:" && typeof setInterval !== "undefined"){
   const masterTimer = setInterval(() => {
@@ -1650,7 +1892,11 @@ async function initCloudSyncInner(){
   if(location.protocol === "file:"){ setConnection("local"); setSyncStatus("local"); return; }
   try{
     let res = await fetchWithTimeout("/api/state", { headers: syncHeaders() }, 15000);
-    if(res.status === 401 && await askApiKey()){
+    /* With a cached login on this phone, do not demand the long API
+       key up front: password login -> device approval -> token ->
+       state loads. The key prompt is only the bootstrap/recovery
+       path when there is nothing cached to log in against. */
+    if(res.status === 401 && !S.adminPassword && await askApiKey()){
       res = await fetchWithTimeout("/api/state", { headers: syncHeaders() }, 15000);
     }
     if(!res.ok){
@@ -1712,7 +1958,10 @@ document.addEventListener("visibilitychange", () => {
     clearTimeout(cloudSaveTimer);
     pushCloudState();
   }
-  if(document.visibilityState === "visible") pingCloud();
+  if(document.visibilityState === "visible"){
+    pingCloud();
+    checkDeviceAuthorization();
+  }
 });
 if(typeof window !== "undefined" && window.addEventListener){
   window.addEventListener("online", () => {
@@ -2055,6 +2304,7 @@ const SETTINGS_SECTIONS = ["prefs","shop","users","options","balance",
   "banks","heads","password","backup","about","danger"];
 function navScreen(){
   if(cloudCheckPending) return "loading";
+  if(deviceAuth) return "login";
   if(!S.adminPassword) return "setup";
   return getSession() ? "app" : "login";
 }
@@ -2548,6 +2798,32 @@ function renderLogin(){
   }
   inner += '<button type="button" class="forgot-link" data-action="forgot-open">'+
     esc(t("forgotPassword"))+"</button>";
+  return authShell(inner + "</div>");
+}
+/* Calm full-screen device authorization wait / lock screen. */
+function renderDeviceAuth(){
+  const a = deviceAuth || { phase:"pending" };
+  let inner = '<div class="auth-card device-auth-card"><h1>'+
+    icon("lock")+esc(t("deviceAuthTitle"))+"</h1>";
+  if(a.phase === "checking" || a.phase === "pending"){
+    inner += '<div class="device-auth-wait" role="status" aria-live="polite">' +
+      '<span class="cloud-spinner"></span>' +
+      "<b>"+esc(t(a.phase === "checking"
+        ? "deviceAuthChecking" : "deviceAuthPending"))+"</b>" +
+      '<p class="muted auth-hint">'+esc(t("deviceAuthPendingHint"))+"</p>" +
+      '<span class="pill amber">'+esc(t("deviceAuthWait"))+"</span></div>";
+  }else if(a.phase === "rejected"){
+    inner += '<div class="auth-error">'+icon("alert")+
+      esc(t("deviceAuthRejected"))+"</div>";
+  }else{
+    inner += '<div class="auth-error">'+icon("alert")+
+      esc(t("deviceAuthRevoked"))+"</div>" +
+      '<p class="muted auth-hint">'+esc(t("deviceAuthRevokedHint"))+"</p>";
+  }
+  inner += '<button type="button" class="btn secondary" ' +
+    'data-action="device-auth-cancel">'+icon("logout")+
+    esc(t(a.phase === "checking" || a.phase === "pending"
+      ? "cancel" : "back"))+"</button>";
   return authShell(inner + "</div>");
 }
 function renderLoading(){
@@ -3456,6 +3732,7 @@ function render(){
      While Neon state is loading, show a splash so old/new data and
      setup-vs-login never flash the wrong screen. */
   if(cloudCheckPending){ document.getElementById("app").innerHTML = renderLoading(); navSyncAfterRender(); return; }
+  if(deviceAuth){ document.getElementById("app").innerHTML = renderDeviceAuth(); navSyncAfterRender(); return; }
   if(!S.adminPassword){ document.getElementById("app").innerHTML = renderSetup(); navSyncAfterRender(); return; }
   if(!getSession()){ document.getElementById("app").innerHTML = renderLogin(); navSyncAfterRender(); return; }
   const TAB_ICONS = { home:"home", stock:"box", sell:"cart", people:"users", more:"grid" };
@@ -8335,13 +8612,17 @@ function handleForm(form){
   }
   else if(kind === "admin-login"){
     if(get("password") !== S.adminPassword){ authError = t("wrongPassword"); render(); return; }
-    authError = ""; setSession({ role:"admin" }); navApplyIntendedOrHome(); render(); toast(t("welcomeAdmin"));
+    authError = "";
+    beginDeviceAuth({ role:"admin", username:"Admin",
+      session:{ role:"admin" }, welcome:t("welcomeAdmin") });
   }
   else if(kind === "staff-login-page"){
     const person = S.staff.find(x => x.id === loginStaffId && String(x.pin) === get("pin"));
     if(!person){ authError = t("wrongPin"); render(); return; }
-    authError = ""; setSession({ role:"staff", staffId:person.id });
-    navApplyIntendedOrHome(); render(); toast(t("welcomeStaff") + ", " + person.name);
+    authError = "";
+    beginDeviceAuth({ role:"user", username:person.staffId || person.name,
+      session:{ role:"staff", staffId:person.id },
+      welcome:t("welcomeStaff") + ", " + person.name });
   }
   else if(kind === "password-reset-request"){
     if(resetSending) return;
@@ -8745,8 +9026,10 @@ function handleForm(form){
   else if(kind === "staff-login"){
     const person = S.staff.find(x => x.staffId === get("staffId") && x.pin === get("pin"));
     if(!person) return toast(t("wrongPin"));
-    setSession({ role:"staff", staffId:person.id });
-    closeSheet(); navApplyIntendedOrHome(); render(); toast(t("welcomeStaff") + ", " + person.name);
+    closeSheet();
+    beginDeviceAuth({ role:"user", username:person.staffId || person.name,
+      session:{ role:"staff", staffId:person.id },
+      welcome:t("welcomeStaff") + ", " + person.name });
   }
 }
 
@@ -9260,6 +9543,7 @@ document.addEventListener("click", e => {
   }
   else if(a === "login-user"){ loginStaffId = id; authError = ""; render(); }
   else if(a === "logout") logout();
+  else if(a === "device-auth-cancel") cancelDeviceAuth();
   else if(a === "edit-bank"){ const b = bankById(id); if(b && !isStaff()) openBankSheet(b); }
   else if(a === "edit-head"){ const hd = S.expenseHeads.find(x => x.id === id); if(hd) openHeadSheet(hd); }
   else if(a === "edit-opt") openOptionSheet(el.dataset.kind, id);

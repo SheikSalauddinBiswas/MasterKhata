@@ -10,6 +10,8 @@
    (first save). Omitting expectedVersion entirely keeps the old
    unconditional behaviour for backward compatibility. */
 
+import { verifyDeviceToken } from "./_deviceToken.js";
+
 const MAX_STATE_BYTES = 4 * 1024 * 1024; // 4 MB — under Vercel's ~4.5 MB request-body limit; NID/person photos live in state
 
 function isPlainObject(v){
@@ -40,10 +42,14 @@ function keyMatches(given, expected){
   return diff === 0;
 }
 
-/* createHandler({ getSql, apiKey })
+/* createHandler({ getSql, apiKey, shopSecret })
    getSql: () => neon sql tagged-template function, or null when no DATABASE_URL.
-   apiKey: optional shared key; when set, requests must send x-masterkhata-key. */
-function createHandler({ getSql, apiKey }){
+   apiKey: optional shared key; when set, requests must send
+   x-masterkhata-key OR a Master-Admin-approved device token in
+   x-masterkhata-device-token (verified against shopSecret), so an
+   approved phone never has to type the long API key. The API key
+   remains the admin recovery path. */
+function createHandler({ getSql, apiKey, shopSecret }){
   let tableReady = null;
   async function ensureTable(sql){
     if(!tableReady){
@@ -76,7 +82,11 @@ function createHandler({ getSql, apiKey }){
     if(Number.isFinite(len) && len > MAX_STATE_BYTES + 64 * 1024)
       return send(413, { error: "state too large" });
 
-    if(apiKey && !keyMatches(req.headers && req.headers["x-masterkhata-key"], apiKey)){
+    if(apiKey &&
+       !keyMatches(req.headers && req.headers["x-masterkhata-key"], apiKey) &&
+       !verifyDeviceToken(
+         req.headers && req.headers["x-masterkhata-device-token"],
+         shopSecret || "")){
       return send(401, { error: "unauthorized" });
     }
     const sql = getSql();
@@ -157,4 +167,4 @@ function createHandler({ getSql, apiKey }){
   };
 }
 
-export { createHandler, validateState, MAX_STATE_BYTES };
+export { createHandler, validateState, MAX_STATE_BYTES, verifyDeviceToken };

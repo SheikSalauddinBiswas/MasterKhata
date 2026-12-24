@@ -1744,6 +1744,11 @@ label.rebuy-check{display:flex;align-items:center;gap:12px}
 .forgot-link{display:block;width:100%;min-height:44px;margin-top:10px;padding:10px;background:none;border:none;color:var(--accent);font:inherit;font-weight:700;font-size:14.5px;text-align:center;cursor:pointer}
 .forgot-link:active{opacity:.65}
 .auth-loading{text-align:center;padding:34px 16px}
+.device-auth-card .btn{width:100%;margin-top:6px}
+.device-auth-wait{display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px;padding:18px 4px 16px}
+.device-auth-wait b{font-size:16.5px;line-height:1.5}
+.device-auth-wait .auth-hint{margin:0}
+.device-auth-wait .pill{font-size:12.5px}
 .auth-loading img{width:112px;height:112px;object-fit:contain;border-radius:24px}
 .auth-footer{margin-top:auto;padding-top:18px}
 .chip-edit{color:var(--violet)!important}

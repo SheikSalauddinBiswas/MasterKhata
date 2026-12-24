@@ -86,13 +86,13 @@ npx serve .
 
 ### Master Admin link / মাস্টার অ্যাডমিন লিঙ্ক (আলাদা private dashboard)
 
-Master Admin এই client software/site-এর ভিতরে **নেই** — ওটা md-এর আলাদা private dashboard, শুধু md-এর কাছে থাকবে। প্রতিটা client shop এই software-এর নিজের copy পাবে; shop server (`/api/master`) Master Admin-এর সাথে API দিয়ে link থাকবে, তাই এক dashboard থেকে একই software-এর অনেকগুলো shop link/control করা যাবে। Shop থেকে শুধু **heartbeat** (Admin Unique ID, version, status mode, shop name), **password reset request** আর **command poll** যায় — stock/customer/NID data Master Admin-এ যায় না।
+Master Admin এই client software/site-এর ভিতরে **নেই** — ওটা md-এর আলাদা private dashboard, শুধু md-এর কাছে থাকবে। প্রতিটা client shop এই software-এর নিজের copy পাবে; shop server (`/api/master`) Master Admin-এর সাথে API দিয়ে link থাকবে, তাই এক dashboard থেকে একই software-এর অনেকগুলো shop link/control করা যাবে। Shop থেকে শুধু **heartbeat** (Admin Unique ID, version, status mode, shop name), **password reset request**, **device authorization request** আর **command poll** যায় — stock/customer/NID data Master Admin-এ যায় না।
 
 **Env vars (Vercel → Project → Settings → Environment Variables, Production; বসিয়ে redeploy):**
 
 | Env var | কী | কোথায় থাকে |
 |---|---|---|
-| `MASTERKHATA_API_KEY` | Shop API key — **client-কে দেওয়ার আগে অবশ্যই বসাতে হবে**; `/api/state` lock করে, Master command (temporary password সহ) শুধু এই key থাকা device-এই আসে | Server env; প্রতিটা device-এ একবার enter করলে ওই device-এ save থাকে (staff-কে key দেওয়া যাবে না, md নিজে বসিয়ে দেবেন) |
+| `MASTERKHATA_API_KEY` | Shop API key — **client-কে দেওয়ার আগে অবশ্যই বসাতে হবে**; `/api/state` lock করে। Approved device-এ এই লম্বা key **type করতে হয় না** (device token auto বসে যায়, নিচে দেখুন); key-টা admin recovery হিসেবে থাকে, staff-কে দেওয়া যাবে না | Server env; শুধু recovery/bootstrap-এ device-এ একবার enter করতে হতে পারে |
 | `MASTERKHATA_MASTER_URL` | Master Admin dashboard-এর shop endpoint-এর **https** URL | Server-only env, browser-এ কখনো যায় না |
 | `MASTERKHATA_SHOP_SECRET` | ওই shop-এর জন্য Master Admin থেকে দেওয়া per-shop secret | Server-only env, browser-এ কখনো যায় না |
 
@@ -100,7 +100,9 @@ Env না বসালে site আগের মতোই চলবে — Setti
 
 **Password reset flow:** Login page → **Forgot password?** → Admin/User বেছে (User হলে নাম/Staff ID) → **Request পাঠান** → request Master Admin dashboard-এ যাবে → md dashboard থেকে reset করলে command poll-এ temporary password আসবে, shop software নিজে password বদলে audit history-তে record রাখবে (temporary password audit-এ লেখা হয় না) → temporary password দিয়ে login করে নতুন password বসিয়ে নিতে হবে। Master Admin থেকে আরও command আসতে পারে: **status mode** (Demo/Testing/Production) আর **last/next payment date** বদলানো — About-এ নিজে থেকে update হয়ে audit-এ থাকবে। একই command দুইবার apply হবে না।
 
-> ⚠️ `MASTERKHATA_MASTER_URL` + `MASTERKHATA_SHOP_SECRET` বসানোর **আগে** `MASTERKHATA_API_KEY` বসিয়ে নিন — API key ছাড়া command lock থাকবে (heartbeat/reset request যাবে, কিন্তু temporary password আসবে না), যাতে site URL জানা কেউ reset command তুলে নিতে না পারে।
+**Device authorization flow (লম্বা API key type করা লাগবে না):** Admin/User password দিয়ে login করলেই এই phone-টা Master Admin-এর কাছে **authorization pending** হিসেবে যাবে (device নামসহ) — screen-এ শান্তভাবে "Device authorization pending — Master Admin accept করলে ঢুকতে পারবেন" দেখাবে, প্রতি ৫ সেকেন্ডে নিজে check করবে। md Master Admin থেকে **accept** করলেই একটা signed **device token** auto এই phone-এ বসে যাবে আর app খুলে যাবে — API key type করা লাগবে না, state API ওই token দিয়েই চিনবে। **Admin-এর ২টা device, প্রতিটা user-এর ১টা device** approved থাকতে পারবে; limit-এর বাইরে একই ID দিয়ে নতুন phone accept হলে সবচেয়ে পুরনো phone-এর authorization চলে যাবে — ওই phone-এ "এই device-এর authorization চলে গেছে" দেখিয়ে logout হয়ে যাবে। Reject হলেও ঢোকা যাবে না। Logout করলে approval থেকে যায়, একই phone-এ আবার login-এ pending অপেক্ষা লাগবে না (replace/revoke না হলে)। Master Admin link set না থাকলে আগের মতোই সরাসরি ঢোকা যাবে (demo/no lockout)। Token-এর মেয়াদ ৩০ দিন; মেয়াদ শেষ হলে আবার login-এ নতুন token আসবে।
+
+> ⚠️ `MASTERKHATA_MASTER_URL` + `MASTERKHATA_SHOP_SECRET` বসানোর **আগে** `MASTERKHATA_API_KEY` বসিয়ে নিন — approved device token বা API key ছাড়া command lock থাকবে (heartbeat/reset/device-auth request যাবে, কিন্তু temporary password আসবে না), যাতে site URL জানা কেউ reset command তুলে নিতে না পারে।
 
 ## Project structure / প্রজেক্ট কাঠামো
 

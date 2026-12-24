@@ -1,6 +1,7 @@
 /* MasterKhata -> Master Admin link core.
    The client shop software has NO master controls. This server-side
-   bridge forwards heartbeat / password-reset requests / command polls
+   bridge forwards heartbeat / password-reset requests / command polls /
+   device-authorization requests
    to md's separate Master Admin dashboard. The shop secret lives only
    in Vercel env (MASTERKHATA_SHOP_SECRET) and is never sent to the
    browser. When env is not set the link is simply "not linked" and
@@ -12,9 +13,18 @@
      MASTERKHATA_API_KEY      (existing) required before client
                               handover; command polls (which may carry
                               a temporary password) are only released
-                              to a browser holding this key. */
+                              to a browser holding this key or an
+                              approved device token. Device approval
+                              itself comes from Master Admin: one
+                              approved device per admin/user, approving
+                              a new phone replaces the old one. */
 
-const ACTIONS = ["heartbeat", "password-reset-request", "poll-commands"];
+import { verifyDeviceToken } from "./_deviceToken.js";
+
+const ACTIONS = ["heartbeat", "password-reset-request", "poll-commands",
+  "device-auth-request", "device-auth-status"];
+const DEVICE_STATUSES = ["approved", "pending", "rejected",
+  "revoked", "replaced"];
 const STATUSES = ["demo", "testing", "production"];
 const MAX_BODY_BYTES = 16 * 1024;
 
@@ -57,7 +67,9 @@ function validateMasterRequest(body){
     status: STATUSES.includes(body.status) ? body.status : "demo",
     shopName: cleanStr(body.shopName, 120)
   };
-  if(action === "password-reset-request"){
+  if(action === "password-reset-request" ||
+     action === "device-auth-request" ||
+     action === "device-auth-status"){
     const role = body.role === "user" ? "user" :
       body.role === "admin" ? "admin" : "";
     if(!role) return { error: "invalid_role" };
@@ -65,6 +77,14 @@ function validateMasterRequest(body){
     if(role === "user" && !username) return { error: "username_required" };
     payload.role = role;
     payload.username = username || "Admin";
+  }
+  if(action === "device-auth-request" ||
+     action === "device-auth-status"){
+    const deviceId = cleanStr(body.deviceId, 64);
+    if(!/^[A-Za-z0-9][A-Za-z0-9-]{7,63}$/.test(deviceId))
+      return { error: "invalid_device_id" };
+    payload.deviceId = deviceId;
+    payload.deviceLabel = cleanStr(body.deviceLabel, 120);
   }
   return { payload };
 }
@@ -139,11 +159,14 @@ function createMasterHandler({ masterUrl, shopSecret, apiKey, fetchFn }){
     if(!linked) return send(200, { ok: true, linked: false });
 
     /* Command polls may carry a temporary password, so they are only
-       released to a browser holding the shop API key. Without
-       MASTERKHATA_API_KEY set, commands stay locked (heartbeat and
-       reset requests still flow). */
+       released to a browser holding the shop API key or a valid
+       Master-Admin-approved device token. Without either, commands
+       stay locked (heartbeat / reset / device-auth still flow). */
     if(payload.action === "poll-commands" &&
-       !keyMatches(req.headers && req.headers["x-masterkhata-key"], apiKey || ""))
+       !keyMatches(req.headers && req.headers["x-masterkhata-key"], apiKey || "") &&
+       !verifyDeviceToken(
+         req.headers && req.headers["x-masterkhata-device-token"],
+         shopSecret || ""))
       return send(200, { ok: true, linked: true, commands: [],
         commandsLocked: true });
 
@@ -170,6 +193,25 @@ function createMasterHandler({ masterUrl, shopSecret, apiKey, fetchFn }){
       const out = { ok: true, linked: true, delivered: true };
       if(data && typeof data.requestId === "string")
         out.requestId = data.requestId.slice(0, 80);
+      /* Device authorization: only the status (and, when approved,
+         the device token for THIS device) ever comes back. */
+      if(payload.action === "device-auth-request" ||
+         payload.action === "device-auth-status"){
+        out.status = data && DEVICE_STATUSES.includes(data.status)
+          ? data.status : "pending";
+        const tokenPayload = out.status === "approved" && data &&
+           typeof data.deviceToken === "string" &&
+           data.deviceToken.length <= 2048
+          ? verifyDeviceToken(data.deviceToken, shopSecret || "") : null;
+        if(tokenPayload &&
+           tokenPayload.shopId === payload.shopId &&
+           tokenPayload.role === payload.role &&
+           tokenPayload.username === payload.username &&
+           tokenPayload.deviceId === payload.deviceId)
+          out.deviceToken = data.deviceToken;
+        else if(out.status === "approved")
+          out.status = "pending";   // approved without a valid token: keep waiting
+      }
       /* Commands only ever ride on an authenticated poll. */
       if(payload.action === "poll-commands")
         out.commands = sanitizeCommands(data && data.commands);
@@ -182,4 +224,4 @@ function createMasterHandler({ masterUrl, shopSecret, apiKey, fetchFn }){
 }
 
 export { createMasterHandler, validateMasterRequest, sanitizeCommands,
-  validMasterUrl, ACTIONS };
+  validMasterUrl, ACTIONS, DEVICE_STATUSES };
