@@ -171,11 +171,42 @@ function verifyLoginPassword(state, role, username, password){
   return String(person.staffId || person.name || username).trim();
 }
 
+/* Login guard (md): 5 consecutive wrong passwords for one
+   role+username(+IP) locks that ID for 15 minutes; a correct
+   password resets the counter. Store is injected:
+   { get(key), set(key, rec), delete(key) } — Neon in production. */
+const LOGIN_MAX_FAILS = 5;
+const LOGIN_LOCK_MS = 15 * 60 * 1000;
+function loginGuardKey(role, username, ip){
+  return role + ":" + String(username || "").trim().toLowerCase() +
+    (ip ? "|" + ip : "");
+}
+function clientIp(req){
+  const h = (req && req.headers) || {};
+  const fwd = String(h["x-forwarded-for"] || "").split(",")[0].trim();
+  return (fwd || String(h["x-real-ip"] || "").trim()).slice(0, 64);
+}
+/* Canonical identity for guard counting even on a wrong PIN, so
+   alternating staff name / Staff ID cannot dodge the counter. */
+function canonicalLoginName(state, role, username){
+  if(role === "admin") return "Admin";
+  const wanted = String(username || "").trim().toLowerCase();
+  const person = (isPlainObject(state) && Array.isArray(state.staff)
+    ? state.staff : []).find(x => x &&
+      (String(x.staffId || "").trim().toLowerCase() === wanted ||
+       String(x.name || "").trim().toLowerCase() === wanted));
+  return person
+    ? String(person.staffId || person.name || username).trim()
+    : String(username || "").trim();
+}
+
 /* createMasterHandler({ masterUrl, shopSecret, apiKey, fetchFn,
-   loadState }) — loadState: async () => state object | null,
-   used only to verify bootstrap login passwords server-side.
-   fetchFn is injected for tests; defaults to global fetch. */
-function createMasterHandler({ masterUrl, shopSecret, apiKey, fetchFn, loadState }){
+   loadState, loginGuardStore, nowFn }) — loadState: async () =>
+   state object | null, used only to verify bootstrap login
+   passwords server-side. fetchFn is injected for tests. */
+function createMasterHandler({ masterUrl, shopSecret, apiKey, fetchFn,
+  loadState, loginGuardStore, nowFn }){
+  const nowMs = nowFn || (() => Date.now());
   const doFetch = fetchFn || ((...args) => fetch(...args));
   const linked = !!(masterUrl && shopSecret && validMasterUrl(masterUrl));
 
@@ -213,11 +244,49 @@ function createMasterHandler({ masterUrl, shopSecret, apiKey, fetchFn, loadState
       if(!state)
         return send(200, { ok:false, linked, delivered:false,
           error:"password_check_unavailable" });
+      const identity = canonicalLoginName(state, payload.role,
+        payload.username);
+      const guardKey = loginGuardKey(payload.role, identity,
+        clientIp(req));
+      let guardRec = null;
+      if(loginGuardStore){
+        try{ guardRec = await loginGuardStore.get(guardKey); }
+        catch(e){
+          return send(200, { ok:false, linked, delivered:false,
+            error:"password_check_unavailable" });
+        }
+        const lockedUntil = guardRec &&
+          Number(guardRec.lockedUntil) || 0;
+        if(lockedUntil > nowMs())
+          return send(200, { ok:false, linked, delivered:false,
+            error:"locked",
+            retryAfterMin: Math.max(1,
+              Math.ceil((lockedUntil - nowMs()) / 60000)) });
+        if(guardRec && lockedUntil && lockedUntil <= nowMs())
+          guardRec = null; /* lock expired: fresh counter */
+      }
       const canonical = verifyLoginPassword(state, payload.role,
         payload.username, password);
-      if(!canonical)
+      if(!canonical){
+        if(loginGuardStore){
+          const fails = (guardRec && Number(guardRec.fails) || 0) + 1;
+          const lockedUntil = fails >= LOGIN_MAX_FAILS
+            ? nowMs() + LOGIN_LOCK_MS : 0;
+          try{
+            await loginGuardStore.set(guardKey,
+              { fails, lockedUntil });
+          }catch(e){}
+          if(lockedUntil)
+            return send(200, { ok:false, linked, delivered:false,
+              error:"locked",
+              retryAfterMin: Math.ceil(LOGIN_LOCK_MS / 60000) });
+        }
         return send(200, { ok:false, linked, delivered:false,
           error:"wrong_password" });
+      }
+      if(loginGuardStore){
+        try{ await loginGuardStore.delete(guardKey); }catch(e){}
+      }
       payload.username = canonical;
     }
 
@@ -311,5 +380,6 @@ function createMasterHandler({ masterUrl, shopSecret, apiKey, fetchFn, loadState
 }
 
 export { createMasterHandler, validateMasterRequest, sanitizeCommands,
-  verifyLoginPassword,
+  verifyLoginPassword, loginGuardKey, canonicalLoginName,
+  LOGIN_MAX_FAILS, LOGIN_LOCK_MS,
   validMasterUrl, ACTIONS, DEVICE_STATUSES, BACKUP_STATUSES };

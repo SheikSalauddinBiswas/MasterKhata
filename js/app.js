@@ -284,7 +284,7 @@ const T = {
     setupExistingHint:'আগের data মুছবে না — শুধু দোকানের তথ্য আর admin password সেট করে নিন, তারপর login করুন।',
     next:'পরের ধাপ', back:'পেছনে', finishSetup:'সেটআপ শেষ করুন', adminPassword:'Admin password',
     confirmPassword:'Password আবার লিখুন', passwordMin:'Password কমপক্ষে ৪ অক্ষরের হতে হবে',
-    passwordMismatch:'দুইটা password মিলছে না', wrongPassword:'Password ভুল!',
+    passwordMismatch:'দুইটা password মিলছে না', wrongPassword:'Password ভুল!', loginLocked:'অনেকবার ভুল password হয়েছে — নিরাপত্তার জন্য এই ID {min} মিনিট lock থাকবে। একটু পরে আবার try করুন।',
     login:'Login', loginTitle:'Login করুন', adminLogin:'Admin login', staffLogin:'User / Staff login',
     selectUser:'User select করুন', userPassword:'User password / PIN', logout:'Logout',
     welcomeAdmin:'স্বাগতম, Admin', setupDone:'সেটআপ হয়ে গেছে — এখন admin password দিয়ে login করুন',
@@ -613,7 +613,7 @@ const T = {
     setupExistingHint:'Your existing data will not be deleted — just set the shop details and admin password, then log in.',
     next:'Next', back:'Back', finishSetup:'Finish setup', adminPassword:'Admin password',
     confirmPassword:'Type the password again', passwordMin:'Password must be at least 4 characters',
-    passwordMismatch:'The two passwords do not match', wrongPassword:'Wrong password!',
+    passwordMismatch:'The two passwords do not match', wrongPassword:'Wrong password!', loginLocked:'Too many wrong passwords — this ID is locked for {min} minutes for safety. Please try again later.',
     login:'Login', loginTitle:'Please log in', adminLogin:'Admin login', staffLogin:'User / Staff login',
     selectUser:'Select user', userPassword:'User password / PIN', logout:'Logout',
     welcomeAdmin:'Welcome, Admin', setupDone:'Setup complete — now log in with your admin password',
@@ -922,6 +922,43 @@ let queuedToasts = [];
 const DEVICE_ID_LS = "masterkhata_device_id";
 const DEVICE_TOKENS_LS = "masterkhata_device_tokens";
 const DEVICE_LAST_TOKEN_LS = "masterkhata_device_last_token";
+/* Login guard (md): cached login eo 5 bar vul password = 15
+   minute lock ei ID te; thik password dile counter reset.
+   Bootstrap (notun phone) login e server eki guard chalai. */
+const LOGIN_GUARD_LS = "masterkhata_login_guard";
+function loginGuardMap(){
+  try{ return JSON.parse(localStorage.getItem(LOGIN_GUARD_LS) || "{}") || {}; }
+  catch(e){ return {}; }
+}
+function loginGuardKeyLocal(role, username){
+  return role + ":" + String(username || "").trim().toLowerCase();
+}
+function loginLockedMinutes(role, username){
+  const rec = loginGuardMap()[loginGuardKeyLocal(role, username)];
+  const until = rec && Number(rec.lockedUntil) || 0;
+  return until > Date.now()
+    ? Math.max(1, Math.ceil((until - Date.now()) / 60000)) : 0;
+}
+function loginGuardFail(role, username){
+  const map = loginGuardMap();
+  const key = loginGuardKeyLocal(role, username);
+  const rec = map[key] || { fails:0, lockedUntil:0 };
+  if(rec.lockedUntil && rec.lockedUntil <= Date.now()){
+    rec.fails = 0; rec.lockedUntil = 0;
+  }
+  rec.fails = (Number(rec.fails) || 0) + 1;
+  if(rec.fails >= 5) rec.lockedUntil = Date.now() + 15 * 60000;
+  map[key] = rec;
+  try{ localStorage.setItem(LOGIN_GUARD_LS, JSON.stringify(map)); }catch(e){}
+  return loginLockedMinutes(role, username);
+}
+function loginGuardReset(role, username){
+  const map = loginGuardMap();
+  delete map[loginGuardKeyLocal(role, username)];
+  try{ localStorage.setItem(LOGIN_GUARD_LS, JSON.stringify(map)); }catch(e){}
+}
+const loginLockedMsg = min =>
+  t("loginLocked").replace("{min}", String(min));
 let deviceAuth = null;  // {phase, role, username, session, welcome}
 let deviceAuthTimer = null, deviceAuthInFlight = false;
 let deviceAuthSeq = 0, deviceAuthCheckInFlight = false;
@@ -1758,6 +1795,14 @@ function handleDeviceAuthResult(data, auth){
      deviceAuth.deviceAuthSeq !== auth.deviceAuthSeq) return;
   /* Wrong password (server-verified before any request was
      forwarded): back to login, NO pending screen. */
+  if(data && data.error === "locked"){
+    deviceAuth = null; stopDeviceAuthPoll();
+    setSession(null);
+    authError = loginLockedMsg(
+      Math.max(1, Number(data.retryAfterMin) || 15));
+    render();
+    return;
+  }
   if(data && data.error === "wrong_password"){
     deviceAuth = null; stopDeviceAuthPoll();
     setSession(null);
@@ -9137,7 +9182,15 @@ function handleForm(form){
         bootstrapPassword:get("password"), welcome:t("welcomeAdmin") });
       return;
     }
-    if(get("password") !== S.adminPassword){ authError = t("wrongPassword"); render(); return; }
+    const lockedMin = loginLockedMinutes("admin", "Admin");
+    if(lockedMin){ authError = loginLockedMsg(lockedMin); render(); return; }
+    if(get("password") !== S.adminPassword){
+      const nowLocked = loginGuardFail("admin", "Admin");
+      authError = nowLocked ? loginLockedMsg(nowLocked)
+        : t("wrongPassword");
+      render(); return;
+    }
+    loginGuardReset("admin", "Admin");
     authError = "";
     beginDeviceAuth({ role:"admin", username:"Admin",
       session:{ role:"admin" }, welcome:t("welcomeAdmin") });
@@ -9154,8 +9207,23 @@ function handleForm(form){
         bootstrapPassword:get("pin"), welcome:"" });
       return;
     }
+    const selectedStaff = S.staff.find(x => x.id === loginStaffId);
+    const staffName = selectedStaff
+      ? (selectedStaff.staffId || selectedStaff.name) : "";
+    const staffLocked = staffName
+      ? loginLockedMinutes("user", staffName) : 0;
+    if(staffLocked){
+      authError = loginLockedMsg(staffLocked); render(); return;
+    }
     const person = S.staff.find(x => x.id === loginStaffId && String(x.pin) === get("pin"));
-    if(!person){ authError = t("wrongPin"); render(); return; }
+    if(!person){
+      const nowLocked = staffName
+        ? loginGuardFail("user", staffName) : 0;
+      authError = nowLocked ? loginLockedMsg(nowLocked)
+        : t("wrongPin");
+      render(); return;
+    }
+    loginGuardReset("user", person.staffId || person.name);
     authError = "";
     beginDeviceAuth({ role:"user", username:person.staffId || person.name,
       session:{ role:"staff", staffId:person.id },
