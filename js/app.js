@@ -651,6 +651,9 @@ const T = {
 
 /* ---------------- State ---------------- */
 const LS_KEY = "masterkhata_v1";
+/* Version format 1.<major>.<minor> (md): major changes bump the
+   number after "1." (1.1.0, 1.2.0, ...), minor changes bump the
+   number after "1.0." (1.0.1, 1.0.2, ...). */
 const SOFTWARE_VERSION = "1.0.0";
 const ABOUT_STATUSES = ["demo","testing","production"];
 const ADMIN_ID_LS = "masterkhata_admin_unique_id";
