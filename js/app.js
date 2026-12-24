@@ -386,7 +386,9 @@ const T = {
     backupChecking:'Backup permission check হচ্ছে…', backupCheckAgain:'আবার check করুন',
     backupRequestSent:'Backup request Master Admin-এর কাছে পাঠানো হয়েছে',
     backupSendLater:'এখন request পাঠানো গেল না — একটু পরে আবার চেষ্টা করুন',
-    deviceAuthTokenProblem:'Device approved হয়েছে, কিন্তু token যাচাই হচ্ছে না — Master Admin থেকে shop secret rotate করে আবার connect করুন'
+    deviceAuthTokenProblem:'Device approved হয়েছে, কিন্তু token যাচাই হচ্ছে না — Master Admin থেকে shop secret rotate করে আবার connect করুন',
+    bootstrapLoginHint:'নতুন phone: password দিয়ে login করুন — Master Admin এই device accept করলে data load হয়ে ঢুকতে পারবেন।',
+    bootstrapStateFailed:'Device approved হয়েছে, কিন্তু data load হয়নি — আবার login করে চেষ্টা করুন'
 
   },
   en:{
@@ -711,7 +713,9 @@ const T = {
     backupChecking:'Checking backup permission…', backupCheckAgain:'Check again',
     backupRequestSent:'Backup request sent to Master Admin',
     backupSendLater:'Could not send the request just now — please try again in a little while',
-    deviceAuthTokenProblem:'This device is approved, but its token could not be verified — rotate the shop secret in Master Admin and reconnect'
+    deviceAuthTokenProblem:'This device is approved, but its token could not be verified — rotate the shop secret in Master Admin and reconnect',
+    bootstrapLoginHint:'New phone: log in with your password — once Master Admin accepts this device, your data loads and you can enter.',
+    bootstrapStateFailed:'This device is approved, but data could not load — please log in again'
 
   }
 };
@@ -724,6 +728,32 @@ const LS_KEY = "masterkhata_v1";
 const SOFTWARE_VERSION = "1.0.0";
 const ABOUT_STATUSES = ["demo","testing","production"];
 const ADMIN_ID_LS = "masterkhata_admin_unique_id";
+const SHOP_ID_KNOWN_LS = "masterkhata_shop_id_known";
+/* The Admin Unique ID is only "known" once it came from real shop
+   state (successful cloud load / cached login state). A fresh
+   phone generates a random placeholder ID in normalizeAbout();
+   sending that to Master Admin would request approval for a shop
+   that does not exist, so bootstrap requests omit shopId and the
+   master identifies the shop by its server-side secret. */
+function cacheKnownShopId(id){
+  if(!validAdminUniqueId(id)) return;
+  try{
+    localStorage.setItem(SHOP_ID_KNOWN_LS, id);
+    localStorage.setItem(ADMIN_ID_LS, id);
+  }catch(e){}
+}
+function knownShopId(){
+  try{
+    const kept = localStorage.getItem(SHOP_ID_KNOWN_LS) || "";
+    if(validAdminUniqueId(kept)) return kept;
+  }catch(e){}
+  const id = S.about && S.about.adminUniqueId;
+  if(S.adminPassword && validAdminUniqueId(id)){
+    cacheKnownShopId(id);
+    return id;
+  }
+  return "";
+}
 const validAdminUniqueId = v =>
   typeof v === "string" && /^MK-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/.test(v);
 function generateAdminUniqueId(){
@@ -757,6 +787,7 @@ function normalizeAbout(){
     a.adminUniqueId = validAdminUniqueId(kept) ? kept : generateAdminUniqueId();
   }
   try{ localStorage.setItem(ADMIN_ID_LS, a.adminUniqueId); }catch(e){}
+  if(S.adminPassword) cacheKnownShopId(a.adminUniqueId);
   if(!ABOUT_STATUSES.includes(a.status)) a.status = "demo";
   a.lastPaymentDate = validDateStr(a.lastPaymentDate) ? a.lastPaymentDate : "";
   a.nextPaymentDate = validDateStr(a.nextPaymentDate) ? a.nextPaymentDate : "";
@@ -861,6 +892,7 @@ function markUnsynced(){ try{ localStorage.setItem(UNSYNCED_LS, "1"); }catch(e){
 function clearUnsynced(){ try{ localStorage.removeItem(UNSYNCED_LS); }catch(e){} }
 let syncStatus = "local";        // local | syncing | cloud
 let cloudAvailable = null;       // null = unknown yet, true/false after first check
+let cloudAuthRequired = false;   // /api/state said 401: existing shop, this device not authorized yet
 let cloudSaveTimer = null;
 let cloudSavePending = false;
 let applyingRemote = false;
@@ -1108,6 +1140,8 @@ function applyRemoteState(data, version, notice){
   applyingRemote = true;
   S = Object.assign(defaultState(), data || {});
   normalizeState();
+  cacheKnownShopId(S.about && S.about.adminUniqueId);
+  cloudAuthRequired = false;
   S.lang = keepLang; S.theme = keepTheme;
   S.role = keepRole; S.currentStaff = keepStaff;
   try{ localStorage.setItem(LS_KEY, JSON.stringify(S)); }catch(e){}
@@ -1380,11 +1414,18 @@ let masterCheckInFlight = false;
 let masterHeartbeatPromise = null, masterHeartbeatQueued = false;
 const MASTER_APPLIED_LS = "masterkhata_master_applied";
 function masterPayload(action, extra){
-  const a = normalizeAbout();
-  return Object.assign({ action, shopId:a.adminUniqueId,
-    version:SOFTWARE_VERSION, status:a.status,
-    shopName:(typeof shopName === "function" ? shopName() : "MasterKhata") },
-    extra || {});
+  const shopId = knownShopId();
+  const a = shopId ? normalizeAbout()
+    : (S.about && typeof S.about === "object" ? S.about : {});
+  const payload = { action,
+    version:SOFTWARE_VERSION,
+    status:ABOUT_STATUSES.includes(a.status) ? a.status : "demo",
+    shopName:(typeof shopName === "function" ? shopName() : "MasterKhata") };
+  /* Bootstrap (new phone, no cached state): omit shopId entirely.
+     The bridge forwards the server-side shop secret, which is how
+     Master Admin identifies this shop. */
+  if(shopId) payload.shopId = shopId;
+  return Object.assign(payload, extra || {});
 }
 async function masterCall(action, extra){
   if(location.protocol === "file:") return { ok:true, linked:false };
@@ -1395,6 +1436,8 @@ async function masterCall(action, extra){
     }, 12000);
     if(!res.ok) return { ok:false, linked:true, delivered:false };
     const data = await res.json().catch(() => ({}));
+    if(data && validAdminUniqueId(data.shopId))
+      cacheKnownShopId(data.shopId);
     if(data && typeof data.linked === "boolean")
       masterLinkState = { linked:data.linked,
         commandsLocked:!!data.commandsLocked };
@@ -1601,9 +1644,74 @@ async function pollDeviceAuth(){
    lock), and only then heartbeat/poll queued Master Admin commands
    so a queued mode correction (demo -> testing) applies on top of
    the freshly loaded state instead of being overwritten by it. */
+function bootstrapLoginNeeded(){
+  if(location.protocol === "file:") return false;
+  if(!cloudAuthRequired) return false;
+  try{
+    if(localStorage.getItem(API_KEY_LS)) return false;
+  }catch(e){}
+  return !currentDeviceToken();
+}
+/* Bootstrap approval landed on a phone with no cached state:
+   token is stored, cloud state loads with it, and only then is
+   the password typed at login verified against the real state.
+   Wrong password = logged out again (token cleared). */
+async function finishBootstrapLogin(auth){
+  const loaded = await fetchLatestCloud({ force:true, notice:null,
+    retryAfterInFlight:true, suppressApiKeyPrompt:true,
+    preserveUnsynced:false });
+  if(loaded && !S.adminPassword){
+    /* Cloud is genuinely empty (brand-new shop): first-run setup. */
+    cloudAuthRequired = false;
+    setSession(null);
+    authError = "";
+    render();
+    return;
+  }
+  if(!loaded){
+    setSession(null);
+    authError = t("bootstrapStateFailed");
+    render();
+    return;
+  }
+  cacheKnownShopId(S.about && S.about.adminUniqueId);
+  if(auth.role === "admin"){
+    if(auth.bootstrapPassword !== S.adminPassword){
+      clearDeviceToken(auth.role, auth.username);
+      setSession(null);
+      authError = t("wrongPassword");
+      render();
+      return;
+    }
+    auth.session = { role:"admin" };
+    auth.welcome = auth.welcome || t("welcomeAdmin");
+  }else{
+    const wanted = String(auth.username || "").trim().toLowerCase();
+    const person = (S.staff || []).find(x =>
+      String(x.staffId || "").trim().toLowerCase() === wanted ||
+      String(x.name || "").trim().toLowerCase() === wanted);
+    if(!person || String(person.pin) !== auth.bootstrapPassword){
+      clearDeviceToken(auth.role, auth.username);
+      setSession(null);
+      authError = t("wrongPin");
+      render();
+      return;
+    }
+    auth.session = { role:"staff", staffId:person.id };
+    auth.welcome = auth.welcome ||
+      (t("welcomeStaff") + ", " + person.name);
+  }
+  authError = "";
+  finishDeviceAuthLogin(auth);
+  await masterHeartbeat();
+}
 async function completeApprovedDeviceAuth(auth, token){
   storeDeviceToken(auth.role, auth.username, token);
   deviceAuth = null; stopDeviceAuthPoll();
+  if(auth.bootstrapPassword !== undefined){
+    await finishBootstrapLogin(auth);
+    return;
+  }
   if(!auth.session){
     /* Re-approved after a revoke lockout with no live session:
        token is stored, password login now enters directly. */
@@ -1623,8 +1731,21 @@ function handleDeviceAuthResult(data, auth){
   if(auth && auth.deviceAuthSeq &&
      deviceAuth.deviceAuthSeq !== auth.deviceAuthSeq) return;
   if(data && data.linked === false){
-    /* Master Admin not linked yet: enter exactly as before. */
     deviceAuth = null; stopDeviceAuthPoll();
+    if(auth.bootstrapPassword !== undefined){
+      /* No Master link to approve this phone: fall back to the
+         shop API key once, load state, verify the password. */
+      (async () => {
+        if(await askApiKey()) await finishBootstrapLogin(auth);
+        else{
+          setSession(null);
+          authError = t("resetNotLinked");
+          render();
+        }
+      })();
+      return;
+    }
+    /* Master Admin not linked yet: enter exactly as before. */
     finishDeviceAuthLogin(auth);
     return;
   }
@@ -1649,7 +1770,9 @@ function handleDeviceAuthResult(data, auth){
   const held = deviceTokens()[deviceIdentityKey(auth.role, auth.username)];
   if(held && (!data || data.delivered === false || data.ok === false)){
     deviceAuth = null; stopDeviceAuthPoll();
-    finishDeviceAuthLogin(auth);
+    if(auth.bootstrapPassword !== undefined)
+      completeApprovedDeviceAuth(auth, held);
+    else finishDeviceAuthLogin(auth);
     return;
   }
   deviceAuth = Object.assign({}, auth, { phase:"pending",
@@ -2090,12 +2213,19 @@ async function initCloudSyncInner(){
   if(location.protocol === "file:"){ setConnection("local"); setSyncStatus("local"); return; }
   try{
     let res = await fetchWithTimeout("/api/state", { headers: syncHeaders() }, 15000);
-    /* With a cached login on this phone, do not demand the long API
-       key up front: password login -> device approval -> token ->
-       state loads. The key prompt is only the bootstrap/recovery
-       path when there is nothing cached to log in against. */
-    if(res.status === 401 && !S.adminPassword && await askApiKey()){
-      res = await fetchWithTimeout("/api/state", { headers: syncHeaders() }, 15000);
+    if(res.status === 401){
+      /* Existing protected shop, this phone not authorized yet.
+         Do NOT demand the long API key and do NOT fall into
+         first-run setup: show the login page, send a device
+         authorization request on login, and load state with the
+         approved token. (Root cause of "2nd device request asche
+         na": a fresh phone has no cached adminPassword, so it
+         landed on setup/Reconnecting and the password check that
+         triggers device-auth-request never ran.) */
+      cloudAuthRequired = true;
+      cloudAvailable = true;
+      setConnection("offline");
+      return;
     }
     if(!res.ok){
       cloudAvailable = (res.status === 404 || res.status === 503) ? false : cloudAvailable;
@@ -2130,6 +2260,8 @@ async function initCloudSyncInner(){
       applyingRemote = true;
       S = Object.assign(defaultState(), payload.data);
       normalizeState();
+      cacheKnownShopId(S.about && S.about.adminUniqueId);
+      cloudAuthRequired = false;
       try{ localStorage.setItem(LS_KEY, JSON.stringify(S)); }catch(e){}
       applyingRemote = false;
       setCloudVersion(remoteVersion);
@@ -2516,6 +2648,7 @@ const SETTINGS_SECTIONS = ["prefs","shop","users","options","balance",
 function navScreen(){
   if(cloudCheckPending) return "loading";
   if(deviceAuth) return "login";
+  if(!S.adminPassword && cloudAuthRequired) return "login";
   if(!S.adminPassword) return "setup";
   return getSession() ? "app" : "login";
 }
@@ -2965,7 +3098,9 @@ function renderSetup(){
   return authShell(inner + "</div>");
 }
 function renderLogin(){
-  let inner = '<div class="auth-card"><h1>'+icon("lock")+esc(t("loginTitle"))+"</h1>";
+  const bootstrap = bootstrapLoginNeeded();
+  let inner = '<div class="auth-card"><h1>'+icon("lock")+esc(t("loginTitle"))+"</h1>" +
+    (bootstrap ? '<p class="muted auth-hint">'+esc(t("bootstrapLoginHint"))+"</p>" : "");
   if(authError) inner += '<div class="auth-error">'+icon("alert")+esc(authError)+"</div>";
   if(forgotOpen){
     const roleBtn = (v, label) =>
@@ -2994,6 +3129,14 @@ function renderLogin(){
     '<button type="button" data-action="login-mode" data-v="staff" class="seg-item'+(loginMode === "staff" ? " active" : "")+'">'+icon("id")+"<span>"+esc(t("staffLogin"))+"</span></button></div>";
   if(loginMode === "admin"){
     inner += '<form data-form="admin-login">' + passwordField("password", t("adminPassword")) +
+      '<button type="submit" class="btn">'+icon("lock")+esc(t("login"))+"</button></form>";
+  } else if(bootstrap && !S.staff.length){
+    /* New phone: staff list is in the cloud state we cannot read
+       yet, so the user types their Staff ID / name. */
+    inner += '<form data-form="staff-login-page">' +
+      field(t("resetUsername"),
+        textIn("username", t("resetUsernamePh"), "")) +
+      passwordField("pin", t("userPassword")) +
       '<button type="submit" class="btn">'+icon("lock")+esc(t("login"))+"</button></form>";
   } else if(!S.staff.length){
     inner += '<div class="empty">'+icon("id")+"<br>"+esc(t("noStaff"))+"</div>";
@@ -4066,7 +4209,7 @@ function render(){
      setup-vs-login never flash the wrong screen. */
   if(cloudCheckPending){ document.getElementById("app").innerHTML = renderLoading(); navSyncAfterRender(); return; }
   if(deviceAuth){ document.getElementById("app").innerHTML = renderDeviceAuth(); navSyncAfterRender(); return; }
-  if(!S.adminPassword){ document.getElementById("app").innerHTML = renderSetup(); navSyncAfterRender(); return; }
+  if(!S.adminPassword && !cloudAuthRequired){ document.getElementById("app").innerHTML = renderSetup(); navSyncAfterRender(); return; }
   if(!getSession()){ document.getElementById("app").innerHTML = renderLogin(); navSyncAfterRender(); return; }
   const TAB_ICONS = { home:"home", stock:"box", sell:"cart", people:"users", more:"grid" };
   const tabs = allowedViews().map(v => [v, TAB_ICONS[v]]);
@@ -8948,12 +9091,30 @@ function handleForm(form){
     setSession(null); save(); flushCloudSave(); render(); toast(t("setupDone"));
   }
   else if(kind === "admin-login"){
+    if(bootstrapLoginNeeded()){
+      if(!get("password")){ authError = t("required"); render(); return; }
+      authError = "";
+      beginDeviceAuth({ role:"admin", username:"Admin", session:null,
+        bootstrapPassword:get("password"), welcome:t("welcomeAdmin") });
+      return;
+    }
     if(get("password") !== S.adminPassword){ authError = t("wrongPassword"); render(); return; }
     authError = "";
     beginDeviceAuth({ role:"admin", username:"Admin",
       session:{ role:"admin" }, welcome:t("welcomeAdmin") });
   }
   else if(kind === "staff-login-page"){
+    if(bootstrapLoginNeeded()){
+      const selected = S.staff.find(x => x.id === loginStaffId);
+      const username = get("username") ||
+        (selected ? (selected.staffId || selected.name) : "");
+      if(!username){ authError = t("resetUsernameRequired"); render(); return; }
+      if(!get("pin")){ authError = t("required"); render(); return; }
+      authError = "";
+      beginDeviceAuth({ role:"user", username, session:null,
+        bootstrapPassword:get("pin"), welcome:"" });
+      return;
+    }
     const person = S.staff.find(x => x.id === loginStaffId && String(x.pin) === get("pin"));
     if(!person){ authError = t("wrongPin"); render(); return; }
     authError = "";

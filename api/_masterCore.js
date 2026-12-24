@@ -61,10 +61,19 @@ function validateMasterRequest(body){
   const action = cleanStr(body.action, 40);
   if(!ACTIONS.includes(action)) return { error: "invalid_action" };
   const shopId = cleanStr(body.shopId, 20);
-  if(!validShopId(shopId)) return { error: "invalid_shop_id" };
+  /* Bootstrap: a brand-new phone has no cached state, so it does
+     not know the shop's Admin Unique ID yet. Device-auth actions
+     may omit shopId — Master Admin identifies the shop by the
+     server-side shop secret this bridge forwards. Every other
+     action still requires a valid shopId. */
+  const bootstrapDeviceAuth = !shopId &&
+    (action === "device-auth-request" ||
+     action === "device-auth-status");
+  if(shopId && !validShopId(shopId)) return { error: "invalid_shop_id" };
+  if(!shopId && !bootstrapDeviceAuth) return { error: "invalid_shop_id" };
   const payload = {
     action,
-    shopId,
+    ...(shopId ? { shopId } : {}),
     version: cleanStr(body.version, 20),
     status: STATUSES.includes(body.status) ? body.status : "demo",
     shopName: cleanStr(body.shopName, 120)
@@ -204,6 +213,7 @@ function createMasterHandler({ masterUrl, shopSecret, apiKey, fetchFn }){
       const out = { ok: true, linked: true, delivered: true };
       if(data && typeof data.requestId === "string")
         out.requestId = data.requestId.slice(0, 80);
+      if(data && validShopId(data.shopId)) out.shopId = data.shopId;
       /* Device authorization: only the status (and, when approved,
          the device token for THIS device) ever comes back. */
       if(payload.action === "device-auth-request" ||
@@ -215,12 +225,18 @@ function createMasterHandler({ masterUrl, shopSecret, apiKey, fetchFn }){
            data.deviceToken.length <= 2048
           ? verifyDeviceToken(data.deviceToken, shopSecret || "") : null;
         if(tokenPayload &&
-           tokenPayload.shopId === payload.shopId &&
+           (!payload.shopId ||
+            tokenPayload.shopId === payload.shopId) &&
            tokenPayload.role === payload.role &&
            String(tokenPayload.username).trim().toLowerCase() ===
              String(payload.username).trim().toLowerCase() &&
-           tokenPayload.deviceId === payload.deviceId)
+           tokenPayload.deviceId === payload.deviceId){
           out.deviceToken = data.deviceToken;
+          /* Tell the bootstrap phone which shop it belongs to so
+             it can cache the ID for future requests. */
+          if(validShopId(tokenPayload.shopId))
+            out.shopId = tokenPayload.shopId;
+        }
         else if(out.status === "approved"){
           /* Approved without a token this shop can verify (e.g.
              Master Admin needs a secret rotate, or the secrets do
