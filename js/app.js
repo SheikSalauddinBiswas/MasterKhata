@@ -352,7 +352,20 @@ const T = {
     copyId:'Copy', idCopied:'Admin Unique ID copy হয়েছে', copyFailed:'Copy হয়নি — ID-টা চেপে ধরে copy করুন',
     savePaymentDates:'Payment date save করুন', aboutSaved:'About save হয়েছে',
     paymentDueToday:'আজকেই payment due', paymentDayLeft:'আর ১ দিন বাকি',
-    paymentDaysLeft:'দিন বাকি', paymentDayOverdue:'১ দিন overdue', paymentDaysOverdue:'দিন overdue'
+    paymentDaysLeft:'দিন বাকি', paymentDayOverdue:'১ দিন overdue', paymentDaysOverdue:'দিন overdue',
+    masterLink:'Master link', masterConnected:'Connected', masterNotLinked:'Not linked',
+    masterChecking:'Check হচ্ছে…', masterCommandsLocked:'Command lock আছে — API key set করতে হবে',
+    forgotPassword:'Password ভুলে গেছেন?', resetRequestTitle:'Password reset request',
+    resetRequestHint:'Request-টা Master Admin-এর কাছে যাবে। তিনি reset করলে temporary password দিয়ে login করে নতুন password বসিয়ে নিন।',
+    resetRole:'কার password?', resetAdmin:'Admin', resetUser:'User',
+    resetUsername:'User-এর নাম / ID', resetUsernamePh:'নাম বা Staff ID লিখুন',
+    sendResetRequest:'Request পাঠান', resetSending:'পাঠানো হচ্ছে…',
+    resetRequestSent:'Request Master Admin-এর কাছে পাঠানো হয়েছে',
+    resetNotLinked:'Master Admin link এখনো set করা হয়নি',
+    resetSendLater:'এখন পাঠানো গেল না — একটু পরে আবার চেষ্টা করুন',
+    resetUsernameRequired:'User-এর নাম / ID লিখুন',
+    masterCommandApplied:'Master Admin থেকে update এসেছে',
+    masterPasswordReset:'Password reset হয়েছে — temporary password দিয়ে login করে নতুন password বসান'
 
   },
   en:{
@@ -644,7 +657,20 @@ const T = {
     copyId:'Copy', idCopied:'Admin Unique ID copied', copyFailed:'Copy failed — long-press the ID to copy it',
     savePaymentDates:'Save payment dates', aboutSaved:'About saved',
     paymentDueToday:'Payment due today', paymentDayLeft:'1 day left',
-    paymentDaysLeft:'days left', paymentDayOverdue:'1 day overdue', paymentDaysOverdue:'days overdue'
+    paymentDaysLeft:'days left', paymentDayOverdue:'1 day overdue', paymentDaysOverdue:'days overdue',
+    masterLink:'Master link', masterConnected:'Connected', masterNotLinked:'Not linked',
+    masterChecking:'Checking…', masterCommandsLocked:'Commands locked — set the API key',
+    forgotPassword:'Forgot password?', resetRequestTitle:'Password reset request',
+    resetRequestHint:'The request goes to the Master Admin. After they reset it, log in with the temporary password and set a new one.',
+    resetRole:'Whose password?', resetAdmin:'Admin', resetUser:'User',
+    resetUsername:'User name / ID', resetUsernamePh:'Type the name or Staff ID',
+    sendResetRequest:'Send request', resetSending:'Sending…',
+    resetRequestSent:'Request sent to Master Admin',
+    resetNotLinked:'Master Admin link is not set yet',
+    resetSendLater:'Could not send just now — please try again in a little while',
+    resetUsernameRequired:'Enter the user name / ID',
+    masterCommandApplied:'Update received from Master Admin',
+    masterPasswordReset:'Password reset done — log in with the temporary password and set a new one'
 
   }
 };
@@ -1148,6 +1174,143 @@ async function pingCloud(){
   }finally{ pingInFlight = false; }
 }
 
+/* ---- Master Admin link (md's separate private dashboard) ----
+   No master control lives in this client software. The browser only
+   talks to this shop's own /api/master bridge; the shop secret stays
+   server-side in Vercel env. Env unset -> linked:false, calm UI,
+   site works as before. Commands (status / payment dates / password
+   reset) arrive only on an API-key-authenticated poll. */
+let masterLinkState = null;   // null=unknown | {linked, commandsLocked}
+let masterCheckInFlight = false;
+const MASTER_APPLIED_LS = "masterkhata_master_applied";
+function masterPayload(action, extra){
+  const a = normalizeAbout();
+  return Object.assign({ action, shopId:a.adminUniqueId,
+    version:SOFTWARE_VERSION, status:a.status,
+    shopName:(typeof shopName === "function" ? shopName() : "MasterKhata") },
+    extra || {});
+}
+async function masterCall(action, extra){
+  if(location.protocol === "file:") return { ok:true, linked:false };
+  try{
+    const res = await fetchWithTimeout("/api/master", {
+      method:"POST", headers:syncHeaders(),
+      body:JSON.stringify(masterPayload(action, extra))
+    }, 12000);
+    if(!res.ok) return { ok:false, linked:true, delivered:false };
+    const data = await res.json().catch(() => ({}));
+    if(data && typeof data.linked === "boolean")
+      masterLinkState = { linked:data.linked,
+        commandsLocked:!!data.commandsLocked };
+    return data || { ok:false };
+  }catch(e){ return { ok:false, linked:true, delivered:false }; }
+}
+function masterCommandSig(cmd){
+  const s = JSON.stringify(cmd);
+  let h = 0;
+  for(let i = 0; i < s.length; i++) h = ((h << 5) - h + s.charCodeAt(i)) | 0;
+  return String(h);
+}
+function applyMasterCommands(commands){
+  if(!Array.isArray(commands) || !commands.length) return false;
+  let applied = [];
+  try{ applied = JSON.parse(localStorage.getItem(MASTER_APPLIED_LS) || "[]"); }
+  catch(e){}
+  const a = normalizeAbout();
+  let changed = false, passwordReset = false;
+  for(const cmd of commands){
+    const sig = masterCommandSig(cmd);
+    if(applied.includes(sig)) continue;   // never re-apply (e.g. temp password)
+    if(cmd.type === "set-status" && ABOUT_STATUSES.includes(cmd.status) &&
+       a.status !== cmd.status){
+      recordAudit("change", "master", t("softwareStatus"), "Master Admin",
+        [a.status + " → " + cmd.status]);
+      a.status = cmd.status; changed = true;
+    }else if(cmd.type === "set-payment-dates"){
+      const fx = [];
+      if(validDateStr(cmd.lastPaymentDate) &&
+         cmd.lastPaymentDate !== a.lastPaymentDate){
+        fx.push(t("lastPaymentDate")+": "+(a.lastPaymentDate || "—")+
+          " → "+cmd.lastPaymentDate);
+        a.lastPaymentDate = cmd.lastPaymentDate;
+      }
+      if(validDateStr(cmd.nextPaymentDate) &&
+         cmd.nextPaymentDate !== a.nextPaymentDate){
+        fx.push(t("nextPaymentDate")+": "+(a.nextPaymentDate || "—")+
+          " → "+cmd.nextPaymentDate);
+        a.nextPaymentDate = cmd.nextPaymentDate;
+      }
+      if(fx.length){
+        recordAudit("change", "master", t("about"), "Master Admin", fx);
+        changed = true;
+      }
+    }else if(cmd.type === "reset-password" &&
+             typeof cmd.temporaryPassword === "string" &&
+             cmd.temporaryPassword.length >= 4){
+      if(cmd.role === "admin"){
+        S.adminPassword = cmd.temporaryPassword;
+        recordAudit("change", "master", t("resetAdmin"), "Master Admin",
+          ["password reset"]);
+        changed = true; passwordReset = true;
+      }else if(cmd.role === "user"){
+        const wanted = String(cmd.username || "").trim().toLowerCase();
+        const person = (S.staff || []).find(x =>
+          String(x.name || "").trim().toLowerCase() === wanted ||
+          String(x.staffId || "").trim().toLowerCase() === wanted);
+        if(person){
+          person.pin = cmd.temporaryPassword;
+          recordAudit("change", "master", person.name, "Master Admin",
+            ["password reset"]);
+          changed = true; passwordReset = true;
+        }
+      }
+    }
+    applied.push(sig);
+  }
+  try{ localStorage.setItem(MASTER_APPLIED_LS,
+    JSON.stringify(applied.slice(-50))); }catch(e){}
+  if(changed){
+    save({ quiet:true });   // syncs to cloud; entry gate waits for confirm
+    render();
+    showToastNow(t(passwordReset ? "masterPasswordReset" :
+      "masterCommandApplied"), 6500);
+  }
+  return changed;
+}
+async function masterPollCommands(){
+  const data = await masterCall("poll-commands");
+  if(data && data.commands) applyMasterCommands(data.commands);
+  return data;
+}
+async function masterHeartbeat(){
+  if(masterCheckInFlight || location.protocol === "file:") return;
+  masterCheckInFlight = true;
+  try{
+    const data = await masterCall("heartbeat");
+    if(data && data.linked) await masterPollCommands();
+  }finally{ masterCheckInFlight = false; }
+}
+function masterLinkBadgeHtml(){
+  if(!masterLinkState){
+    setTimeout(() => { masterHeartbeat().then(() => {
+      if(settingsOpen === "about") render();
+    }); }, 0);
+    return '<span class="pill amber">'+esc(t("masterChecking"))+"</span>";
+  }
+  if(!masterLinkState.linked)
+    return '<span class="pill amber">'+esc(t("masterNotLinked"))+"</span>";
+  return '<span class="pill teal">'+esc(t("masterConnected"))+"</span>" +
+    (masterLinkState.commandsLocked
+      ? ' <span class="pill amber">'+esc(t("masterCommandsLocked"))+"</span>"
+      : "");
+}
+if(location.protocol !== "file:" && typeof setInterval !== "undefined"){
+  const masterTimer = setInterval(() => {
+    if(!document.hidden) masterHeartbeat();
+  }, 5 * 60 * 1000);
+  if(masterTimer && masterTimer.unref) masterTimer.unref();
+}
+
 /* ---- Cloud-confirm transaction for every data entry ---- */
 function cloudOverlayEl(){
   let ov = document.getElementById("cloud-save-overlay");
@@ -1480,6 +1643,7 @@ async function initCloudSync(){
     if(connectionState === "checking")
       setConnection(location.protocol === "file:" ? "local" : "offline");
     render();
+    masterHeartbeat();   // shop -> Master Admin link + pending commands
   }
 }
 async function initCloudSyncInner(){
@@ -1856,6 +2020,7 @@ function applySession(){
 const isLoggedIn = () => !!applySession();
 function logout(){ setSession(null); closeSheet(); view = "home"; moreTab = "money"; settingsOpen = null; saleItems = []; resetSaleDraft(); authError = ""; render(); }
 let setupStep = 1, setupDraft = null, loginMode = "admin", loginStaffId = "", authError = "";
+let forgotOpen = false, resetRole = "admin", resetSending = false;
 /* ---------------- In-app history navigation (Android/browser Back) ----------------
    Every screen change is a real history entry, so Back walks inside
    the app instead of leaving it:
@@ -2341,6 +2506,28 @@ function renderSetup(){
 function renderLogin(){
   let inner = '<div class="auth-card"><h1>'+icon("lock")+esc(t("loginTitle"))+"</h1>";
   if(authError) inner += '<div class="auth-error">'+icon("alert")+esc(authError)+"</div>";
+  if(forgotOpen){
+    const roleBtn = (v, label) =>
+      '<button type="button" data-action="reset-role" data-v="'+v+
+      '" class="seg-item'+(resetRole === v ? " active" : "")+'"><span>'+
+      esc(label)+"</span></button>";
+    inner += '<h2 class="auth-step-title">'+esc(t("resetRequestTitle"))+"</h2>" +
+      '<p class="muted auth-hint">'+esc(t("resetRequestHint"))+"</p>" +
+      '<form data-form="password-reset-request">' +
+      field(t("resetRole"), '<div class="seg auth-seg">' +
+        roleBtn("admin", t("resetAdmin")) + roleBtn("user", t("resetUser")) +
+        "</div>") +
+      (resetRole === "user"
+        ? field(t("resetUsername"),
+            textIn("username", t("resetUsernamePh"), ""))
+        : "") +
+      '<button type="submit" class="btn"'+(resetSending ? " disabled" : "")+'>'+
+      icon("upload")+esc(t(resetSending ? "resetSending" : "sendResetRequest"))+
+      "</button></form>" +
+      '<button type="button" class="forgot-link" data-action="forgot-close">'+
+      esc(t("back"))+"</button>";
+    return authShell(inner + "</div>");
+  }
   inner += '<div class="seg auth-seg">' +
     '<button type="button" data-action="login-mode" data-v="admin" class="seg-item'+(loginMode === "admin" ? " active" : "")+'">'+icon("lock")+"<span>"+esc(t("adminLogin"))+"</span></button>" +
     '<button type="button" data-action="login-mode" data-v="staff" class="seg-item'+(loginMode === "staff" ? " active" : "")+'">'+icon("id")+"<span>"+esc(t("staffLogin"))+"</span></button></div>";
@@ -2359,6 +2546,8 @@ function renderLogin(){
       passwordField("pin", t("userPassword")) +
       '<button type="submit" class="btn">'+icon("lock")+esc(t("login"))+"</button></form>";
   }
+  inner += '<button type="button" class="forgot-link" data-action="forgot-open">'+
+    esc(t("forgotPassword"))+"</button>";
   return authShell(inner + "</div>");
 }
 function renderLoading(){
@@ -4904,6 +5093,7 @@ function aboutHtml(){
       '<button type="button" class="btn small secondary about-copy" '+
         'data-action="copy-admin-id" aria-label="'+esc(t("copyId"))+'">'+
         icon("copy")+esc(t("copyId"))+"</button>") +
+    row(t("masterLink"), masterLinkBadgeHtml()) +
     row(t("lastPaymentDate"), esc(formatAboutDate(a.lastPaymentDate))) +
     row(t("nextPaymentDate"), esc(formatAboutDate(a.nextPaymentDate)) +
       (a.nextPaymentDate ? " " + nextPaymentBadge(a.nextPaymentDate) : "")) +
@@ -8153,6 +8343,33 @@ function handleForm(form){
     authError = ""; setSession({ role:"staff", staffId:person.id });
     navApplyIntendedOrHome(); render(); toast(t("welcomeStaff") + ", " + person.name);
   }
+  else if(kind === "password-reset-request"){
+    if(resetSending) return;
+    const username = get("username");
+    if(resetRole === "user" && !username){
+      authError = t("resetUsernameRequired"); render(); return;
+    }
+    resetSending = true; authError = ""; render();
+    masterCall("password-reset-request",
+      { role:resetRole, username:resetRole === "user" ? username : "Admin" })
+      .then(async data => {
+        resetSending = false;
+        if(data && data.linked === false){
+          authError = t("resetNotLinked"); render(); return;
+        }
+        if(data && data.ok && data.delivered){
+          forgotOpen = false; authError = ""; render();
+          showToastNow(t("resetRequestSent"), 6500);
+          /* Pick up an already-approved reset; commands need the
+             shop API key on this device. */
+          const poll = await masterPollCommands();
+          if(poll && poll.commandsLocked && await askApiKey())
+            masterPollCommands();
+          return;
+        }
+        authError = t("resetSendLater"); render();
+      });
+  }
   else if(kind === "backup-download"){
     if(isStaff()) return;
     downloadBackup(get("backupPassword"));
@@ -9034,6 +9251,13 @@ document.addEventListener("click", e => {
   }
   else if(a === "setup-back"){ authError = ""; requestNavBack(); }
   else if(a === "login-mode"){ loginMode = el.dataset.v; authError = ""; render(); }
+  else if(a === "forgot-open"){ forgotOpen = true; authError = ""; render(); }
+  else if(a === "forgot-close"){ forgotOpen = false; authError = ""; render(); }
+  else if(a === "reset-role"){
+    if(el.dataset.v === "admin" || el.dataset.v === "user"){
+      resetRole = el.dataset.v; authError = ""; render();
+    }
+  }
   else if(a === "login-user"){ loginStaffId = id; authError = ""; render(); }
   else if(a === "logout") logout();
   else if(a === "edit-bank"){ const b = bankById(id); if(b && !isStaff()) openBankSheet(b); }

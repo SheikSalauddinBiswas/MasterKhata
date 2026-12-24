@@ -64,7 +64,17 @@ function createHandler({ getSql, apiKey }){
 
   return async function handler(req, res){
     res.setHeader("Cache-Control", "no-store");
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("Referrer-Policy", "no-referrer");
+    res.setHeader("X-Frame-Options", "DENY");
     const send = (code, obj) => res.status(code).json(obj);
+
+    /* Reject oversized bodies before parsing/DB work. The state cap
+       itself is enforced in validateState; this allows JSON wrapper
+       overhead (data + expectedVersion) around a max-size state. */
+    const len = Number(req.headers && req.headers["content-length"]);
+    if(Number.isFinite(len) && len > MAX_STATE_BYTES + 64 * 1024)
+      return send(413, { error: "state too large" });
 
     if(apiKey && !keyMatches(req.headers && req.headers["x-masterkhata-key"], apiKey)){
       return send(401, { error: "unauthorized" });

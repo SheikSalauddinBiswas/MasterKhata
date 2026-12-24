@@ -84,6 +84,24 @@ npx serve .
 >
 > Security note: by default anyone with the site URL can read/write `/api/state`. Set a `MASTERKHATA_API_KEY` env var in Vercel to lock it; the app asks for the key once per device.
 
+### Master Admin link / মাস্টার অ্যাডমিন লিঙ্ক (আলাদা private dashboard)
+
+Master Admin এই client software/site-এর ভিতরে **নেই** — ওটা md-এর আলাদা private dashboard, শুধু md-এর কাছে থাকবে। প্রতিটা client shop এই software-এর নিজের copy পাবে; shop server (`/api/master`) Master Admin-এর সাথে API দিয়ে link থাকবে, তাই এক dashboard থেকে একই software-এর অনেকগুলো shop link/control করা যাবে। Shop থেকে শুধু **heartbeat** (Admin Unique ID, version, status mode, shop name), **password reset request** আর **command poll** যায় — stock/customer/NID data Master Admin-এ যায় না।
+
+**Env vars (Vercel → Project → Settings → Environment Variables, Production; বসিয়ে redeploy):**
+
+| Env var | কী | কোথায় থাকে |
+|---|---|---|
+| `MASTERKHATA_API_KEY` | Shop API key — **client-কে দেওয়ার আগে অবশ্যই বসাতে হবে**; `/api/state` lock করে, Master command (temporary password সহ) শুধু এই key থাকা device-এই আসে | Server env; প্রতিটা device-এ একবার enter করলে ওই device-এ save থাকে (staff-কে key দেওয়া যাবে না, md নিজে বসিয়ে দেবেন) |
+| `MASTERKHATA_MASTER_URL` | Master Admin dashboard-এর shop endpoint-এর **https** URL | Server-only env, browser-এ কখনো যায় না |
+| `MASTERKHATA_SHOP_SECRET` | ওই shop-এর জন্য Master Admin থেকে দেওয়া per-shop secret | Server-only env, browser-এ কখনো যায় না |
+
+Env না বসালে site আগের মতোই চলবে — Settings → About-এ **Master link: Not linked** দেখাবে, login-এর **Forgot password?** থেকে request পাঠালে শান্তভাবে "Master Admin link এখনো set করা হয়নি" বলবে, কোনো error-looking লেখা আসবে না।
+
+**Password reset flow:** Login page → **Forgot password?** → Admin/User বেছে (User হলে নাম/Staff ID) → **Request পাঠান** → request Master Admin dashboard-এ যাবে → md dashboard থেকে reset করলে command poll-এ temporary password আসবে, shop software নিজে password বদলে audit history-তে record রাখবে (temporary password audit-এ লেখা হয় না) → temporary password দিয়ে login করে নতুন password বসিয়ে নিতে হবে। Master Admin থেকে আরও command আসতে পারে: **status mode** (Demo/Testing/Production) আর **last/next payment date** বদলানো — About-এ নিজে থেকে update হয়ে audit-এ থাকবে। একই command দুইবার apply হবে না।
+
+> ⚠️ `MASTERKHATA_MASTER_URL` + `MASTERKHATA_SHOP_SECRET` বসানোর **আগে** `MASTERKHATA_API_KEY` বসিয়ে নিন — API key ছাড়া command lock থাকবে (heartbeat/reset request যাবে, কিন্তু temporary password আসবে না), যাতে site URL জানা কেউ reset command তুলে নিতে না পারে।
+
 ## Project structure / প্রজেক্ট কাঠামো
 
 ```
@@ -96,7 +114,9 @@ MasterKhata/
 │   └── app.js        # All app logic: i18n, state + cloud sync, views, forms
 ├── api/
 │   ├── state.js      # Vercel serverless route (Neon via DATABASE_URL)
-│   └── _stateCore.js # Handler logic (validation, optional API key)
+│   ├── _stateCore.js # Handler logic (validation, optional API key)
+│   ├── master.js     # Shop -> Master Admin bridge (server-only env secret)
+│   └── _masterCore.js# Heartbeat / reset request / command poll logic
 ├── package.json      # @neondatabase/serverless dependency (Vercel installs it)
 ├── README.md
 └── .gitignore

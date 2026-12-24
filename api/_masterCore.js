@@ -1,0 +1,185 @@
+/* MasterKhata -> Master Admin link core.
+   The client shop software has NO master controls. This server-side
+   bridge forwards heartbeat / password-reset requests / command polls
+   to md's separate Master Admin dashboard. The shop secret lives only
+   in Vercel env (MASTERKHATA_SHOP_SECRET) and is never sent to the
+   browser. When env is not set the link is simply "not linked" and
+   the live site keeps working exactly as before.
+
+   Env (Vercel, server-only):
+     MASTERKHATA_MASTER_URL   https URL of Master Admin shop endpoint
+     MASTERKHATA_SHOP_SECRET  per-shop secret issued by Master Admin
+     MASTERKHATA_API_KEY      (existing) required before client
+                              handover; command polls (which may carry
+                              a temporary password) are only released
+                              to a browser holding this key. */
+
+const ACTIONS = ["heartbeat", "password-reset-request", "poll-commands"];
+const STATUSES = ["demo", "testing", "production"];
+const MAX_BODY_BYTES = 16 * 1024;
+
+function isPlainObject(v){
+  return v !== null && typeof v === "object" && !Array.isArray(v);
+}
+const cleanStr = (v, max) =>
+  typeof v === "string" ? v.trim().slice(0, max) : "";
+const validShopId = v =>
+  typeof v === "string" && /^MK-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/.test(v);
+const validDateStr = v => {
+  if(typeof v !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;
+  const [y, m, d] = v.split("-").map(Number);
+  const dt = new Date(y, m - 1, d);
+  return dt.getFullYear() === y && dt.getMonth() === m - 1 && dt.getDate() === d;
+};
+
+function keyMatches(given, expected){
+  if(typeof given !== "string" || typeof expected !== "string" ||
+     !given || !expected) return false;
+  if(given.length !== expected.length) return false;
+  let diff = 0;
+  for(let i = 0; i < given.length; i++)
+    diff |= given.charCodeAt(i) ^ expected.charCodeAt(i);
+  return diff === 0;
+}
+
+/* Validate + normalise one client request. Returns {payload} or
+   {error}. Only whitelisted fields ever leave the shop server. */
+function validateMasterRequest(body){
+  if(!isPlainObject(body)) return { error: "invalid_body" };
+  const action = cleanStr(body.action, 40);
+  if(!ACTIONS.includes(action)) return { error: "invalid_action" };
+  const shopId = cleanStr(body.shopId, 20);
+  if(!validShopId(shopId)) return { error: "invalid_shop_id" };
+  const payload = {
+    action,
+    shopId,
+    version: cleanStr(body.version, 20),
+    status: STATUSES.includes(body.status) ? body.status : "demo",
+    shopName: cleanStr(body.shopName, 120)
+  };
+  if(action === "password-reset-request"){
+    const role = body.role === "user" ? "user" :
+      body.role === "admin" ? "admin" : "";
+    if(!role) return { error: "invalid_role" };
+    const username = cleanStr(body.username, 80);
+    if(role === "user" && !username) return { error: "username_required" };
+    payload.role = role;
+    payload.username = username || "Admin";
+  }
+  return { payload };
+}
+
+/* Sanitise commands coming back from Master Admin before the browser
+   applies them. Unknown command types / fields are dropped. */
+function sanitizeCommands(raw){
+  if(!Array.isArray(raw)) return [];
+  const out = [];
+  for(const c of raw.slice(0, 20)){
+    if(!isPlainObject(c)) continue;
+    const type = cleanStr(c.type, 40);
+    if(type === "set-status" && STATUSES.includes(c.status))
+      out.push({ type, status: c.status });
+    else if(type === "set-payment-dates"){
+      const cmd = { type };
+      if(validDateStr(c.lastPaymentDate)) cmd.lastPaymentDate = c.lastPaymentDate;
+      if(validDateStr(c.nextPaymentDate)) cmd.nextPaymentDate = c.nextPaymentDate;
+      if(cmd.lastPaymentDate || cmd.nextPaymentDate) out.push(cmd);
+    }else if(type === "reset-password"){
+      const role = c.role === "user" ? "user" : c.role === "admin" ? "admin" : "";
+      const temp = typeof c.temporaryPassword === "string"
+        ? c.temporaryPassword.slice(0, 64) : "";
+      if(role && temp.length >= 4)
+        out.push({ type, role, username: cleanStr(c.username, 80),
+          temporaryPassword: temp });
+    }
+  }
+  return out;
+}
+
+function validMasterUrl(url){
+  try{
+    const u = new URL(url);
+    if(u.protocol === "https:") return true;
+    /* Local development of the dashboard only. */
+    return u.protocol === "http:" &&
+      ["localhost", "127.0.0.1"].includes(u.hostname);
+  }catch(e){ return false; }
+}
+
+/* createMasterHandler({ masterUrl, shopSecret, apiKey, fetchFn })
+   fetchFn is injected for tests; defaults to global fetch. */
+function createMasterHandler({ masterUrl, shopSecret, apiKey, fetchFn }){
+  const doFetch = fetchFn || ((...args) => fetch(...args));
+  const linked = !!(masterUrl && shopSecret && validMasterUrl(masterUrl));
+
+  return async function handler(req, res){
+    res.setHeader("Cache-Control", "no-store");
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("Referrer-Policy", "no-referrer");
+    const send = (code, obj) => res.status(code).json(obj);
+
+    if(req.method !== "POST"){
+      res.setHeader("Allow", "POST");
+      return send(405, { error: "method_not_allowed" });
+    }
+    const len = Number(req.headers && req.headers["content-length"]);
+    if(Number.isFinite(len) && len > MAX_BODY_BYTES)
+      return send(413, { error: "too_large" });
+
+    let body = req.body;
+    if(typeof body === "string"){
+      if(body.length > MAX_BODY_BYTES) return send(413, { error: "too_large" });
+      try{ body = JSON.parse(body); }
+      catch(e){ return send(400, { error: "invalid_json" }); }
+    }
+    const { payload, error } = validateMasterRequest(body);
+    if(error) return send(400, { error });
+
+    /* Env not set yet: calm "not linked", site keeps working. */
+    if(!linked) return send(200, { ok: true, linked: false });
+
+    /* Command polls may carry a temporary password, so they are only
+       released to a browser holding the shop API key. Without
+       MASTERKHATA_API_KEY set, commands stay locked (heartbeat and
+       reset requests still flow). */
+    if(payload.action === "poll-commands" &&
+       !keyMatches(req.headers && req.headers["x-masterkhata-key"], apiKey || ""))
+      return send(200, { ok: true, linked: true, commands: [],
+        commandsLocked: true });
+
+    try{
+      const ctrl = typeof AbortController !== "undefined"
+        ? new AbortController() : null;
+      const timer = ctrl ? setTimeout(() => ctrl.abort(), 8000) : null;
+      let upstream;
+      try{
+        upstream = await doFetch(masterUrl, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-masterkhata-shop-secret": shopSecret
+          },
+          body: JSON.stringify({ ...payload, sentAt: new Date().toISOString() }),
+          ...(ctrl ? { signal: ctrl.signal } : {})
+        });
+      }finally{ if(timer) clearTimeout(timer); }
+      if(!upstream || !upstream.ok)
+        return send(200, { ok: false, linked: true, delivered: false });
+      let data = {};
+      try{ data = await upstream.json(); }catch(e){}
+      const out = { ok: true, linked: true, delivered: true };
+      if(data && typeof data.requestId === "string")
+        out.requestId = data.requestId.slice(0, 80);
+      /* Commands only ever ride on an authenticated poll. */
+      if(payload.action === "poll-commands")
+        out.commands = sanitizeCommands(data && data.commands);
+      return send(200, out);
+    }catch(e){
+      /* Master unreachable: calm, no raw error to the browser. */
+      return send(200, { ok: false, linked: true, delivered: false });
+    }
+  };
+}
+
+export { createMasterHandler, validateMasterRequest, sanitizeCommands,
+  validMasterUrl, ACTIONS };

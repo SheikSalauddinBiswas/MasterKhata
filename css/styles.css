@@ -1741,6 +1741,8 @@ label.rebuy-check{display:flex;align-items:center;gap:12px}
 .login-user b{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .login-user small{font-size:13px;color:var(--dim)}
 .login-user>svg{width:21px;height:21px;color:var(--accent);flex:none}
+.forgot-link{display:block;width:100%;min-height:44px;margin-top:10px;padding:10px;background:none;border:none;color:var(--accent);font:inherit;font-weight:700;font-size:14.5px;text-align:center;cursor:pointer}
+.forgot-link:active{opacity:.65}
 .auth-loading{text-align:center;padding:34px 16px}
 .auth-loading img{width:112px;height:112px;object-fit:contain;border-radius:24px}
 .auth-footer{margin-top:auto;padding-top:18px}
