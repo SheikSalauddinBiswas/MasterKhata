@@ -373,7 +373,8 @@ const T = {
     deviceAuthRejected:'Device authorization reject হয়েছে — Master Admin-এর সাথে যোগাযোগ করুন',
     deviceAuthRevoked:'এই device-এর authorization চলে গেছে',
     deviceAuthRevokedHint:'একই ID অন্য phone-এ authorized হয়েছে, তাই এই phone থেকে আর ঢোকা যাবে না। আবার ঢুকতে চাইলে login করে নতুন করে authorization নিন।',
-    deviceAuthorized:'Device authorized', deviceAuthWait:'অপেক্ষা করুন…'
+    deviceAuthorized:'Device authorized', deviceAuthWait:'অপেক্ষা করুন…',
+    deviceAuthTokenProblem:'Device approved হয়েছে, কিন্তু token যাচাই হচ্ছে না — Master Admin থেকে shop secret rotate করে আবার connect করুন'
 
   },
   en:{
@@ -686,7 +687,8 @@ const T = {
     deviceAuthRejected:'Device authorization was rejected — please contact the Master Admin',
     deviceAuthRevoked:'This device authorization has been removed',
     deviceAuthRevokedHint:'The same ID was authorized on another phone, so this phone can no longer enter. Log in again to request authorization for this phone.',
-    deviceAuthorized:'Device authorized', deviceAuthWait:'Please wait…'
+    deviceAuthorized:'Device authorized', deviceAuthWait:'Please wait…',
+    deviceAuthTokenProblem:'This device is approved, but its token could not be verified — rotate the shop secret in Master Admin and reconnect'
 
   }
 };
@@ -863,6 +865,11 @@ const DEVICE_TOKENS_LS = "masterkhata_device_tokens";
 const DEVICE_LAST_TOKEN_LS = "masterkhata_device_last_token";
 let deviceAuth = null;  // {phase, role, username, session, welcome}
 let deviceAuthTimer = null, deviceAuthInFlight = false;
+let deviceAuthSeq = 0, deviceAuthCheckInFlight = false;
+/* Bumped whenever a device token is stored/cleared, so a state
+   fetch/ping that started before approval (and 401'd) can never
+   land afterwards and re-impose the Reconnecting/offline lock. */
+let deviceAuthEpoch = 0;
 function deviceId(){
   try{
     let id = localStorage.getItem(DEVICE_ID_LS);
@@ -902,6 +909,7 @@ function deviceTokens(){
   }catch(e){ return {}; }
 }
 function storeDeviceToken(role, username, token){
+  deviceAuthEpoch++;
   try{
     const map = deviceTokens();
     map[deviceIdentityKey(role, username)] = token;
@@ -910,6 +918,7 @@ function storeDeviceToken(role, username, token){
   }catch(e){}
 }
 function clearDeviceToken(role, username){
+  deviceAuthEpoch++;
   try{
     const map = deviceTokens();
     const key = deviceIdentityKey(role, username);
@@ -971,6 +980,11 @@ function syncStatusHtml(){
 /* Disconnected banner: always in the DOM (host), filled only while
    the server is unreachable/checking so entry visibly stays off. */
 function connBannerInner(){
+  /* While device approval is pending the state API is expected to
+     refuse this phone — that is not a lost server connection, so
+     never show the Reconnecting banner over the pending screen. */
+  if(deviceAuth && (deviceAuth.phase === "pending" ||
+     deviceAuth.phase === "checking")) return "";
   if(connectionState === "offline")
     return '<div class="conn-banner" role="status">'+
       '<span class="cloud-spinner small"></span><span>'+
@@ -1105,17 +1119,48 @@ function applyRemoteState(data, version, notice){
 function fetchLatestCloud(opts){
   opts = opts || {};
   if(location.protocol === "file:") return Promise.resolve(false);
-  if(cloudRefreshPromise) return cloudRefreshPromise;
+  if(cloudRefreshPromise){
+    /* A fetch that started before device approval may already be
+       doomed to 401 without the token. Approval must not simply
+       join that stale promise — wait for it, then fetch again
+       with the freshly stored device-token header. */
+    if(opts.retryAfterInFlight)
+      return cloudRefreshPromise.catch(() => false)
+        .then(() => fetchLatestCloud(Object.assign({}, opts,
+          { retryAfterInFlight:false })));
+    return cloudRefreshPromise;
+  }
   if(!opts.force && (mutationTxn || cloudSavePending || cloudPushPromise))
     return Promise.resolve(false);
   cloudRefreshPromise = (async () => {
+    const epochAtStart = deviceAuthEpoch;
     try{
+      if(opts.preserveUnsynced && hasMeaningfulData(S) &&
+         (() => { try{
+           return localStorage.getItem(UNSYNCED_LS) === "1";
+         }catch(e){ return false; } })()){
+        /* Approval reload must not erase an entry this phone has
+           not pushed yet: push it first (version guard still
+           protects the other phones), then load latest. */
+        cloudSavePending = true;
+        if(!await pushCloudState()) return false;
+      }
       let res = await fetchWithTimeout("/api/state",
         { headers: syncHeaders() }, 15000);
-      if(res.status === 401 && await askApiKey())
+      if(res.status === 401 && deviceAuthEpoch !== epochAtStart){
+        /* Approval landed while this fetch was in flight: retry
+           once with the device token instead of locking offline. */
         res = await fetchWithTimeout("/api/state",
           { headers: syncHeaders() }, 15000);
-      if(!res.ok){ setConnection("offline"); return false; }
+      }
+      if(res.status === 401 && !opts.suppressApiKeyPrompt &&
+         await askApiKey())
+        res = await fetchWithTimeout("/api/state",
+          { headers: syncHeaders() }, 15000);
+      if(!res.ok){
+        if(deviceAuthEpoch === epochAtStart) setConnection("offline");
+        return false;
+      }
       const payload = await res.json();
       const version = payload && typeof payload.version === "number"
         ? payload.version : null;
@@ -1126,7 +1171,7 @@ function fetchLatestCloud(opts){
       applyRemoteState(payload && payload.data, version, opts.notice);
       return true;
     }catch(e){
-      setConnection("offline");
+      if(deviceAuthEpoch === epochAtStart) setConnection("offline");
       return false;
     }finally{ cloudRefreshPromise = null; }
   })();
@@ -1254,6 +1299,13 @@ async function askApiKey(){
 async function pingCloud(){
   if(location.protocol === "file:" || pingInFlight || mutationTxn ||
      cloudPushPromise || cloudRefreshPromise) return;
+  /* While approval is pending the state API correctly refuses
+     this phone; pinging it only manufactures a Reconnecting lock
+     that can land after approval. The device-auth poll (which
+     talks to /api/master, not /api/state) keeps running. */
+  if(deviceAuth && (deviceAuth.phase === "pending" ||
+     deviceAuth.phase === "checking")) return;
+  const epochAtStart = deviceAuthEpoch;
   if(typeof navigator !== "undefined" && navigator.onLine === false){
     setConnection("offline"); return;
   }
@@ -1279,12 +1331,18 @@ async function pingCloud(){
                remoteVersion !== cloudVersion){
         fetchLatestCloud({ notice:"new" });
       }
+    }else if(deviceAuthEpoch !== epochAtStart){
+      /* Approval arrived during this ping: the 401 above was for
+         the pre-token phone. Re-check with the token right away
+         instead of leaving the Reconnecting lock in place. */
+      setTimeout(() => pingCloud(), 0);
     }else{
       if(res.status === 404 || res.status === 503) cloudAvailable = false;
       setConnection("offline");
     }
   }catch(e){
-    setConnection("offline");
+    if(deviceAuthEpoch === epochAtStart) setConnection("offline");
+    else setTimeout(() => pingCloud(), 0);
   }finally{ pingInFlight = false; }
 }
 
@@ -1296,6 +1354,7 @@ async function pingCloud(){
    reset) arrive only on an API-key-authenticated poll. */
 let masterLinkState = null;   // null=unknown | {linked, commandsLocked}
 let masterCheckInFlight = false;
+let masterHeartbeatPromise = null, masterHeartbeatQueued = false;
 const MASTER_APPLIED_LS = "masterkhata_master_applied";
 function masterPayload(action, extra){
   const a = normalizeAbout();
@@ -1334,7 +1393,12 @@ function applyMasterCommands(commands){
   let changed = false, passwordReset = false;
   for(const cmd of commands){
     const sig = masterCommandSig(cmd);
-    if(applied.includes(sig)) continue;   // never re-apply (e.g. temp password)
+    /* Only a temporary-password reset must never re-apply. Status /
+       payment-date commands are idempotent and MUST re-apply if a
+       cloud-state reload overwrote them meanwhile (e.g. the queued
+       demo -> testing correction racing the post-approval state
+       fetch) — otherwise the mode mismatch would stick forever. */
+    if(cmd.type === "reset-password" && applied.includes(sig)) continue;
     if(cmd.type === "set-status" && ABOUT_STATUSES.includes(cmd.status) &&
        a.status !== cmd.status){
       recordAudit("change", "master", t("softwareStatus"), "Master Admin",
@@ -1379,7 +1443,7 @@ function applyMasterCommands(commands){
         }
       }
     }
-    applied.push(sig);
+    if(cmd.type === "reset-password") applied.push(sig);
   }
   try{ localStorage.setItem(MASTER_APPLIED_LS,
     JSON.stringify(applied.slice(-50))); }catch(e){}
@@ -1392,20 +1456,40 @@ function applyMasterCommands(commands){
   return changed;
 }
 async function masterPollCommands(){
+  /* Never apply commands over a cloud-state reload that is still
+     in flight — the reload would overwrite the correction. */
+  if(cloudRefreshPromise) await cloudRefreshPromise.catch(() => false);
   const data = await masterCall("poll-commands");
   if(data && data.commands) applyMasterCommands(data.commands);
   return data;
 }
-async function masterHeartbeat(){
-  if(masterCheckInFlight || location.protocol === "file:") return;
+function masterHeartbeat(){
+  if(location.protocol === "file:") return Promise.resolve();
+  if(masterCheckInFlight){
+    /* Approval asks for a heartbeat while the startup one is still
+       running: queue one more pass instead of dropping it, so the
+       queued mode/payment correction is polled right after entry
+       rather than up to 5 minutes later. */
+    masterHeartbeatQueued = true;
+    return masterHeartbeatPromise || Promise.resolve();
+  }
   masterCheckInFlight = true;
-  try{
-    const data = await masterCall("heartbeat");
-    if(data && data.linked){
-      await checkDeviceAuthorization();
-      if(!deviceAuth) await masterPollCommands();
+  masterHeartbeatPromise = (async () => {
+    try{
+      do{
+        masterHeartbeatQueued = false;
+        const data = await masterCall("heartbeat");
+        if(data && data.linked){
+          await checkDeviceAuthorization();
+          if(!deviceAuth) await masterPollCommands();
+        }
+      }while(masterHeartbeatQueued);
+    }finally{
+      masterCheckInFlight = false;
+      masterHeartbeatPromise = null;
     }
-  }finally{ masterCheckInFlight = false; }
+  })();
+  return masterHeartbeatPromise;
 }
 function masterLinkBadgeHtml(){
   if(!masterLinkState){
@@ -1447,11 +1531,13 @@ async function beginDeviceAuth(auth){
   if(location.protocol === "file:"){
     finishDeviceAuthLogin(auth); return;
   }
+  auth.deviceAuthSeq = ++deviceAuthSeq;
   deviceAuth = Object.assign({ phase:"checking" }, auth);
   render();
   const data = await masterCall("device-auth-request",
     deviceAuthFields(auth.role, auth.username));
-  handleDeviceAuthResult(data, auth);
+  if(deviceAuth && deviceAuth.deviceAuthSeq === auth.deviceAuthSeq)
+    handleDeviceAuthResult(data, auth);
 }
 async function pollDeviceAuth(){
   if(!deviceAuth || deviceAuthInFlight) return;
@@ -1460,13 +1546,39 @@ async function pollDeviceAuth(){
   deviceAuthInFlight = true;
   try{
     const auth = deviceAuth;
-    const data = await masterCall("device-auth-status",
+    let data = await masterCall("device-auth-status",
       deviceAuthFields(auth.role, auth.username));
-    if(deviceAuth === auth) handleDeviceAuthResult(data, auth);
+    if(deviceAuth !== auth) return;
+    if(data && data.status === "unknown"){
+      /* Master Admin has no row for this device (e.g. its data was
+         reset): a status poll alone would wait forever, so send a
+         fresh authorization request. */
+      data = await masterCall("device-auth-request",
+        deviceAuthFields(auth.role, auth.username));
+      if(deviceAuth !== auth) return;
+    }
+    handleDeviceAuthResult(data, auth);
   }finally{ deviceAuthInFlight = false; }
+}
+/* Approval landed: store the token, enter, reload cloud state with
+   the device-token header (clearing the pre-approval Reconnecting
+   lock), and only then heartbeat/poll queued Master Admin commands
+   so a queued mode correction (demo -> testing) applies on top of
+   the freshly loaded state instead of being overwritten by it. */
+async function completeApprovedDeviceAuth(auth, token){
+  storeDeviceToken(auth.role, auth.username, token);
+  deviceAuth = null; stopDeviceAuthPoll();
+  finishDeviceAuthLogin(auth);
+  const loaded = await fetchLatestCloud({ force:true, notice:null,
+    retryAfterInFlight:true, suppressApiKeyPrompt:true,
+    preserveUnsynced:true });
+  if(!loaded) pingCloud();
+  await masterHeartbeat();
 }
 function handleDeviceAuthResult(data, auth){
   if(!deviceAuth) return;
+  if(auth && auth.deviceAuthSeq &&
+     deviceAuth.deviceAuthSeq !== auth.deviceAuthSeq) return;
   if(data && data.linked === false){
     /* Master Admin not linked yet: enter exactly as before. */
     deviceAuth = null; stopDeviceAuthPoll();
@@ -1475,13 +1587,7 @@ function handleDeviceAuthResult(data, auth){
   }
   const status = data && data.status;
   if(status === "approved" && data.deviceToken){
-    storeDeviceToken(auth.role, auth.username, data.deviceToken);
-    deviceAuth = null; stopDeviceAuthPoll();
-    finishDeviceAuthLogin(auth);
-    /* Token now unlocks the state API: pull the latest cloud data
-       (covers first login on a phone that only had a cache). */
-    fetchLatestCloud({ force:true, notice:null });
-    masterHeartbeat();
+    completeApprovedDeviceAuth(auth, data.deviceToken);
     return;
   }
   if(status === "rejected" || status === "revoked" ||
@@ -1503,7 +1609,8 @@ function handleDeviceAuthResult(data, auth){
     finishDeviceAuthLogin(auth);
     return;
   }
-  deviceAuth = Object.assign({}, auth, { phase:"pending" });
+  deviceAuth = Object.assign({}, auth, { phase:"pending",
+    note:(data && data.note) || "" });
   render();
   startDeviceAuthPoll();
 }
@@ -1515,6 +1622,7 @@ function finishDeviceAuthLogin(auth){
   if(auth.welcome) toast(auth.welcome);
 }
 function cancelDeviceAuth(){
+  deviceAuthSeq++;
   deviceAuth = null; stopDeviceAuthPoll();
   setSession(null);
   authError = "";
@@ -1525,14 +1633,41 @@ function cancelDeviceAuth(){
    approved on a newer phone beyond the limit) or revoked, lock
    this phone out calmly and clear its token. */
 async function checkDeviceAuthorization(){
+  if(deviceAuthCheckInFlight) return;
+  deviceAuthCheckInFlight = true;
+  try{ await checkDeviceAuthorizationInner(); }
+  finally{ deviceAuthCheckInFlight = false; }
+}
+async function checkDeviceAuthorizationInner(){
   const idn = sessionDeviceIdentity();
   if(!idn || deviceAuth || location.protocol === "file:") return;
-  if(!deviceTokens()[deviceIdentityKey(idn.role, idn.username)]) return;
-  const data = await masterCall("device-auth-status",
-    deviceAuthFields(idn.role, idn.username));
+  const held = deviceTokens()[deviceIdentityKey(idn.role, idn.username)];
+  /* No token on an already-logged-in phone (e.g. approved before a
+     token-verification fix, or storage was cleared): re-request
+     instead of sitting on Reconnecting forever. An already
+     approved device gets its token back and enters directly. */
+  const data = await masterCall(held ? "device-auth-status" :
+    "device-auth-request", deviceAuthFields(idn.role, idn.username));
   if(!data || data.linked === false || data.delivered === false) return;
   if(data.status === "approved" && data.deviceToken){
+    const isNewToken = data.deviceToken !== held;
     storeDeviceToken(idn.role, idn.username, data.deviceToken);
+    if(isNewToken && !held){
+      const loaded = await fetchLatestCloud({ force:true, notice:null,
+        retryAfterInFlight:true, suppressApiKeyPrompt:true,
+        preserveUnsynced:true });
+      if(!loaded) pingCloud();
+      await masterPollCommands();
+    }
+    return;
+  }
+  if(!held && (data.status === "pending" || data.status === "unknown")){
+    const sess = getSession();
+    deviceAuth = { phase:"pending", role:idn.role,
+      username:idn.username, session:sess, welcome:"",
+      deviceAuthSeq:++deviceAuthSeq, note:data.note || "" };
+    render();
+    startDeviceAuthPoll();
     return;
   }
   if(data.status === "revoked" || data.status === "replaced" ||
@@ -1959,12 +2094,25 @@ document.addEventListener("visibilitychange", () => {
     pushCloudState();
   }
   if(document.visibilityState === "visible"){
-    pingCloud();
-    checkDeviceAuthorization();
+    /* Returning from Master Admin (where md just tapped Accept)
+       must poll approval immediately, not wait for the interval
+       that mobile browsers throttle while hidden. */
+    if(deviceAuth && (deviceAuth.phase === "pending" ||
+       deviceAuth.phase === "checking")) pollDeviceAuth();
+    else{
+      pingCloud();
+      checkDeviceAuthorization();
+    }
   }
 });
 if(typeof window !== "undefined" && window.addEventListener){
+  window.addEventListener("focus", () => {
+    if(deviceAuth && (deviceAuth.phase === "pending" ||
+       deviceAuth.phase === "checking")) pollDeviceAuth();
+  });
   window.addEventListener("online", () => {
+    if(deviceAuth && (deviceAuth.phase === "pending" ||
+       deviceAuth.phase === "checking")){ pollDeviceAuth(); return; }
     /* Connection back while an entry waits unconfirmed: retry it. */
     if(mutationTxn && mutationTxn.failed) retryCloudMutation();
     else pingCloud();
@@ -2811,6 +2959,10 @@ function renderDeviceAuth(){
       "<b>"+esc(t(a.phase === "checking"
         ? "deviceAuthChecking" : "deviceAuthPending"))+"</b>" +
       '<p class="muted auth-hint">'+esc(t("deviceAuthPendingHint"))+"</p>" +
+      (a.note === "approved_token_invalid" ||
+       a.note === "rotate_secret_for_device_auth"
+        ? '<p class="muted auth-hint">'+
+          esc(t("deviceAuthTokenProblem"))+"</p>" : "") +
       '<span class="pill amber">'+esc(t("deviceAuthWait"))+"</span></div>";
   }else if(a.phase === "rejected"){
     inner += '<div class="auth-error">'+icon("alert")+

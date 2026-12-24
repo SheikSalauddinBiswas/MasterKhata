@@ -24,7 +24,7 @@ import { verifyDeviceToken } from "./_deviceToken.js";
 const ACTIONS = ["heartbeat", "password-reset-request", "poll-commands",
   "device-auth-request", "device-auth-status"];
 const DEVICE_STATUSES = ["approved", "pending", "rejected",
-  "revoked", "replaced"];
+  "revoked", "replaced", "unknown"];
 const STATUSES = ["demo", "testing", "production"];
 const MAX_BODY_BYTES = 16 * 1024;
 
@@ -187,7 +187,10 @@ function createMasterHandler({ masterUrl, shopSecret, apiKey, fetchFn }){
         });
       }finally{ if(timer) clearTimeout(timer); }
       if(!upstream || !upstream.ok)
-        return send(200, { ok: false, linked: true, delivered: false });
+        return send(200, { ok: false, linked: true, delivered: false,
+          note: upstream && (upstream.status === 401 ||
+            upstream.status === 403) ? "master_auth_failed" :
+            "master_unreachable" });
       let data = {};
       try{ data = await upstream.json(); }catch(e){}
       const out = { ok: true, linked: true, delivered: true };
@@ -206,11 +209,19 @@ function createMasterHandler({ masterUrl, shopSecret, apiKey, fetchFn }){
         if(tokenPayload &&
            tokenPayload.shopId === payload.shopId &&
            tokenPayload.role === payload.role &&
-           tokenPayload.username === payload.username &&
+           String(tokenPayload.username).trim().toLowerCase() ===
+             String(payload.username).trim().toLowerCase() &&
            tokenPayload.deviceId === payload.deviceId)
           out.deviceToken = data.deviceToken;
-        else if(out.status === "approved")
-          out.status = "pending";   // approved without a valid token: keep waiting
+        else if(out.status === "approved"){
+          /* Approved without a token this shop can verify (e.g.
+             Master Admin needs a secret rotate, or the secrets do
+             not match): keep waiting, but say why instead of
+             silently looking like an ordinary pending request. */
+          out.status = "pending";
+          out.note = cleanStr(data && data.note, 80) ||
+            "approved_token_invalid";
+        }
       }
       /* Commands only ever ride on an authenticated poll. */
       if(payload.action === "poll-commands")

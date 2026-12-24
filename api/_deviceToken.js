@@ -8,7 +8,11 @@
    payload: {shopId, role, username, deviceId, ver, exp}
    signing key = HMAC-SHA256(key=MASTERKHATA_SHOP_SECRET,
                              msg="masterkhata-device-token")
-   signature   = HMAC-SHA256(key=signing key, msg=payload segment)
+   signature   = HMAC-SHA256(key=signing key,
+                             msg="v1." + payload segment)
+   (Master Admin signs the version-prefixed segment; signing only
+   the bare payload here made every approved token fail bridge
+   verification, so the phone stayed on "pending" forever.)
    Master Admin stores only the derived signing key, never the
    shop secret itself for token signing. */
 import { createHmac, timingSafeEqual } from "node:crypto";
@@ -24,8 +28,24 @@ function signPayloadSegment(payloadSegment, shopSecret){
   const key = deriveSigningKey(shopSecret);
   if(!key || typeof payloadSegment !== "string" || !payloadSegment)
     return "";
+  /* Canonical Master Admin form: sign "v1.<payload>", not the bare
+     payload segment. */
+  return createHmac("sha256", key)
+    .update(TOKEN_PREFIX + "." + payloadSegment)
+    .digest("base64url");
+}
+function legacySignPayloadSegment(payloadSegment, shopSecret){
+  const key = deriveSigningKey(shopSecret);
+  if(!key || typeof payloadSegment !== "string" || !payloadSegment)
+    return "";
   return createHmac("sha256", key).update(payloadSegment)
     .digest("base64url");
+}
+function signatureMatches(given, expected){
+  if(!expected || expected.length !== given.length) return false;
+  try{
+    return timingSafeEqual(Buffer.from(expected), Buffer.from(given));
+  }catch(e){ return false; }
 }
 function decodePayload(segment){
   try{
@@ -42,12 +62,13 @@ function verifyDeviceToken(token, shopSecret, nowMs){
   if(typeof token !== "string" || token.length > 2048) return null;
   const parts = token.trim().split(".");
   if(parts.length !== 3 || parts[0] !== TOKEN_PREFIX) return null;
-  const expected = signPayloadSegment(parts[1], shopSecret);
-  if(!expected || expected.length !== parts[2].length) return null;
-  try{
-    if(!timingSafeEqual(Buffer.from(expected), Buffer.from(parts[2])))
-      return null;
-  }catch(e){ return null; }
+  /* Accept the canonical Master Admin signature, plus the older
+     bare-payload form some already-issued tokens may carry. Both
+     are HMACs under the same derived signing key. */
+  if(!signatureMatches(parts[2], signPayloadSegment(parts[1], shopSecret)) &&
+     !signatureMatches(parts[2],
+       legacySignPayloadSegment(parts[1], shopSecret)))
+    return null;
   const payload = decodePayload(parts[1]);
   if(!payload) return null;
   if(typeof payload.shopId !== "string" || !payload.shopId) return null;
