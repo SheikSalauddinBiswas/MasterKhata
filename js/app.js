@@ -920,6 +920,7 @@ let queuedToasts = [];
    Logout keeps the approval, so the same phone re-logs-in without
    waiting again unless it was replaced/revoked. */
 const DEVICE_ID_LS = "masterkhata_device_id";
+const DEVICE_LABEL_LS = "masterkhata_device_label";
 const DEVICE_TOKENS_LS = "masterkhata_device_tokens";
 const DEVICE_LAST_TOKEN_LS = "masterkhata_device_last_token";
 /* Login guard (md): cached login eo 5 bar vul password = 15
@@ -978,24 +979,108 @@ function deviceId(){
     return id;
   }catch(e){ return "dev-unknown-device"; }
 }
+/* Device name for Master Admin (md: accept korar somoy kon device
+   theke authentication hocche dekha jabe) — phone model first,
+   e.g. "LG V60 ThinQ · Android 13 · Chrome" or
+   "Samsung SM-S918B · Android 14 · Chrome". Android Chrome exposes
+   the real model only via userAgentData high-entropy hints (the
+   plain UA is reduced to "K"), so refreshDeviceLabel() fetches and
+   caches it; deviceLabel() stays synchronous for every caller and
+   falls back to parsing the UA model when hints are unavailable. */
+let deviceLabelCache = "";
+try{ deviceLabelCache = localStorage.getItem(DEVICE_LABEL_LS) || ""; }
+catch(e){}
+let deviceLabelRefreshPromise = null;
+function friendlyDeviceModel(raw){
+  let m = String(raw || "").trim()
+    .replace(/\s+Build\/.*$/i, "").replace(/_/g, " ").trim();
+  if(!m || /^K$/i.test(m) || /^wv$/i.test(m)) return "";
+  if(/^(LM-?V60|LM-V600|V600)/i.test(m)) return "LG V60 ThinQ";
+  if(/^SM-/i.test(m)) return "Samsung " + m.toUpperCase();
+  if(/^Pixel/i.test(m)) return "Google " + m;
+  if(/^(Redmi|POCO|Mi\b|Xiaomi)/i.test(m) && !/^Xiaomi/i.test(m))
+    return "Xiaomi " + m;
+  return m;
+}
+function deviceBrowserName(ua){
+  return /SamsungBrowser\//.test(ua) ? "Samsung Internet"
+    : /EdgA?\//.test(ua) ? "Edge"
+    : /OPR\//.test(ua) ? "Opera"
+    : /CriOS\//.test(ua) ? "Chrome"
+    : /FxiOS\//.test(ua) ? "Firefox"
+    : /Chrome\//.test(ua) ? "Chrome"
+    : /Firefox\//.test(ua) ? "Firefox"
+    : /Safari\//.test(ua) ? "Safari" : "Browser";
+}
+function composeDeviceLabel(model, os, browser){
+  if(model && os && (os === model || os.startsWith(model + " ")))
+    model = "";
+  return [model, os, browser].filter(Boolean)
+    .join(" · ").slice(0, 120) || "Unknown device";
+}
+function deviceLabelFromUa(){
+  const ua = (typeof navigator !== "undefined" &&
+    navigator.userAgent) || "";
+  const platform = (typeof navigator !== "undefined" &&
+    ((navigator.userAgentData && navigator.userAgentData.platform) ||
+     navigator.platform)) || "";
+  let model = "";
+  const mm = ua.match(/Android[^;]*;\s*([^;)]+?)(?:\s+Build\/[^;)]*)?[;)]/);
+  if(mm) model = friendlyDeviceModel(mm[1]);
+  const androidVer = (ua.match(/Android\s+(\d+)/) || [])[1];
+  const os = /Android/.test(ua)
+      ? "Android" + (androidVer ? " " + androidVer : "")
+    : /iPad/.test(ua) ? "iPad"
+    : /iPhone/.test(ua) ? "iPhone"
+    : /Windows/.test(ua) ? "Windows"
+    : /Mac/.test(ua) ? "Mac" : platform;
+  if(!model && /iPhone|iPad/.test(ua)) model = os;
+  return composeDeviceLabel(model, os, deviceBrowserName(ua));
+}
 function deviceLabel(){
   try{
-    const ua = navigator.userAgent || "";
-    const platform = (navigator.userAgentData &&
-      navigator.userAgentData.platform) || navigator.platform || "";
-    const browser = /Edg\//.test(ua) ? "Edge"
-      : /OPR\//.test(ua) ? "Opera"
-      : /Chrome\//.test(ua) ? "Chrome"
-      : /Firefox\//.test(ua) ? "Firefox"
-      : /Safari\//.test(ua) ? "Safari" : "Browser";
-    const os = /Android/.test(ua) ? "Android"
-      : /iPhone|iPad/.test(ua) ? "iPhone/iPad"
-      : /Windows/.test(ua) ? "Windows"
-      : /Mac/.test(ua) ? "Mac" : platform;
-    return [os, browser].filter(Boolean).join(" · ").slice(0, 120) ||
-      "Unknown device";
+    if(deviceLabelCache) return deviceLabelCache;
+    return deviceLabelFromUa();
   }catch(e){ return "Unknown device"; }
 }
+async function refreshDeviceLabel(){
+  if(deviceLabelRefreshPromise) return deviceLabelRefreshPromise;
+  deviceLabelRefreshPromise = (async () => {
+    try{
+      const uaData = typeof navigator !== "undefined" &&
+        navigator.userAgentData;
+      if(!uaData || !uaData.getHighEntropyValues)
+        return deviceLabel();
+      const hints = await Promise.race([
+        uaData.getHighEntropyValues(
+          ["model", "platform", "platformVersion"]),
+        new Promise(resolve => setTimeout(() => resolve(null), 800))
+      ]);
+      if(!hints) return deviceLabel();
+      const ua = navigator.userAgent || "";
+      const model = friendlyDeviceModel(hints.model);
+      const plat = String(hints.platform || "").trim();
+      const platVer = String(hints.platformVersion || "")
+        .split(".")[0].trim();
+      const os = plat
+        ? plat + (platVer && platVer !== "0" ? " " + platVer : "")
+        : (/Android/.test(ua) ? "Android" : "");
+      const label = composeDeviceLabel(
+        model || (deviceLabelFromUa().split(" · ")[0] || ""),
+        os, deviceBrowserName(ua));
+      if(label && label !== "Unknown device"){
+        deviceLabelCache = label;
+        try{ localStorage.setItem(DEVICE_LABEL_LS, label); }catch(e){}
+      }
+      return deviceLabel();
+    }catch(e){ return deviceLabel(); }
+    finally{ deviceLabelRefreshPromise = null; }
+  })();
+  return deviceLabelRefreshPromise;
+}
+/* Warm the cache early so the first login request already carries
+   the phone model; login paths also await it before sending. */
+refreshDeviceLabel();
 const deviceIdentityKey = (role, username) =>
   role + ":" + String(username || "").trim().toLowerCase();
 function deviceTokens(){
@@ -1655,6 +1740,7 @@ async function beginDeviceAuth(auth){
   auth.deviceAuthSeq = ++deviceAuthSeq;
   deviceAuth = Object.assign({ phase:"checking" }, auth);
   render();
+  await refreshDeviceLabel();
   let data = await masterCall("device-auth-request",
     deviceAuthFields(auth.role, auth.username, false,
       auth.bootstrapPassword));
@@ -1881,6 +1967,7 @@ async function requestDeviceAuthAgain(){
   deviceAuth = Object.assign({}, auth, { phase:"checking" });
   render();
   try{
+    await refreshDeviceLabel();
     const data = await masterCall("device-auth-request",
       deviceAuthFields(auth.role, auth.username, true,
         auth.bootstrapPassword));
@@ -1904,6 +1991,7 @@ async function checkDeviceAuthorization(){
 async function checkDeviceAuthorizationInner(){
   const idn = sessionDeviceIdentity();
   if(!idn || deviceAuth || location.protocol === "file:") return;
+  await refreshDeviceLabel();
   const held = deviceTokens()[deviceIdentityKey(idn.role, idn.username)];
   /* No token on an already-logged-in phone (e.g. approved before a
      token-verification fix, or storage was cleared): re-request
