@@ -40,6 +40,8 @@ const ICONS = {
   lock:'<rect x="5" y="11" width="14" height="9.5" rx="2"/><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3"/><circle cx="12" cy="15.8" r="1.3"/>',
   logout:'<path d="M14 4h5.5v16H14"/><path d="m10 8-4 4 4 4M6 12h11"/>',
   history:'<path d="M3.5 12a8.5 8.5 0 1 1 2.5 6"/><path d="M3.5 12H7M3.5 12l2-3.2M12 8v4.5l3 2"/>',
+  info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6h.01"/>',
+  copy:'<rect x="9" y="9" width="11.5" height="11.5" rx="2.5"/><path d="M5.5 15H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v.5"/>',
   calendar:'<rect x="3.5" y="5" width="17" height="16" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M7.5 14h.01M12 14h.01M16.5 14h.01M7.5 17.5h.01M12 17.5h.01"/>',
   swap:'<path d="M7 4 3.5 7.5 7 11M3.5 7.5H20M17 13l3.5 3.5L17 20M20.5 16.5H4"/>',
   eye:'<path d="M2.5 12S6 5 12 5s9.5 7 9.5 7-3.5 7-9.5 7S2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/>',
@@ -341,7 +343,16 @@ const T = {
     backupPlainWarn:'সতর্কতা: এটা পুরনো unencrypted backup — raw data পড়া যায়। Restore করা যাবে, তবে নতুন backup encrypted হবে।',
     backupDecrypting:'Backup decrypt হচ্ছে…', backupEncrypting:'Backup encrypt হচ্ছে…',
     backupCryptoUnavailable:'এই browser-এ encryption পাওয়া যাচ্ছে না — HTTPS-এ খুলে আবার চেষ্টা করুন',
-    restorePasswordHint:'Encrypted backup — decrypt করতে backup password (admin password) দিন। তারপর বর্তমান admin password দিয়ে confirm করে Restore hold করুন।'
+    restorePasswordHint:'Encrypted backup — decrypt করতে backup password (admin password) দিন। তারপর বর্তমান admin password দিয়ে confirm করে Restore hold করুন।',
+    aboutHint:'Software-এর version, এখন কোন mode-এ চলছে, admin unique ID আর payment date — শুধু admin দেখতে ও বদলাতে পারবে।',
+    softwareVersion:'Software version', softwareStatus:'Status (mode)',
+    statusDemo:'Demo', statusTesting:'Testing', statusProduction:'Production',
+    adminUniqueId:'Admin Unique ID', lastPaymentDate:'Last payment date',
+    nextPaymentDate:'Next payment date', notSet:'Set করা নেই',
+    copyId:'Copy', idCopied:'Admin Unique ID copy হয়েছে', copyFailed:'Copy হয়নি — ID-টা চেপে ধরে copy করুন',
+    savePaymentDates:'Payment date save করুন', aboutSaved:'About save হয়েছে',
+    paymentDueToday:'আজকেই payment due', paymentDayLeft:'আর ১ দিন বাকি',
+    paymentDaysLeft:'দিন বাকি', paymentDayOverdue:'১ দিন overdue', paymentDaysOverdue:'দিন overdue'
 
   },
   en:{
@@ -624,13 +635,64 @@ const T = {
     backupPlainWarn:'Warning: this is an old unencrypted backup — its raw data is readable. It can still be restored; new backups are encrypted.',
     backupDecrypting:'Decrypting backup…', backupEncrypting:'Encrypting backup…',
     backupCryptoUnavailable:'Encryption is not available in this browser — open the site over HTTPS and try again',
-    restorePasswordHint:'Encrypted backup — enter the backup password (admin password) to decrypt it. Then confirm with the current admin password and hold Restore.'
+    restorePasswordHint:'Encrypted backup — enter the backup password (admin password) to decrypt it. Then confirm with the current admin password and hold Restore.',
+    aboutHint:'Software version, the mode it is running in, the admin unique ID and payment dates — admin only.',
+    softwareVersion:'Software version', softwareStatus:'Status (mode)',
+    statusDemo:'Demo', statusTesting:'Testing', statusProduction:'Production',
+    adminUniqueId:'Admin Unique ID', lastPaymentDate:'Last payment date',
+    nextPaymentDate:'Next payment date', notSet:'Not set',
+    copyId:'Copy', idCopied:'Admin Unique ID copied', copyFailed:'Copy failed — long-press the ID to copy it',
+    savePaymentDates:'Save payment dates', aboutSaved:'About saved',
+    paymentDueToday:'Payment due today', paymentDayLeft:'1 day left',
+    paymentDaysLeft:'days left', paymentDayOverdue:'1 day overdue', paymentDaysOverdue:'days overdue'
 
   }
 };
 
 /* ---------------- State ---------------- */
 const LS_KEY = "masterkhata_v1";
+const SOFTWARE_VERSION = "1.0.0";
+const ABOUT_STATUSES = ["demo","testing","production"];
+const ADMIN_ID_LS = "masterkhata_admin_unique_id";
+const validAdminUniqueId = v =>
+  typeof v === "string" && /^MK-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/.test(v);
+function generateAdminUniqueId(){
+  const chars = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";   // no 0/O/1/I/L mix-ups
+  const pick = () => {
+    try{
+      const a = new Uint32Array(1); crypto.getRandomValues(a);
+      return chars[a[0] % chars.length];
+    }catch(e){ return chars[Math.floor(Math.random() * chars.length)]; }
+  };
+  const group = () => pick()+pick()+pick()+pick();
+  return "MK-" + group() + "-" + group();
+}
+const validDateStr = v => {
+  if(typeof v !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;
+  const [y,m,dd] = v.split("-").map(Number);
+  const d = new Date(y, m - 1, dd);
+  return d.getFullYear() === y && d.getMonth() === m - 1 && d.getDate() === dd;
+};
+/* Settings -> About (md): software version, status mode
+   (Demo/Testing/Production), admin unique ID, last/next payment
+   date. The ID is generated once per shop/install and then stays
+   in state (cloud + backup); the local copy only bridges an old
+   cloud state that has no ID yet, so it never changes on reload. */
+function normalizeAbout(){
+  const a = (S.about && typeof S.about === "object" && !Array.isArray(S.about))
+    ? S.about : {};
+  if(!validAdminUniqueId(a.adminUniqueId)){
+    let kept = "";
+    try{ kept = localStorage.getItem(ADMIN_ID_LS) || ""; }catch(e){}
+    a.adminUniqueId = validAdminUniqueId(kept) ? kept : generateAdminUniqueId();
+  }
+  try{ localStorage.setItem(ADMIN_ID_LS, a.adminUniqueId); }catch(e){}
+  if(!ABOUT_STATUSES.includes(a.status)) a.status = "demo";
+  a.lastPaymentDate = validDateStr(a.lastPaymentDate) ? a.lastPaymentDate : "";
+  a.nextPaymentDate = validDateStr(a.nextPaymentDate) ? a.nextPaymentDate : "";
+  S.about = a;
+  return a;
+}
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 const today = () => new Date().toISOString().slice(0, 10);
 
@@ -661,7 +723,8 @@ function defaultState(){
     soldImeis:[],                   // permanent sold-IMEI history {imei,modelId,label,customerId,customerName,date,price,memoId}
     moneyHistory:[],                // cash/bank change ledger {id,at,date,time,actor,role,source,delta,before,after,type,label,detail}
     duePayments:[],                 // due receive/pay {id,personId,kind,amount,source,date,time,actor,note,dueBefore,dueAfter,allocations:[{refId,amount}]}
-    auditHistory:[]                 // who/when/what deleted-changed/why/effects {id,at,date,time,actor,role,action,kind,label,reason,effects[]}
+    auditHistory:[],                // who/when/what deleted-changed/why/effects {id,at,date,time,actor,role,action,kind,label,reason,effects[]}
+    about:{ adminUniqueId:"", status:"demo", lastPaymentDate:"", nextPaymentDate:"" } // Settings About (admin only)
   };
 }
 let S;
@@ -1349,12 +1412,12 @@ const ENTRY_ACTIONS = new Set([
   "open-person","edit-person","open-bank","edit-bank","open-bank-balance","open-cash-balance",
   "open-expense","open-staff","edit-staff","open-reset","sell-stock",
   "due-yes","supplier-due-yes","restore-bin","add-sale-item",
-  "open-due-payment","price-override-yes"
+  "open-due-payment","price-override-yes","set-software-status"
 ]);
 const ENTRY_FORMS = new Set([
   "setup-admin","change-admin-password","edit-head","edit-opt","model",
   "add-opt","stockin","edit-stock","sale","person","bank","bank-balance",
-  "set-cash","add-head","expense","shop-settings","staff","due-payment"
+  "set-cash","add-head","expense","shop-settings","staff","due-payment","about-payment"
 ]);
 function gateEntry(e, kind){
   if(location.protocol === "file:") return true;
@@ -1821,7 +1884,7 @@ const NAV_STOCK_TABS = ["stock","models","deleted"];
 const NAV_PEOPLE_TABS = ["customers","suppliers","all"];
 const NAV_MORE_TABS = ["money","expenses","report","settings","audit","bin"];
 const SETTINGS_SECTIONS = ["prefs","shop","users","options","balance",
-  "banks","heads","password","backup","danger"];
+  "banks","heads","password","backup","about","danger"];
 function navScreen(){
   if(cloudCheckPending) return "loading";
   if(!S.adminPassword) return "setup";
@@ -2304,13 +2367,14 @@ function resetBusinessData(){
     brandOptions:S.brandOptions, ramOptions:S.ramOptions, storageOptions:S.storageOptions,
     colorOptions:S.colorOptions, variantOptions:S.variantOptions,
     banks:(S.banks || []).map(b => ({ id:b.id, name:b.name, balance:0 })),
-    expenseHeads:S.expenseHeads };
+    expenseHeads:S.expenseHeads, about:S.about };
   S = Object.assign(defaultState(), keep);
   applySession(); saleItems = []; resetSaleDraft(); searchQ = ""; saleSearchQ = "";
   save(); flushCloudSave();
 }
 function factoryResetData(){
-  S = defaultState(); setSession(null);
+  try{ localStorage.removeItem(ADMIN_ID_LS); }catch(e){}
+  S = defaultState(); normalizeAbout(); setSession(null);
   setupStep = 1; setupDraft = null; loginMode = "admin"; loginStaffId = ""; authError = "";
   saleItems = []; resetSaleDraft(); searchQ = ""; saleSearchQ = ""; view = "home"; moreTab = "money";
   save(); flushCloudSave();
@@ -4710,11 +4774,7 @@ function shopSettingsHtml(){
     field(t("shopName"), textIn("shopName", t("shopNamePh"), shop.name)) +
     field(t("shopPhone"), textIn("shopPhone", "01XXXXXXXXX", shop.phone, "tel")) +
     field(t("shopAddress"), textIn("shopAddress", t("address"), shop.address)) +
-    '<button type="submit" class="btn">'+icon("check")+esc(t("save"))+"</button></form>" +
-    '<h3 class="section-title">'+icon("id")+esc(t("about"))+'</h3><div class="card about-card">' +
-    '<div class="about-brand"><img src="'+LOGO+'" alt="MasterKhata logo" />' +
-    '<div><div class="t">MasterKhata</div><div class="s">'+esc(t("sub"))+"</div></div></div>" +
-    creditHtml("about-credit") + "</div>";
+    '<button type="submit" class="btn">'+icon("check")+esc(t("save"))+"</button></form>";
 }
 /* Cash/Bank balance SETTING lives in Settings only (admin): set the
    cash amount and each bank balance here. The Cash/Bank (Money)
@@ -4787,6 +4847,78 @@ function languageThemeSettingsHtml(){
         seg("set-theme","light",S.theme !== "dark","sun",t("dayMode")) +
         seg("set-theme","dark",S.theme === "dark","moon",t("nightMode")) +
       "</div></div></div>";
+}
+/* Settings -> About (admin only): version, status mode pills
+   (Demo/Testing/Production), admin unique ID + copy, last/next
+   payment date with remaining/overdue badge. Staff limited
+   Settings never renders this section. */
+const statusLabel = st =>
+  t(st === "production" ? "statusProduction" :
+    st === "testing" ? "statusTesting" : "statusDemo");
+function formatAboutDate(v){
+  if(!validDateStr(v)) return t("notSet");
+  return new Date(v + "T00:00:00").toLocaleDateString(
+    S.lang === "bn" ? "bn-BD" : "en-GB",
+    { day:"numeric", month:"short", year:"numeric" });
+}
+function nextPaymentBadge(v){
+  if(!validDateStr(v)) return "";
+  const now = new Date(); now.setHours(0,0,0,0);
+  const days = Math.round((new Date(v + "T00:00:00") - now) / 86400000);
+  if(days === 0)
+    return '<span class="pill amber about-pay-badge">'+esc(t("paymentDueToday"))+"</span>";
+  if(days > 0)
+    return '<span class="pill teal about-pay-badge">'+esc(days === 1
+      ? t("paymentDayLeft") : days + " " + t("paymentDaysLeft"))+"</span>";
+  return '<span class="pill rose about-pay-badge">'+esc(days === -1
+    ? t("paymentDayOverdue") : (-days) + " " + t("paymentDaysOverdue"))+"</span>";
+}
+function aboutHtml(){
+  const a = normalizeAbout();
+  const row = (label, valueHtml) =>
+    '<div class="about-row"><span class="about-row-label">'+esc(label)+
+    '</span><span class="about-row-value">'+valueHtml+"</span></div>";
+  const pill = st =>
+    '<button type="button" class="pref-seg-item about-mode about-mode-'+st+
+      (a.status === st ? " active" : "")+'" data-action="set-software-status" data-v="'+st+
+      '" aria-pressed="'+(a.status === st ? "true" : "false")+'"><span>'+
+      esc(statusLabel(st))+"</span>"+
+      (a.status === st ? '<span class="pref-check">'+icon("check")+"</span>" : "")+
+      "</button>";
+  return '<p class="muted" style="margin-bottom:12px;line-height:1.6">'+
+      esc(t("aboutHint"))+"</p>" +
+    '<div class="card about-card">' +
+    '<div class="about-brand"><img src="'+LOGO+'" alt="MasterKhata logo" />' +
+    '<div><div class="t">MasterKhata</div><div class="s">'+esc(t("sub"))+"</div></div>" +
+    '<span class="pill about-mode-badge about-mode-'+a.status+'">'+
+      esc(statusLabel(a.status))+"</span></div>" +
+    row(t("softwareVersion"), "<b>"+esc(SOFTWARE_VERSION)+"</b>") +
+    row(t("softwareStatus"),
+      '<span class="pill about-mode-badge about-mode-'+a.status+'">'+
+        esc(statusLabel(a.status))+"</span>") +
+    row(t("adminUniqueId"),
+      '<b class="about-admin-id">'+esc(a.adminUniqueId)+"</b>" +
+      '<button type="button" class="btn small secondary about-copy" '+
+        'data-action="copy-admin-id" aria-label="'+esc(t("copyId"))+'">'+
+        icon("copy")+esc(t("copyId"))+"</button>") +
+    row(t("lastPaymentDate"), esc(formatAboutDate(a.lastPaymentDate))) +
+    row(t("nextPaymentDate"), esc(formatAboutDate(a.nextPaymentDate)) +
+      (a.nextPaymentDate ? " " + nextPaymentBadge(a.nextPaymentDate) : "")) +
+    creditHtml("about-credit") + "</div>" +
+    '<div class="card settings-prefs" style="margin-top:12px">' +
+    '<div class="pref-row"><div class="pref-label">'+icon("info")+
+      "<span>"+esc(t("softwareStatus"))+'</span><small>'+esc(t("currentState"))+": "+
+      esc(statusLabel(a.status))+"</small></div>" +
+      '<div class="pref-seg" role="group" aria-label="'+esc(t("softwareStatus"))+'">' +
+        pill("demo") + pill("testing") + pill("production") +
+      "</div></div></div>" +
+    '<form data-form="about-payment" class="card" style="padding:16px;margin-top:12px">' +
+    field(t("lastPaymentDate"),
+      '<input type="date" name="lastPaymentDate" value="'+esc(a.lastPaymentDate)+'">') +
+    field(t("nextPaymentDate"),
+      '<input type="date" name="nextPaymentDate" value="'+esc(a.nextPaymentDate)+'">') +
+    '<button type="submit" class="btn">'+icon("check")+
+      esc(t("savePaymentDates"))+"</button></form>";
 }
 /* Settings hide/show accordion: every section starts hidden —
    only its name row (icon + name + small summary + chevron) shows,
@@ -4862,6 +4994,8 @@ function settingsHtml(){
     '<button type="submit" class="btn">'+icon("check")+esc(t("save"))+"</button></form>");
   h += settingsSection("backup", "database", t("backupRestore"), "",
     backupRestoreHtml());
+  h += settingsSection("about", "info", t("about"),
+    SOFTWARE_VERSION + " · " + statusLabel(normalizeAbout().status), aboutHtml());
   h += settingsSection("danger", "alert", t("dangerZone"), "",
     '<div class="card danger-zone">' +
     '<div class="danger-row"><div class="grow"><div class="t">'+esc(t("resetBusiness"))+'</div><div class="s">'+esc(t("resetBusinessHint"))+"</div></div>" +
@@ -8031,6 +8165,23 @@ function handleForm(form){
     if(get("newPassword") !== get("confirmPassword")) return toast(t("passwordMismatch"));
     S.adminPassword = get("newPassword"); save(); render(); toast(t("passwordChanged"));
   }
+  else if(kind === "about-payment"){
+    if(isStaff()) return;
+    const a = normalizeAbout();
+    const last = get("lastPaymentDate"), next = get("nextPaymentDate");
+    if((last && !validDateStr(last)) || (next && !validDateStr(next)))
+      return toast(t("required"));
+    if(last !== a.lastPaymentDate || next !== a.nextPaymentDate){
+      const fx = [];
+      if(last !== a.lastPaymentDate)
+        fx.push(t("lastPaymentDate")+": "+(a.lastPaymentDate || "—")+" → "+(last || "—"));
+      if(next !== a.nextPaymentDate)
+        fx.push(t("nextPaymentDate")+": "+(a.nextPaymentDate || "—")+" → "+(next || "—"));
+      a.lastPaymentDate = last; a.nextPaymentDate = next;
+      recordAudit("change", "about", t("about"), "", fx);
+    }
+    save(); render(); toast(t("aboutSaved"));
+  }
   else if(kind === "edit-head"){
     if(isStaff()) return;
     const head = S.expenseHeads.find(x => x.id === form.dataset.id);
@@ -8887,6 +9038,33 @@ document.addEventListener("click", e => {
   else if(a === "edit-opt") openOptionSheet(el.dataset.kind, id);
   else if(a === "open-reset") openResetSheet(el.dataset.kind);
   else if(a === "backup-download"){ if(!isStaff()) downloadBackup(); }
+  else if(a === "set-software-status"){
+    if(isStaff()) return;
+    const st = el.dataset.v;
+    if(!ABOUT_STATUSES.includes(st)) return;
+    const ab = normalizeAbout();
+    if(ab.status !== st){
+      recordAudit("change", "about", t("softwareStatus"), "",
+        [statusLabel(ab.status) + " → " + statusLabel(st)]);
+      ab.status = st;
+      save(); render(); toast(t("aboutSaved") + " · " + statusLabel(st));
+    }
+  }
+  else if(a === "copy-admin-id"){
+    if(isStaff()) return;
+    const idText = normalizeAbout().adminUniqueId;
+    const done = ok => toast(t(ok ? "idCopied" : "copyFailed"));
+    if(navigator.clipboard && navigator.clipboard.writeText)
+      navigator.clipboard.writeText(idText).then(() => done(true), () => done(false));
+    else{
+      const ta = document.createElement("textarea");
+      ta.value = idText; ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      let ok = false;
+      try{ ok = document.execCommand("copy"); }catch(e){}
+      ta.remove(); done(ok);
+    }
+  }
   else if(a === "open-bank") openBankSheet();
   else if(a === "open-bank-balance"){ const b = bankById(id); if(b) openBankBalanceSheet(b); }
   else if(a === "open-cash-balance"){ if(!isStaff()) openCashBalanceSheet(); }
@@ -9193,6 +9371,7 @@ function normalizeState(){
     if(m.brand && !S.brandOptions.includes(m.brand)) S.brandOptions.push(m.brand);
     if(m.ram && !S.ramOptions.includes(m.ram)) S.ramOptions.push(m.ram);
   });
+  normalizeAbout();
   applySession();
 }
 normalizeState();
