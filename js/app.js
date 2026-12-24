@@ -55,6 +55,7 @@ const ICONS = {
   scissors:'<circle cx="6" cy="6.5" r="2.8"/><circle cx="6" cy="17.5" r="2.8"/><path d="M8.2 8.2 20 19M8.2 15.8 20 5"/>',
   download:'<path d="M12 3.5v11M7.5 10.5 12 15l4.5-4.5"/><path d="M4 17v2.5A1.5 1.5 0 0 0 5.5 21h13A1.5 1.5 0 0 0 20 19.5V17"/>',
   upload:'<path d="M12 15V4M7.5 8 12 3.5 16.5 8"/><path d="M4 17v2.5A1.5 1.5 0 0 0 5.5 21h13A1.5 1.5 0 0 0 20 19.5V17"/>',
+  refresh:'<path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 3.5v4h-4"/>',
   database:'<ellipse cx="12" cy="5.5" rx="8" ry="3"/><path d="M4 5.5v13c0 1.7 3.6 3 8 3s8-1.3 8-3v-13"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>'
 };
 function icon(name, cls){
@@ -344,7 +345,7 @@ const T = {
     backupDecrypting:'Backup decrypt হচ্ছে…', backupEncrypting:'Backup encrypt হচ্ছে…',
     backupCryptoUnavailable:'এই browser-এ encryption পাওয়া যাচ্ছে না — HTTPS-এ খুলে আবার চেষ্টা করুন',
     restorePasswordHint:'Encrypted backup — decrypt করতে backup password (admin password) দিন। তারপর বর্তমান admin password দিয়ে confirm করে Restore hold করুন।',
-    aboutHint:'Software-এর version, এখন কোন mode-এ চলছে, admin unique ID আর payment date — শুধু admin দেখতে ও বদলাতে পারবে।',
+    aboutHint:'Software-এর version, এখন কোন mode-এ চলছে, admin unique ID আর payment date — শুধু admin দেখতে পারবে। Mode শুধু Master Admin থেকে change হয়।',
     softwareVersion:'Software version', softwareStatus:'Status (mode)',
     statusDemo:'Demo', statusTesting:'Testing', statusProduction:'Production',
     adminUniqueId:'Admin Unique ID', lastPaymentDate:'Last payment date',
@@ -370,10 +371,21 @@ const T = {
     deviceAuthChecking:'Device check হচ্ছে…',
     deviceAuthPending:'Device authorization pending — Master Admin accept করলে ঢুকতে পারবেন',
     deviceAuthPendingHint:'এই phone-টা Master Admin-এর কাছে approval-এর জন্য গেছে। Admin-এর জন্য ২টা আর user-এর জন্য ১টা device approved থাকে — limit-এর বাইরে নতুন phone accept হলে সবচেয়ে পুরনো phone-এর authorization চলে যাবে।',
-    deviceAuthRejected:'Device authorization reject হয়েছে — Master Admin-এর সাথে যোগাযোগ করুন',
+    deviceAuthRejected:'Device authorization reject হয়েছে — নিচে আবার access request পাঠাতে পারবেন',
     deviceAuthRevoked:'এই device-এর authorization চলে গেছে',
-    deviceAuthRevokedHint:'একই ID অন্য phone-এ authorized হয়েছে, তাই এই phone থেকে আর ঢোকা যাবে না। আবার ঢুকতে চাইলে login করে নতুন করে authorization নিন।',
+    deviceAuthRevokedHint:'এই phone-এর access revoke হয়েছে। নিচের button দিয়ে আবার access request পাঠান — Master Admin accept করলে ঢুকতে পারবেন।',
     deviceAuthorized:'Device authorized', deviceAuthWait:'অপেক্ষা করুন…',
+    deviceAuthRequestAgain:'আবার access request পাঠান',
+    deviceAuthRequestSent:'নতুন authorization request Master Admin-এর কাছে পাঠানো হয়েছে',
+    modeMasterOnly:'Mode শুধু Master Admin থেকে change হয় — এখানে change করা যাবে না',
+    backupRequest:'Backup request পাঠান', backupRequestPending:'Backup request pending — Master Admin accept করলে download করা যাবে',
+    backupRequestApproved:'Backup approved — এখন একবার download করা যাবে',
+    backupRequestRejected:'Backup request reject হয়েছে — আবার request পাঠাতে পারবেন',
+    backupRequestHint:'Master link থাকলে backup download-এর আগে Master Admin-এর accept লাগবে। Accept হলে একবারই download করা যাবে।',
+    backupNotLinkedDirect:'Master Admin link নেই — আগের মতো সরাসরি backup download করা যাবে।',
+    backupChecking:'Backup permission check হচ্ছে…', backupCheckAgain:'আবার check করুন',
+    backupRequestSent:'Backup request Master Admin-এর কাছে পাঠানো হয়েছে',
+    backupSendLater:'এখন request পাঠানো গেল না — একটু পরে আবার চেষ্টা করুন',
     deviceAuthTokenProblem:'Device approved হয়েছে, কিন্তু token যাচাই হচ্ছে না — Master Admin থেকে shop secret rotate করে আবার connect করুন'
 
   },
@@ -658,7 +670,7 @@ const T = {
     backupDecrypting:'Decrypting backup…', backupEncrypting:'Encrypting backup…',
     backupCryptoUnavailable:'Encryption is not available in this browser — open the site over HTTPS and try again',
     restorePasswordHint:'Encrypted backup — enter the backup password (admin password) to decrypt it. Then confirm with the current admin password and hold Restore.',
-    aboutHint:'Software version, the mode it is running in, the admin unique ID and payment dates — admin only.',
+    aboutHint:'Software version, the mode it is running in, the admin unique ID and payment dates — admin only. Mode is changed only from Master Admin.',
     softwareVersion:'Software version', softwareStatus:'Status (mode)',
     statusDemo:'Demo', statusTesting:'Testing', statusProduction:'Production',
     adminUniqueId:'Admin Unique ID', lastPaymentDate:'Last payment date',
@@ -684,10 +696,21 @@ const T = {
     deviceAuthChecking:'Checking this device…',
     deviceAuthPending:'Device authorization pending — you can enter once the Master Admin accepts',
     deviceAuthPendingHint:'This phone has been sent to the Master Admin for approval. Admin keeps 2 approved devices and each user keeps 1 — approving a new phone beyond the limit removes the oldest phone authorization.',
-    deviceAuthRejected:'Device authorization was rejected — please contact the Master Admin',
+    deviceAuthRejected:'Device authorization was rejected — you can request access again below',
     deviceAuthRevoked:'This device authorization has been removed',
-    deviceAuthRevokedHint:'The same ID was authorized on another phone, so this phone can no longer enter. Log in again to request authorization for this phone.',
+    deviceAuthRevokedHint:'Access for this phone was revoked. Send a new access request below — you can enter once Master Admin accepts.',
     deviceAuthorized:'Device authorized', deviceAuthWait:'Please wait…',
+    deviceAuthRequestAgain:'Request access again',
+    deviceAuthRequestSent:'A new authorization request was sent to Master Admin',
+    modeMasterOnly:'Mode is changed only from Master Admin — it cannot be changed here',
+    backupRequest:'Request backup', backupRequestPending:'Backup request pending — download opens once Master Admin accepts',
+    backupRequestApproved:'Backup approved — you can download once now',
+    backupRequestRejected:'Backup request was rejected — you can request again',
+    backupRequestHint:'With Master link on, backup download needs Master Admin approval first. Approval allows one download.',
+    backupNotLinkedDirect:'Master Admin is not linked — backup can be downloaded directly as before.',
+    backupChecking:'Checking backup permission…', backupCheckAgain:'Check again',
+    backupRequestSent:'Backup request sent to Master Admin',
+    backupSendLater:'Could not send the request just now — please try again in a little while',
     deviceAuthTokenProblem:'This device is approved, but its token could not be verified — rotate the shop secret in Master Admin and reconnect'
 
   }
@@ -1512,9 +1535,14 @@ function masterLinkBadgeHtml(){
    session is only set once Master Admin approves this device (or
    immediately when Master Admin is not linked — demo/no lockout).
    While pending, a calm full-screen wait polls every 5 seconds. */
-function deviceAuthFields(role, username){
-  return { role, username, deviceId:deviceId(),
+function deviceAuthFields(role, username, rerequest){
+  const fields = { role, username, deviceId:deviceId(),
     deviceLabel:deviceLabel() };
+  /* A revoked/rejected/replaced device asking again must open a
+     FRESH pending request in Master Admin, not just read back the
+     old revoked row. */
+  if(rerequest) fields.rerequest = true;
+  return fields;
 }
 function stopDeviceAuthPoll(){
   if(deviceAuthTimer){ clearInterval(deviceAuthTimer); deviceAuthTimer = null; }
@@ -1534,8 +1562,16 @@ async function beginDeviceAuth(auth){
   auth.deviceAuthSeq = ++deviceAuthSeq;
   deviceAuth = Object.assign({ phase:"checking" }, auth);
   render();
-  const data = await masterCall("device-auth-request",
+  let data = await masterCall("device-auth-request",
     deviceAuthFields(auth.role, auth.username));
+  if(data && ["revoked","replaced","rejected"].includes(data.status)){
+    /* This device was revoked before: a plain login request can
+       read back the old revoked row and never reach Master Admin
+       as a new request, so immediately send a fresh re-request. */
+    clearDeviceToken(auth.role, auth.username);
+    data = await masterCall("device-auth-request",
+      deviceAuthFields(auth.role, auth.username, true));
+  }
   if(deviceAuth && deviceAuth.deviceAuthSeq === auth.deviceAuthSeq)
     handleDeviceAuthResult(data, auth);
 }
@@ -1554,7 +1590,7 @@ async function pollDeviceAuth(){
          reset): a status poll alone would wait forever, so send a
          fresh authorization request. */
       data = await masterCall("device-auth-request",
-        deviceAuthFields(auth.role, auth.username));
+        deviceAuthFields(auth.role, auth.username, true));
       if(deviceAuth !== auth) return;
     }
     handleDeviceAuthResult(data, auth);
@@ -1568,6 +1604,13 @@ async function pollDeviceAuth(){
 async function completeApprovedDeviceAuth(auth, token){
   storeDeviceToken(auth.role, auth.username, token);
   deviceAuth = null; stopDeviceAuthPoll();
+  if(!auth.session){
+    /* Re-approved after a revoke lockout with no live session:
+       token is stored, password login now enters directly. */
+    setSession(null); render(); toast(t("deviceAuthorized"));
+    await masterHeartbeat();
+    return;
+  }
   finishDeviceAuthLogin(auth);
   const loaded = await fetchLatestCloud({ force:true, notice:null,
     retryAfterInFlight:true, suppressApiKeyPrompt:true,
@@ -1628,6 +1671,25 @@ function cancelDeviceAuth(){
   authError = "";
   render();
 }
+/* "Request access again" (pending / rejected / revoked screen):
+   always sends a fresh device-auth-request with rerequest, so a
+   revoked device opens a new pending request in Master Admin. */
+async function requestDeviceAuthAgain(){
+  if(!deviceAuth || deviceAuthInFlight) return;
+  const auth = deviceAuth;
+  deviceAuthInFlight = true;
+  deviceAuth = Object.assign({}, auth, { phase:"checking" });
+  render();
+  try{
+    const data = await masterCall("device-auth-request",
+      deviceAuthFields(auth.role, auth.username, true));
+    if(deviceAuth && deviceAuth.deviceAuthSeq === auth.deviceAuthSeq){
+      if(data && data.status === "pending")
+        toast(t("deviceAuthRequestSent"));
+      handleDeviceAuthResult(data, auth);
+    }
+  }finally{ deviceAuthInFlight = false; }
+}
 /* While logged in, re-check approval on the heartbeat cadence and
    on visibility return: if this device was replaced (same ID
    approved on a newer phone beyond the limit) or revoked, lock
@@ -1676,7 +1738,8 @@ async function checkDeviceAuthorizationInner(){
     const host = document.getElementById("sheet-host");
     if(host) host.innerHTML = "";
     deviceAuth = { phase:"revoked", role:idn.role,
-      username:idn.username, session:null, welcome:"" };
+      username:idn.username, session:getSession(), welcome:"",
+      deviceAuthSeq:++deviceAuthSeq };
     setSession(null);
     render();
   }
@@ -1955,7 +2018,7 @@ const ENTRY_ACTIONS = new Set([
   "open-person","edit-person","open-bank","edit-bank","open-bank-balance","open-cash-balance",
   "open-expense","open-staff","edit-staff","open-reset","sell-stock",
   "due-yes","supplier-due-yes","restore-bin","add-sale-item",
-  "open-due-payment","price-override-yes","set-software-status"
+  "open-due-payment","price-override-yes"
 ]);
 const ENTRY_FORMS = new Set([
   "setup-admin","change-admin-password","edit-head","edit-opt","model",
@@ -2972,6 +3035,10 @@ function renderDeviceAuth(){
       esc(t("deviceAuthRevoked"))+"</div>" +
       '<p class="muted auth-hint">'+esc(t("deviceAuthRevokedHint"))+"</p>";
   }
+  if(a.phase !== "checking")
+    inner += '<button type="button" class="btn" ' +
+      'data-action="device-auth-request-again">'+icon("upload")+
+      esc(t("deviceAuthRequestAgain"))+"</button>";
   inner += '<button type="button" class="btn secondary" ' +
     'data-action="device-auth-cancel">'+icon("logout")+
     esc(t(a.phase === "checking" || a.phase === "pending"
@@ -3019,6 +3086,81 @@ const BACKUP_VERSION = 1;
 const BACKUP_MAX_BYTES = 10 * 1024 * 1024;
 let pendingRestore = null;   // { payload, summary, fileName, plain } awaiting confirm
 let pendingEncryptedRestore = null; // { envelope, fileName } awaiting backup password
+/* Backup download approval (md): with Master link on, backup is
+   request-based — Master Admin accepts, then ONE download is
+   allowed and consumed. Not linked = direct backup as before. */
+let backupAuth = { status:"unknown" }; // unknown|checking|notlinked|none|pending|approved|rejected|used|error
+let backupAuthTimer = null, backupAuthInFlight = false;
+const backupAuthFields = () => ({ role:"admin", username:"Admin",
+  deviceId:deviceId(), deviceLabel:deviceLabel() });
+function stopBackupAuthPoll(){
+  if(backupAuthTimer){ clearInterval(backupAuthTimer); backupAuthTimer = null; }
+}
+function startBackupAuthPoll(){
+  stopBackupAuthPoll();
+  backupAuthTimer = setInterval(() => {
+    if(!document.hidden && backupAuth.status === "pending")
+      checkBackupAuth();
+  }, 5000);
+  if(backupAuthTimer && backupAuthTimer.unref) backupAuthTimer.unref();
+}
+function applyBackupAuthResult(data){
+  if(data && data.linked === false){
+    backupAuth = { status:"notlinked" }; stopBackupAuthPoll(); return backupAuth;
+  }
+  if(!data || data.delivered === false || data.ok === false){
+    if(backupAuth.status !== "approved") backupAuth = { status:"error" };
+    return backupAuth;
+  }
+  const st = ["pending","approved","rejected","used","none"].includes(data.status)
+    ? data.status : "none";
+  backupAuth = { status:st, requestId:data.requestId || "" };
+  if(st === "pending") startBackupAuthPoll(); else stopBackupAuthPoll();
+  return backupAuth;
+}
+async function checkBackupAuth(){
+  if(isStaff() || backupAuthInFlight) return backupAuth;
+  if(location.protocol === "file:"){
+    backupAuth = { status:"notlinked" }; return backupAuth;
+  }
+  backupAuthInFlight = true;
+  try{
+    const data = await masterCall("backup-status", backupAuthFields());
+    applyBackupAuthResult(data);
+  }finally{ backupAuthInFlight = false; }
+  if(settingsOpen === "backup" && view === "more" &&
+     moreTab === "settings") render();
+  return backupAuth;
+}
+async function requestBackupAuth(){
+  if(isStaff() || backupAuthInFlight) return;
+  backupAuthInFlight = true;
+  backupAuth = { status:"checking" }; render();
+  try{
+    const data = await masterCall("backup-request", backupAuthFields());
+    if(data && data.linked === false){
+      backupAuth = { status:"notlinked" };
+      toast(t("backupNotLinkedDirect"));
+    }else if(data && data.delivered){
+      applyBackupAuthResult(data);
+      toast(t(backupAuth.status === "approved"
+        ? "backupRequestApproved" : "backupRequestSent"));
+    }else{
+      backupAuth = { status:"error" };
+      toast(t("backupSendLater"));
+    }
+  }finally{ backupAuthInFlight = false; }
+  render();
+}
+const backupDownloadAllowed = () =>
+  backupAuth.status === "approved" || backupAuth.status === "notlinked";
+async function consumeBackupAuth(){
+  if(backupAuth.status !== "approved") return;
+  backupAuth = { status:"used" }; stopBackupAuthPoll(); render();
+  const data = await masterCall("backup-used", backupAuthFields());
+  if(data && data.delivered) applyBackupAuthResult(data);
+  render();
+}
 const BACKUP_KDF_ITERATIONS = 210000;
 function backupFileName(date){
   const d = date || new Date();
@@ -3114,6 +3256,12 @@ async function decryptBackupEnvelope(envelope, password){
 }
 function openBackupDownloadSheet(){
   if(isStaff()) return;
+  if(!backupDownloadAllowed()){
+    toast(t(backupAuth.status === "pending"
+      ? "backupRequestPending" : "backupRequestHint"));
+    checkBackupAuth();
+    return;
+  }
   if(!backupCrypto()){ toast(t("backupCryptoUnavailable")); return; }
   openSheet(sheetHead("lock", t("backupEncrypted"), t("backupEncryptHint")) +
     '<form data-form="backup-download">' +
@@ -3125,6 +3273,9 @@ function openBackupDownloadSheet(){
 }
 async function downloadBackup(password){
   if(isStaff()) return false;
+  if(password != null && !backupDownloadAllowed()){
+    toast(t("backupRequestHint")); checkBackupAuth(); return false;
+  }
   if(password == null){ openBackupDownloadSheet(); return false; }
   if(String(password) !== S.adminPassword){ toast(t("wrongPassword")); return false; }
   if(!backupCrypto()){ toast(t("backupCryptoUnavailable")); return false; }
@@ -3141,6 +3292,8 @@ async function downloadBackup(password){
   setTimeout(() => URL.revokeObjectURL(url), 4000);
   closeSheet();
   toast(t("backupDone"));
+  /* One approval = one download: consume it in Master Admin. */
+  consumeBackupAuth();
   return true;
 }
 const BACKUP_ARRAY_KEYS = ["banks","brandOptions","ramOptions","storageOptions",
@@ -3331,11 +3484,39 @@ function applyRestore(){
   return true;
 }
 function backupRestoreHtml(){
+  /* First render in Settings: ask Master Admin for the current
+     backup-approval status (once; poll only while pending). */
+  if(!isStaff() && backupAuth.status === "unknown" && !backupAuthInFlight)
+    setTimeout(() => checkBackupAuth(), 0);
+  const st = backupAuth.status;
+  let actionBtn, note = "";
+  if(st === "approved"){
+    actionBtn = '<button type="button" class="btn small" data-action="backup-download">' +
+      icon("download")+esc(t("backupDownload"))+"</button>";
+    note = t("backupRequestApproved");
+  }else if(st === "notlinked"){
+    actionBtn = '<button type="button" class="btn small" data-action="backup-download">' +
+      icon("download")+esc(t("backupDownload"))+"</button>";
+    note = t("backupNotLinkedDirect");
+  }else if(st === "pending"){
+    actionBtn = '<button type="button" class="btn small secondary" data-action="backup-check">' +
+      icon("refresh")+esc(t("backupCheckAgain"))+"</button>";
+    note = t("backupRequestPending");
+  }else if(st === "unknown" || st === "checking"){
+    actionBtn = '<button type="button" class="btn small secondary" disabled>' +
+      esc(t("backupChecking"))+"</button>";
+    note = t("backupRequestHint");
+  }else{
+    actionBtn = '<button type="button" class="btn small" data-action="backup-request">' +
+      icon("upload")+esc(t("backupRequest"))+"</button>";
+    note = st === "rejected" ? t("backupRequestRejected")
+      : st === "error" ? t("backupSendLater") : t("backupRequestHint");
+  }
   return '<div class="card backup-card">' +
     '<div class="danger-row"><div class="grow"><div class="t">'+esc(t("backupDownload"))+
     '</div><div class="s">'+esc(t("backupHint"))+'</div></div>' +
-    '<button type="button" class="btn small" data-action="backup-download">'+
-      icon("download")+esc(t("backupDownload"))+"</button></div>" +
+    actionBtn + "</div>" +
+    (note ? '<p class="muted backup-auth-note">'+esc(note)+"</p>" : "") +
     '<div class="danger-row"><div class="grow"><div class="t">'+esc(t("restoreBackup"))+
     '</div><div class="s">'+esc(t("restoreHint"))+'</div></div>' +
     '<label class="btn small secondary backup-pick">'+icon("upload")+
@@ -5469,8 +5650,9 @@ function languageThemeSettingsHtml(){
         seg("set-theme","dark",S.theme === "dark","moon",t("nightMode")) +
       "</div></div></div>";
 }
-/* Settings -> About (admin only): version, status mode pills
-   (Demo/Testing/Production), admin unique ID + copy, last/next
+/* Settings -> About (admin only): version, status mode
+   (Demo/Testing/Production — READ-ONLY here, changed only from
+   Master Admin), admin unique ID + copy, last/next
    payment date with remaining/overdue badge. Staff limited
    Settings never renders this section. */
 const statusLabel = st =>
@@ -5499,13 +5681,15 @@ function aboutHtml(){
   const row = (label, valueHtml) =>
     '<div class="about-row"><span class="about-row-label">'+esc(label)+
     '</span><span class="about-row-value">'+valueHtml+"</span></div>";
+  /* Mode pills are display-only in MasterKhata (md): Demo/Testing/
+     Production can be changed ONLY from Master Admin, whose
+     set-status command still applies here. No tap handler. */
   const pill = st =>
-    '<button type="button" class="pref-seg-item about-mode about-mode-'+st+
-      (a.status === st ? " active" : "")+'" data-action="set-software-status" data-v="'+st+
-      '" aria-pressed="'+(a.status === st ? "true" : "false")+'"><span>'+
+    '<span class="pref-seg-item about-mode about-mode-readonly about-mode-'+st+
+      (a.status === st ? " active" : "")+'" aria-disabled="true"><span>'+
       esc(statusLabel(st))+"</span>"+
       (a.status === st ? '<span class="pref-check">'+icon("check")+"</span>" : "")+
-      "</button>";
+      "</span>";
   return '<p class="muted" style="margin-bottom:12px;line-height:1.6">'+
       esc(t("aboutHint"))+"</p>" +
     '<div class="card about-card">' +
@@ -5533,7 +5717,8 @@ function aboutHtml(){
       esc(statusLabel(a.status))+"</small></div>" +
       '<div class="pref-seg" role="group" aria-label="'+esc(t("softwareStatus"))+'">' +
         pill("demo") + pill("testing") + pill("production") +
-      "</div></div></div>" +
+      '</div><p class="muted about-mode-note">'+icon("lock")+
+        esc(t("modeMasterOnly"))+"</p></div></div>" +
     '<form data-form="about-payment" class="card" style="padding:16px;margin-top:12px">' +
     field(t("lastPaymentDate"),
       '<input type="date" name="lastPaymentDate" value="'+esc(a.lastPaymentDate)+'">') +
@@ -9696,22 +9881,17 @@ document.addEventListener("click", e => {
   else if(a === "login-user"){ loginStaffId = id; authError = ""; render(); }
   else if(a === "logout") logout();
   else if(a === "device-auth-cancel") cancelDeviceAuth();
+  else if(a === "device-auth-request-again") requestDeviceAuthAgain();
   else if(a === "edit-bank"){ const b = bankById(id); if(b && !isStaff()) openBankSheet(b); }
   else if(a === "edit-head"){ const hd = S.expenseHeads.find(x => x.id === id); if(hd) openHeadSheet(hd); }
   else if(a === "edit-opt") openOptionSheet(el.dataset.kind, id);
   else if(a === "open-reset") openResetSheet(el.dataset.kind);
   else if(a === "backup-download"){ if(!isStaff()) downloadBackup(); }
+  else if(a === "backup-request"){ if(!isStaff()) requestBackupAuth(); }
+  else if(a === "backup-check"){ if(!isStaff()) checkBackupAuth(); }
   else if(a === "set-software-status"){
-    if(isStaff()) return;
-    const st = el.dataset.v;
-    if(!ABOUT_STATUSES.includes(st)) return;
-    const ab = normalizeAbout();
-    if(ab.status !== st){
-      recordAudit("change", "about", t("softwareStatus"), "",
-        [statusLabel(ab.status) + " → " + statusLabel(st)]);
-      ab.status = st;
-      save(); render(); toast(t("aboutSaved") + " · " + statusLabel(st));
-    }
+    /* Mode is Master-Admin-only (md): never change it in the client. */
+    toast(t("modeMasterOnly"));
   }
   else if(a === "copy-admin-id"){
     if(isStaff()) return;

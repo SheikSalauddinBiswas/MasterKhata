@@ -1,7 +1,7 @@
 /* MasterKhata -> Master Admin link core.
    The client shop software has NO master controls. This server-side
    bridge forwards heartbeat / password-reset requests / command polls /
-   device-authorization requests
+   device-authorization / backup-approval requests
    to md's separate Master Admin dashboard. The shop secret lives only
    in Vercel env (MASTERKHATA_SHOP_SECRET) and is never sent to the
    browser. When env is not set the link is simply "not linked" and
@@ -22,7 +22,9 @@
 import { verifyDeviceToken } from "./_deviceToken.js";
 
 const ACTIONS = ["heartbeat", "password-reset-request", "poll-commands",
-  "device-auth-request", "device-auth-status"];
+  "device-auth-request", "device-auth-status",
+  "backup-request", "backup-status", "backup-used"];
+const BACKUP_STATUSES = ["pending", "approved", "rejected", "used", "none"];
 const DEVICE_STATUSES = ["approved", "pending", "rejected",
   "revoked", "replaced", "unknown"];
 const STATUSES = ["demo", "testing", "production"];
@@ -69,7 +71,8 @@ function validateMasterRequest(body){
   };
   if(action === "password-reset-request" ||
      action === "device-auth-request" ||
-     action === "device-auth-status"){
+     action === "device-auth-status" ||
+     action.startsWith("backup-")){
     const role = body.role === "user" ? "user" :
       body.role === "admin" ? "admin" : "";
     if(!role) return { error: "invalid_role" };
@@ -79,13 +82,18 @@ function validateMasterRequest(body){
     payload.username = username || "Admin";
   }
   if(action === "device-auth-request" ||
-     action === "device-auth-status"){
+     action === "device-auth-status" ||
+     action.startsWith("backup-")){
     const deviceId = cleanStr(body.deviceId, 64);
     if(!/^[A-Za-z0-9][A-Za-z0-9-]{7,63}$/.test(deviceId))
       return { error: "invalid_device_id" };
     payload.deviceId = deviceId;
     payload.deviceLabel = cleanStr(body.deviceLabel, 120);
   }
+  /* Re-request after revoke/reject: Master Admin must open a fresh
+     pending device request instead of returning the old row. */
+  if(action === "device-auth-request" && body.rerequest === true)
+    payload.rerequest = true;
   return { payload };
 }
 
@@ -223,6 +231,9 @@ function createMasterHandler({ masterUrl, shopSecret, apiKey, fetchFn }){
             "approved_token_invalid";
         }
       }
+      if(payload.action.startsWith("backup-"))
+        out.status = data && BACKUP_STATUSES.includes(data.status)
+          ? data.status : "none";
       /* Commands only ever ride on an authenticated poll. */
       if(payload.action === "poll-commands")
         out.commands = sanitizeCommands(data && data.commands);
@@ -235,4 +246,4 @@ function createMasterHandler({ masterUrl, shopSecret, apiKey, fetchFn }){
 }
 
 export { createMasterHandler, validateMasterRequest, sanitizeCommands,
-  validMasterUrl, ACTIONS, DEVICE_STATUSES };
+  validMasterUrl, ACTIONS, DEVICE_STATUSES, BACKUP_STATUSES };

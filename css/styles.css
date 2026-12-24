@@ -2561,3 +2561,9 @@ html[data-theme="dark"] .pref-seg-item.about-mode.active.about-mode-production{b
   .about-admin-id{font-size:13.5px}
   .about-copy{padding:7px 9px;font-size:13px}
 }
+.about-mode-readonly{cursor:default;opacity:.72}
+.about-mode-readonly.active{opacity:1}
+.about-mode-readonly:active{transform:none}
+.about-mode-note{display:flex;align-items:center;gap:6px;margin:10px 2px 0;font-size:12.5px;line-height:1.5}
+.about-mode-note .ic{width:15px;height:15px;flex:none}
+.backup-auth-note{margin:8px 0 0;font-size:12.5px;line-height:1.55}
