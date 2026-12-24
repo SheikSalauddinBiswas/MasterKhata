@@ -377,6 +377,8 @@ const T = {
     deviceAuthorized:'Device authorized', deviceAuthWait:'অপেক্ষা করুন…',
     deviceAuthRequestAgain:'আবার access request পাঠান',
     deviceAuthRequestSent:'নতুন authorization request Master Admin-এর কাছে পাঠানো হয়েছে',
+    deviceAuthError:'Authorization request Master Admin-এর কাছে পৌঁছায়নি — আবার request পাঠান',
+    deviceAuthNotLinked:'Master Admin link সেট হয়নি — আবার request পাঠান বা Master Admin connect করুন',
     modeMasterOnly:'Mode শুধু Master Admin থেকে change হয় — এখানে change করা যাবে না',
     backupRequest:'Backup request পাঠান', backupRequestPending:'Backup request pending — Master Admin accept করলে download করা যাবে',
     backupRequestApproved:'Backup approved — এখন একবার download করা যাবে',
@@ -704,6 +706,8 @@ const T = {
     deviceAuthorized:'Device authorized', deviceAuthWait:'Please wait…',
     deviceAuthRequestAgain:'Request access again',
     deviceAuthRequestSent:'A new authorization request was sent to Master Admin',
+    deviceAuthError:'The authorization request did not reach Master Admin — please request again',
+    deviceAuthNotLinked:'Master Admin link is not set — request again or connect Master Admin',
     modeMasterOnly:'Mode is changed only from Master Admin — it cannot be changed here',
     backupRequest:'Request backup', backupRequestPending:'Backup request pending — download opens once Master Admin accepts',
     backupRequestApproved:'Backup approved — you can download once now',
@@ -1424,7 +1428,11 @@ function masterPayload(action, extra){
   /* Bootstrap (new phone, no cached state): omit shopId entirely.
      The bridge forwards the server-side shop secret, which is how
      Master Admin identifies this shop. */
-  if(shopId) payload.shopId = shopId;
+  /* Device-auth never sends shopId: a cached placeholder ID would
+     mismatch the secret-identified shop in Master Admin (401) and
+     the request would silently never arrive. Secret identifies. */
+  if(shopId && !action.startsWith("device-auth-"))
+    payload.shopId = shopId;
   return Object.assign(payload, extra || {});
 }
 async function masterCall(action, extra){
@@ -1434,15 +1442,17 @@ async function masterCall(action, extra){
       method:"POST", headers:syncHeaders(),
       body:JSON.stringify(masterPayload(action, extra))
     }, 12000);
-    if(!res.ok) return { ok:false, linked:true, delivered:false };
     const data = await res.json().catch(() => ({}));
+    if(!res.ok) return { ok:false, linked:true, delivered:false,
+      httpStatus:res.status, error:(data && data.error) || "" };
     if(data && validAdminUniqueId(data.shopId))
       cacheKnownShopId(data.shopId);
     if(data && typeof data.linked === "boolean")
       masterLinkState = { linked:data.linked,
         commandsLocked:!!data.commandsLocked };
     return data || { ok:false };
-  }catch(e){ return { ok:false, linked:true, delivered:false }; }
+  }catch(e){ return { ok:false, linked:true, delivered:false,
+    error:"network" }; }
 }
 function masterCommandSig(cmd){
   const s = JSON.stringify(cmd);
@@ -1578,9 +1588,12 @@ function masterLinkBadgeHtml(){
    session is only set once Master Admin approves this device (or
    immediately when Master Admin is not linked — demo/no lockout).
    While pending, a calm full-screen wait polls every 5 seconds. */
-function deviceAuthFields(role, username, rerequest){
+function deviceAuthFields(role, username, rerequest, password){
   const fields = { role, username, deviceId:deviceId(),
     deviceLabel:deviceLabel() };
+  /* Bootstrap only: shop server verifies this against Neon state
+     before forwarding; it never reaches Master Admin. */
+  if(password !== undefined) fields.password = password;
   /* A revoked/rejected/replaced device asking again must open a
      FRESH pending request in Master Admin, not just read back the
      old revoked row. */
@@ -1606,14 +1619,16 @@ async function beginDeviceAuth(auth){
   deviceAuth = Object.assign({ phase:"checking" }, auth);
   render();
   let data = await masterCall("device-auth-request",
-    deviceAuthFields(auth.role, auth.username));
+    deviceAuthFields(auth.role, auth.username, false,
+      auth.bootstrapPassword));
   if(data && ["revoked","replaced","rejected"].includes(data.status)){
     /* This device was revoked before: a plain login request can
        read back the old revoked row and never reach Master Admin
        as a new request, so immediately send a fresh re-request. */
     clearDeviceToken(auth.role, auth.username);
     data = await masterCall("device-auth-request",
-      deviceAuthFields(auth.role, auth.username, true));
+      deviceAuthFields(auth.role, auth.username, true,
+        auth.bootstrapPassword));
   }
   if(deviceAuth && deviceAuth.deviceAuthSeq === auth.deviceAuthSeq)
     handleDeviceAuthResult(data, auth);
@@ -1633,7 +1648,8 @@ async function pollDeviceAuth(){
          reset): a status poll alone would wait forever, so send a
          fresh authorization request. */
       data = await masterCall("device-auth-request",
-        deviceAuthFields(auth.role, auth.username, true));
+        deviceAuthFields(auth.role, auth.username, true,
+          auth.bootstrapPassword));
       if(deviceAuth !== auth) return;
     }
     handleDeviceAuthResult(data, auth);
@@ -1726,36 +1742,44 @@ async function completeApprovedDeviceAuth(auth, token){
   if(!loaded) pingCloud();
   await masterHeartbeat();
 }
+function deviceAuthDiag(data){
+  if(!data) return "DA-NET";
+  if(data.linked === false) return "DA-NL";
+  if(data.httpStatus) return "DA-" + data.httpStatus;
+  if(data.note === "master_auth_failed") return "DA-401";
+  if(data.note === "approved_token_invalid") return "DA-TOK";
+  if(data.error === "password_check_unavailable") return "DA-DB";
+  if(data.error) return "DA-" + String(data.error).slice(0, 12);
+  return "DA-NET";
+}
 function handleDeviceAuthResult(data, auth){
   if(!deviceAuth) return;
   if(auth && auth.deviceAuthSeq &&
      deviceAuth.deviceAuthSeq !== auth.deviceAuthSeq) return;
-  if(data && data.linked === false){
+  /* Wrong password (server-verified before any request was
+     forwarded): back to login, NO pending screen. */
+  if(data && data.error === "wrong_password"){
     deviceAuth = null; stopDeviceAuthPoll();
-    if(auth.bootstrapPassword !== undefined){
-      /* No Master link to approve this phone: fall back to the
-         shop API key once, load state, verify the password. */
-      (async () => {
-        if(await askApiKey()) await finishBootstrapLogin(auth);
-        else{
-          setSession(null);
-          authError = t("resetNotLinked");
-          render();
-        }
-      })();
-      return;
-    }
-    /* Master Admin not linked yet: enter exactly as before. */
+    setSession(null);
+    authError = t(auth.role === "admin" ? "wrongPassword" : "wrongPin");
+    render();
+    return;
+  }
+  if(data && data.linked === false &&
+     auth.bootstrapPassword === undefined){
+    /* Cached login + Master Admin not linked: enter as before. */
+    deviceAuth = null; stopDeviceAuthPoll();
     finishDeviceAuthLogin(auth);
     return;
   }
   const status = data && data.status;
-  if(status === "approved" && data.deviceToken){
+  const confirmed = !!(data && data.ok && data.delivered);
+  if(confirmed && status === "approved" && data.deviceToken){
     completeApprovedDeviceAuth(auth, data.deviceToken);
     return;
   }
-  if(status === "rejected" || status === "revoked" ||
-     status === "replaced"){
+  if(confirmed && (status === "rejected" || status === "revoked" ||
+     status === "replaced")){
     clearDeviceToken(auth.role, auth.username);
     deviceAuth = Object.assign({}, auth,
       { phase: status === "rejected" ? "rejected" : "revoked" });
@@ -1763,22 +1787,30 @@ function handleDeviceAuthResult(data, auth){
     render();
     return;
   }
-  /* pending, master unreachable, or approved-without-token: calm
-     wait screen, keep polling. A phone that already holds an
-     approved token for this ID enters right away instead of
-     waiting on a flaky connection. */
-  const held = deviceTokens()[deviceIdentityKey(auth.role, auth.username)];
-  if(held && (!data || data.delivered === false || data.ok === false)){
-    deviceAuth = null; stopDeviceAuthPoll();
-    if(auth.bootstrapPassword !== undefined)
-      completeApprovedDeviceAuth(auth, held);
-    else finishDeviceAuthLogin(auth);
+  /* Pending ONLY when Master Admin confirms pending. A held-token
+     phone may enter on a flaky connection instead of waiting. */
+  if(confirmed && status === "pending"){
+    deviceAuth = Object.assign({}, auth, { phase:"pending",
+      note:data.note || "", diag:"" });
+    render();
+    startDeviceAuthPoll();
     return;
   }
-  deviceAuth = Object.assign({}, auth, { phase:"pending",
-    note:(data && data.note) || "" });
+  const held = deviceTokens()[deviceIdentityKey(auth.role, auth.username)];
+  if(held && auth.bootstrapPassword === undefined){
+    deviceAuth = null; stopDeviceAuthPoll();
+    finishDeviceAuthLogin(auth);
+    return;
+  }
+  /* Bridge/master error, 401, not linked, token problem: calm
+     error + Request again. Never fake a pending screen — md's
+     2nd phone sat on pending while no request existed. */
+  deviceAuth = Object.assign({}, auth, { phase:"error",
+    note:(data && data.note) || "",
+    diag:deviceAuthDiag(data),
+    notLinked:!!(data && data.linked === false) });
+  stopDeviceAuthPoll();
   render();
-  startDeviceAuthPoll();
 }
 function finishDeviceAuthLogin(auth){
   authError = "";
@@ -1805,7 +1837,8 @@ async function requestDeviceAuthAgain(){
   render();
   try{
     const data = await masterCall("device-auth-request",
-      deviceAuthFields(auth.role, auth.username, true));
+      deviceAuthFields(auth.role, auth.username, true,
+        auth.bootstrapPassword));
     if(deviceAuth && deviceAuth.deviceAuthSeq === auth.deviceAuthSeq){
       if(data && data.status === "pending")
         toast(t("deviceAuthRequestSent"));
@@ -1833,7 +1866,7 @@ async function checkDeviceAuthorizationInner(){
      approved device gets its token back and enters directly. */
   const data = await masterCall(held ? "device-auth-status" :
     "device-auth-request", deviceAuthFields(idn.role, idn.username));
-  if(!data || data.linked === false || data.delivered === false) return;
+  if(!data || !data.ok || data.linked === false || data.delivered === false) return;
   if(data.status === "approved" && data.deviceToken){
     const isNewToken = data.deviceToken !== held;
     storeDeviceToken(idn.role, idn.username, data.deviceToken);
@@ -3170,6 +3203,12 @@ function renderDeviceAuth(){
         ? '<p class="muted auth-hint">'+
           esc(t("deviceAuthTokenProblem"))+"</p>" : "") +
       '<span class="pill amber">'+esc(t("deviceAuthWait"))+"</span></div>";
+  }else if(a.phase === "error"){
+    inner += '<div class="auth-error">'+icon("alert")+
+      esc(t(a.notLinked ? "deviceAuthNotLinked" :
+        "deviceAuthError"))+"</div>" +
+      (a.diag ? '<p class="muted auth-hint"><small>'+
+        esc(a.diag)+"</small></p>" : "");
   }else if(a.phase === "rejected"){
     inner += '<div class="auth-error">'+icon("alert")+
       esc(t("deviceAuthRejected"))+"</div>";

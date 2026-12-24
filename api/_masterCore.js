@@ -103,7 +103,18 @@ function validateMasterRequest(body){
      pending device request instead of returning the old row. */
   if(action === "device-auth-request" && body.rerequest === true)
     payload.rerequest = true;
-  return { payload };
+  /* Bootstrap login (new phone, no cached state): the typed
+     password rides along ONLY to this shop server, which verifies
+     it against Neon state before anything is forwarded. It is
+     never put in payload, never logged, never stored. */
+  let password;
+  if(action === "device-auth-request" && body.password !== undefined){
+    if(typeof body.password !== "string" || !body.password ||
+       body.password.length > 128)
+      return { error: "wrong_password" };
+    password = body.password;
+  }
+  return { payload, password };
 }
 
 /* Sanitise commands coming back from Master Admin before the browser
@@ -143,9 +154,28 @@ function validMasterUrl(url){
   }catch(e){ return false; }
 }
 
-/* createMasterHandler({ masterUrl, shopSecret, apiKey, fetchFn })
+/* Verify a bootstrap login password against shop state.
+   Returns canonical username (staffId preferred, so Master Admin
+   dedupe matches cached-login requests) or null when wrong. */
+function verifyLoginPassword(state, role, username, password){
+  if(!isPlainObject(state) || typeof password !== "string" || !password)
+    return null;
+  if(role === "admin")
+    return state.adminPassword && password === state.adminPassword
+      ? "Admin" : null;
+  const wanted = String(username || "").trim().toLowerCase();
+  const person = (Array.isArray(state.staff) ? state.staff : []).find(x =>
+    x && (String(x.staffId || "").trim().toLowerCase() === wanted ||
+          String(x.name || "").trim().toLowerCase() === wanted));
+  if(!person || String(person.pin) !== password) return null;
+  return String(person.staffId || person.name || username).trim();
+}
+
+/* createMasterHandler({ masterUrl, shopSecret, apiKey, fetchFn,
+   loadState }) — loadState: async () => state object | null,
+   used only to verify bootstrap login passwords server-side.
    fetchFn is injected for tests; defaults to global fetch. */
-function createMasterHandler({ masterUrl, shopSecret, apiKey, fetchFn }){
+function createMasterHandler({ masterUrl, shopSecret, apiKey, fetchFn, loadState }){
   const doFetch = fetchFn || ((...args) => fetch(...args));
   const linked = !!(masterUrl && shopSecret && validMasterUrl(masterUrl));
 
@@ -169,8 +199,27 @@ function createMasterHandler({ masterUrl, shopSecret, apiKey, fetchFn }){
       try{ body = JSON.parse(body); }
       catch(e){ return send(400, { error: "invalid_json" }); }
     }
-    const { payload, error } = validateMasterRequest(body);
-    if(error) return send(400, { error });
+    const { payload, password, error } = validateMasterRequest(body);
+    if(error) return send(error === "wrong_password" ? 200 : 400,
+      { ok:false, error, delivered:false });
+    /* Password BEFORE device request (md): a wrong password must
+       never reach Master Admin as an authorization request and
+       must never show the pending screen. */
+    if(payload.action === "device-auth-request" &&
+       password !== undefined){
+      let state = null;
+      try{ state = loadState ? await loadState() : null; }
+      catch(e){ state = null; }
+      if(!state)
+        return send(200, { ok:false, linked, delivered:false,
+          error:"password_check_unavailable" });
+      const canonical = verifyLoginPassword(state, payload.role,
+        payload.username, password);
+      if(!canonical)
+        return send(200, { ok:false, linked, delivered:false,
+          error:"wrong_password" });
+      payload.username = canonical;
+    }
 
     /* Env not set yet: calm "not linked", site keeps working. */
     if(!linked) return send(200, { ok: true, linked: false });
@@ -262,4 +311,5 @@ function createMasterHandler({ masterUrl, shopSecret, apiKey, fetchFn }){
 }
 
 export { createMasterHandler, validateMasterRequest, sanitizeCommands,
+  verifyLoginPassword,
   validMasterUrl, ACTIONS, DEVICE_STATUSES, BACKUP_STATUSES };

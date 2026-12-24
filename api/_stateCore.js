@@ -167,4 +167,14 @@ function createHandler({ getSql, apiKey, shopSecret }){
   };
 }
 
-export { createHandler, validateState, MAX_STATE_BYTES, verifyDeviceToken };
+/* Read-only state load for server-side login-password checks
+   (device-auth bootstrap). Returns state object or null. */
+async function loadStateData(getSql){
+  const sql = getSql && getSql();
+  if(!sql) return null;
+  const rows = await sql`SELECT data FROM masterkhata_state WHERE id = 1`;
+  return rows.length ? rows[0].data : null;
+}
+
+export { createHandler, validateState, MAX_STATE_BYTES, verifyDeviceToken,
+  loadStateData };
