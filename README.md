@@ -187,3 +187,7 @@ MasterKhata/
 - Version conflict on a model/option-only entry merges those additions
   into the latest cloud state and re-pushes; money/stock entries are
   never auto-merged and still ask to re-check. Nothing is overwritten.
+
+## Buying-price correction after sale (2026-12-28)
+
+Supplier পরে কেনা দাম বদলালে (যেমন entry ৫ টাকা, পরে supplier বলল ৬, product ইতিমধ্যে ৭ টাকায় sold — profit ২ থেকে ১ হবে) stock row/detail/edit-stock, Sales History (multi-item sale-এ প্রতি item-এর পাশে) আর supplier report-এর purchase row থেকে **কেনা দাম সংশোধন / Correct buying price** করা যাবে; শুধু admin বা buy-price access পাওয়া user পারবে, আর cloud disconnected থাকলে অন্য entry-র মতোই বন্ধ থাকবে। নতুন দাম + কারণ (reason) বাধ্যতামূলক; multi-unit purchase-এ **শুধু এই unit** নাকি **একই purchase-এর সব unit** বেছে নেওয়া যাবে, save-এর আগে live preview-তে total delta, purchase total, paid, supplier due, Cash/Bank আর sold profit-এর আগে→পরে দেখা যাবে। দাম বাড়লে extra টাকা default supplier due-তে যোগ হবে, চাইলে এখনই Cash/Bank থেকে pay করা যাবে; দাম কমলে আগে supplier due কমবে, বাড়তি থাকলে Cash/Bank-এ refund আসবে — purchase total = paid + due সবসময় মিলবে, pay/refund Cash/Bank history + audit history-তে থাকবে। Sold unit-এর memo cost বদলে যাওয়ায় sale detail/report-এর profit নিজে থেকেই recalculate হবে, আর product/sale/supplier row-র পাশে note থাকবে: "কেনা দাম সংশোধন ৳৫ → ৳৬ · Profit ৳২ → ৳১ · কারণ" (customer memo-তে buy price/profit note যায় না)।

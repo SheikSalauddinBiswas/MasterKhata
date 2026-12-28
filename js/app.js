@@ -145,7 +145,8 @@ const T = {
     moneyHistory:'টাকা বদলের history', moneyWho:'কে বদলেছেন', moneyWhen:'কখন',
     moneyChange:'পরিমাণ বদল', balanceBeforeAfter:'আগে → পরে ব্যালেন্স',
     typeBalanceSet:'ব্যালেন্স সেট', typeSale:'বিক্রি', typePurchase:'কেনাকাটা',
-    typeExpense:'খরচ', typePurchaseEdit:'স্টক edit (কেনা ঠিক করা)',
+    typeExpense:'খরচ', typePurchaseEdit:'স্টক edit (কেনা ঠিক করা)', typeBuyCorrection:'কেনা দাম correction',
+    buyCorrection:'কেনা দাম ঠিক করুন', buyCorrectionTitle:'Buying price correction', newBuyPrice:'নতুন কেনা দাম (প্রতি পিস)', correctionReason:'কারণ / note (বাধ্যতামূলক)', correctionReasonPh:'যেমন: Supplier পরে বলল দাম ৫ না, ৬ হবে', correctionScope:'কোন unit-এর দাম বদলাবে?', correctionThisUnit:'শুধু এই unit', correctionAllPurchase:'একই purchase-এর সব unit', correctionSettlement:'টাকার হিসাব কীভাবে মিলবে?', correctionDueIncrease:'বাড়তি টাকা supplier due-তে যোগ হবে', correctionPayNow:'বাড়তি টাকা এখনই Cash/Bank থেকে পরিশোধ', correctionDueReduceRefund:'কম টাকা আগে supplier due কমবে, বাকি থাকলে Cash/Bank-এ ফেরত আসবে', correctionSource:'Cash/Bank (পরিশোধ / ফেরত)', correctionPreview:'হিসাব preview', correctionDone:'কেনা দাম correction save হয়েছে', correctionSamePrice:'নতুন দাম আগের দামের সমান — বদলানোর কিছু নেই', correctionNote:'Buy price corrected', profit:'লাভ', correctionSelectUnit:'কোন unit select করুন', correctionHint:'Supplier পরে দাম বদলালে এখান থেকে ঠিক করুন — বিক্রি হয়ে গেলেও profit, supplier due/paid আর Cash/Bank হিসাব নিজে নিজে plus/minus হয়ে যাবে, পাশে note থাকবে।', correctionUnits:'unit', correctionTotalDelta:'মোট কেনা দামের বদল',
     customerDue:'Customer-এর কাছে due', noReportData:'এই সময়ে কোনো তথ্য নেই।',
     dayByDay:'দিন অনুযায়ী list', topModels:'বেশি বিক্রি হওয়া মডেল',
     topSuppliers:'বেশি কেনা supplier', topCustomers:'বেশি কেনা customer',
@@ -474,7 +475,8 @@ const T = {
     moneyHistory:'Money change history', moneyWho:'Changed by', moneyWhen:'When',
     moneyChange:'Amount change', balanceBeforeAfter:'Balance before → after',
     typeBalanceSet:'Balance set', typeSale:'Sale', typePurchase:'Purchase',
-    typeExpense:'Expense', typePurchaseEdit:'Stock edit (purchase corrected)', salesTotal:'Total sales', purchaseTotal:'Total purchases',
+    typeExpense:'Expense', typePurchaseEdit:'Stock edit (purchase corrected)', typeBuyCorrection:'Buy price correction',
+    buyCorrection:'Correct buy price', buyCorrectionTitle:'Buying price correction', newBuyPrice:'New buy price (each)', correctionReason:'Reason / note (required)', correctionReasonPh:'e.g. Supplier later said price is 6, not 5', correctionScope:'Which units change?', correctionThisUnit:'This unit only', correctionAllPurchase:'All units in same purchase', correctionSettlement:'How will the money settle?', correctionDueIncrease:'Extra amount adds to supplier due', correctionPayNow:'Pay the extra now from Cash/Bank', correctionDueReduceRefund:'Less amount first reduces supplier due; any excess refunds to Cash/Bank', correctionSource:'Cash/Bank (pay / refund)', correctionPreview:'Calculation preview', correctionDone:'Buy price correction saved', correctionSamePrice:'New price equals the old price — nothing to change', correctionNote:'Buy price corrected', profit:'Profit', correctionSelectUnit:'Select unit', correctionHint:'If the supplier later changes the price, correct it here — even after sale, profit, supplier due/paid and Cash/Bank recalculate automatically, with a note beside the product.', correctionUnits:'unit(s)', correctionTotalDelta:'Total buying cost change', salesTotal:'Total sales', purchaseTotal:'Total purchases',
     customerDue:'Due from customers', noReportData:'No data for this period.',
     dayByDay:'Day-by-day list', topModels:'Top selling models',
     topSuppliers:'Top suppliers', topCustomers:'Top customers',
@@ -829,6 +831,7 @@ function defaultState(){
     moneyHistory:[],                // cash/bank change ledger {id,at,date,time,actor,role,source,delta,before,after,type,label,detail}
     duePayments:[],                 // due receive/pay {id,personId,kind,amount,source,date,time,actor,note,dueBefore,dueAfter,allocations:[{refId,amount}]}
     auditHistory:[],                // who/when/what deleted-changed/why/effects {id,at,date,time,actor,role,action,kind,label,reason,effects[]}
+    buyPriceCorrections:[],         // supplier buy-price corrections {id,oldBuy,newBuy,totalDelta,settlement,reason,profitBefore,profitAfter,...}
     about:{ adminUniqueId:"", status:"demo", lastPaymentDate:"", nextPaymentDate:"" } // Settings About (admin only)
   };
 }
@@ -2419,12 +2422,12 @@ const ENTRY_ACTIONS = new Set([
   "open-person","edit-person","open-bank","edit-bank","open-bank-balance","open-cash-balance",
   "open-expense","open-staff","edit-staff","open-reset","sell-stock",
   "due-yes","supplier-due-yes","restore-bin","add-sale-item",
-  "open-due-payment","price-override-yes"
+  "open-due-payment","price-override-yes","open-buy-correction"
 ]);
 const ENTRY_FORMS = new Set([
   "setup-admin","change-admin-password","edit-head","edit-opt","model",
   "add-opt","stockin","edit-stock","sale","person","bank","bank-balance",
-  "set-cash","add-head","expense","shop-settings","staff","due-payment","about-payment"
+  "set-cash","add-head","expense","shop-settings","staff","due-payment","about-payment","buy-correction"
 ]);
 function gateEntry(e, kind){
   if(location.protocol === "file:") return true;
@@ -4039,6 +4042,8 @@ function recordMoneyHistory(source, before, after, meta){
   meta = meta || {};
   const delta = Math.round(((after || 0) - (before || 0)) * 100) / 100;
   if(!source || source === "due" || source === "split" || !delta) return;
+  if(!Array.isArray(S.buyPriceCorrections)) S.buyPriceCorrections = [];
+  S.buyPriceCorrections = S.buyPriceCorrections.filter(x => x && typeof x === "object");
   if(!Array.isArray(S.moneyHistory)) S.moneyHistory = [];
   const now = new Date();
   S.moneyHistory.unshift({
@@ -4616,7 +4621,7 @@ function viewHome(){
   }
 
   if(recent.length && canAny(["balance","reports"])){
-    const ic = { sale:"cart", purchase:"truck", expense:"receipt", income:"cash", adjust:"swap", "due-receive":"cash", "due-pay":"wallet", "sale-delete":"trash", "stock-delete":"trash" };
+    const ic = { sale:"cart", purchase:"truck", expense:"receipt", income:"cash", adjust:"swap", "due-receive":"cash", "due-pay":"wallet", "sale-delete":"trash", "stock-delete":"trash", "buy-price-correction":"tag" };
     h += '<h3 class="section-title">'+icon("history")+esc(t("recent"))+'</h3><div class="card">'+
       recent.map(x => '<div class="row-item"><div class="avatar">'+icon(ic[x.type] || "history")+
         '</div><div class="grow"><div class="t">'+esc(x.label)+'</div><div class="s">'+esc(x.date)+
@@ -4714,12 +4719,14 @@ function viewStock(){
             (b.sku ? '<div class="s">SKU: '+esc(b.sku)+"</div>" : "")+
             (supplier || b.date ? '<div class="s">'+(supplier ? esc(t("supplier"))+": "+esc(supplier.name) : "")+
               (supplier && b.date ? " · " : "")+(b.date ? esc(b.date) : "")+"</div>" : "")+
+            buyCorrectionNoteHtml(b.buyCorrection)+
             '</div><div class="end"><span class="pill '+(b.qty <= 2 ? "rose" : "teal")+'">'+
             b.qty+" "+esc(t("pcs"))+"</span>"+
-            (!can("stockEditDelete") ? "" :
+            ((!can("stockEditDelete") && !canBuyCorrection()) ? "" :
             '<div class="row-actions" style="justify-content:flex-end;margin-top:4px">'+
-              '<button class="icon-act" data-action="edit-stock" data-id="'+b.id+'" aria-label="'+esc(t("editStock"))+'" title="'+esc(t("editStock"))+'">'+icon("edit")+"</button>"+
-              '<button class="icon-act danger" data-action="delete-stock" data-id="'+b.id+'" aria-label="'+esc(t("deleteStock"))+'" title="'+esc(t("deleteStock"))+'">'+icon("trash")+"</button>"+
+              (canBuyCorrection() ? '<button class="icon-act" data-action="open-buy-correction" data-batch-id="'+b.id+'" aria-label="'+esc(t("buyCorrection"))+'" title="'+esc(t("buyCorrection"))+'">'+icon("tag")+"</button>" : "")+
+              (can("stockEditDelete") ? '<button class="icon-act" data-action="edit-stock" data-id="'+b.id+'" aria-label="'+esc(t("editStock"))+'" title="'+esc(t("editStock"))+'">'+icon("edit")+"</button>"+
+              '<button class="icon-act danger" data-action="delete-stock" data-id="'+b.id+'" aria-label="'+esc(t("deleteStock"))+'" title="'+esc(t("deleteStock"))+'">'+icon("trash")+"</button>" : "")+
             "</div>")+
             "</div></div>";
         }).join("")+"</div>"
@@ -4993,6 +5000,7 @@ function salesHistoryHtml(){
     const due = memoDue(m);
     const actions =
       (showPeople ? '<button type="button" class="btn small secondary" data-action="open-memo" data-id="'+esc(m.id || "")+'">'+icon("receipt")+esc(t("viewMemo"))+"</button>" : "")+
+      (canBuyCorrection() && items.length <= 1 ? '<button type="button" class="btn small secondary" data-action="open-buy-correction" data-memo-id="'+esc(m.id || "")+'" data-item-index="0">'+icon("tag")+esc(t("buyCorrection"))+"</button>" : "")+
       (canDeleteSale() ? '<button type="button" class="btn small danger" data-action="delete-sale" data-id="'+esc(m.id || "")+'">'+icon("trash")+esc(t("deleteSale"))+"</button>" : "");
     /* Layout (md: "sale er history ta venge gese"): amount/pills stay
        in a narrow right column and View memo / Delete sale sit on
@@ -5007,13 +5015,16 @@ function salesHistoryHtml(){
                           : " · "+money(price)+" / "+esc(t("pcs")))+
         (showPeople && c ? " · "+esc(c.name)+(c.phone ? " · "+esc(c.phone) : "") : "")+"</div>"+
       (items.length > 1
-        ? items.map(x => '<div class="s sale-history-item">'+
+        ? items.map((x, xi) => '<div class="s sale-history-item">'+
             esc(String(x.label || "—"))+
             (x.imei ? " · IMEI: "+esc(x.imei) : "")+
-            " · "+money(num(x.price))+"</div>").join("")
+            " · "+money(num(x.price))+
+            (canBuyCorrection() ? ' <button type="button" class="correction-mini-btn" data-action="open-buy-correction" data-memo-id="'+esc(m.id || "")+'" data-item-index="'+xi+'">'+icon("tag")+esc(t("buyCorrection"))+"</button>" : "")+
+            "</div>"+buyCorrectionNoteHtml(x.buyCorrection)).join("")
         : (imeis.length
             ? '<div class="s sale-history-imei">'+icon("barcode")+" IMEI: "+esc(imeis.join(", "))+"</div>"
-            : ""))+
+            : "")+
+          buyCorrectionNoteHtml(items[0] && items[0].buyCorrection))+
       (due > 0 ? '<div class="s due-text">'+esc(t("due"))+": "+money(due)+
         " · "+esc(t("paidAmount"))+": "+money(memoPaid(m))+"</div>" : "")+
       '</div><div class="end"><div class="amt pos">'+money(total)+'</div>'+
@@ -5782,7 +5793,9 @@ function personReportSheet(p){
           '</div><div class="s">'+esc(t("paymentMethod"))+": "+esc(paymentsLabel(purchaseAllPayments(x), x.source))+
           '</div><div class="s">'+esc(t("paidToSupplier"))+": "+money(purchasePaid(x))+
           (purchaseDue(x) > 0 ? ' · <span class="due-text">'+esc(t("due"))+": "+money(purchaseDue(x))+"</span>" : "")+
-          '</div></div><div class="amt neg">'+money(Math.abs(x.amount))+"</div></div>").join("")+"</div>"+
+          "</div>"+buyCorrectionNoteHtml(x.buyCorrection)+
+          (canBuyCorrection() ? '<button type="button" class="btn small secondary correction-row-btn" data-action="open-buy-correction" data-txn-id="'+x.id+'">'+icon("tag")+esc(t("buyCorrection"))+"</button>" : "")+
+          '</div><div class="amt neg">'+money(Math.abs(x.amount))+"</div></div>").join("")+"</div>"+
         '<div class="stat" style="margin-top:12px"><div class="k">'+icon("wallet")+esc(t("totalBought"))+
         " ("+buys.length+")"+'</div><div class="v">'+money(total)+"</div></div>"+
         (buys.reduce((a,x) => a + purchaseDue(x), 0) > 0
@@ -5945,11 +5958,13 @@ function stockDetailSheet(b){
           supplier ? supplierDisplay(supplier) : "", "full") : "")+
         (canAny(["balance","buyPrice"]) ? item(t("paymentMethod"),
           paymentsLabel(b.payments, b.source), "full") : "")+
-      "</div>"+
+      "</div>"+buyCorrectionNoteHtml(b.buyCorrection)+
     "</div>"+
     '<div class="sheet-actions sd-actions">'+
       (can("sell") ? '<button type="button" class="btn" data-action="sell-stock" data-id="'+b.id+'">'+
         icon("cart")+esc(t("sell"))+"</button>" : "")+
+      (canBuyCorrection() ? '<button type="button" class="btn secondary" data-action="open-buy-correction" data-batch-id="'+b.id+'">'+
+        icon("tag")+esc(t("buyCorrection"))+"</button>" : "")+
       (can("stockEditDelete") ? '<button type="button" class="btn secondary" data-action="edit-stock" data-id="'+b.id+'">'+
         icon("edit")+esc(t("editStock"))+"</button>" : "")+
       (can("stockEditDelete") ? '<button type="button" class="btn danger" data-action="delete-stock" data-id="'+b.id+'">'+
@@ -6281,7 +6296,7 @@ const MONEY_SORTS = [
 ];
 const moneyTypeLabel = type => t({
   "balance-set":"typeBalanceSet", sale:"typeSale", purchase:"typePurchase",
-  expense:"typeExpense", "purchase-edit":"typePurchaseEdit",
+  expense:"typeExpense", "purchase-edit":"typePurchaseEdit", "buy-price-correction":"typeBuyCorrection",
   "due-receive":"typeDueReceive", "due-pay":"typeDuePay",
   "sale-delete":"typeSaleDelete", "stock-delete":"typeStockDelete"
 }[type] || "typeBalanceSet");
@@ -6773,6 +6788,8 @@ function periodReportData(prefix){
   const expenses = (S.expenses || []).filter(x => inPeriod(x.date)).slice().reverse();
 
   const duePays = (S.duePayments || []).filter(dp => inPeriod(dp.date));
+  const corrections = (S.transactions || [])
+    .filter(x => x.type === "buy-price-correction" && inPeriod(x.date));
   const salesTotal = memos.reduce((a,m) => a + (m.total || 0), 0);
   /* Received in this period = sale-time payments of period memos +
      due money received in this period (whenever the sale was). */
@@ -6781,7 +6798,8 @@ function periodReportData(prefix){
   const customerDue = memos.reduce((a,m) => a + memoDue(m), 0);
   const purchaseTotal = purchases.reduce((a,x) => a + Math.abs(x.amount || 0), 0);
   const purchasePaidTotal = purchases.reduce((a,x) => a + initialPurchasePaid(x), 0) +
-    duePays.filter(dp => dp.kind === "dena").reduce((a,dp) => a + dp.amount, 0);
+    duePays.filter(dp => dp.kind === "dena").reduce((a,dp) => a + dp.amount, 0) +
+    corrections.reduce((a,x) => a - (x.amount || 0), 0);
   const supplierDue = purchases.reduce((a,x) => a + purchaseDue(x), 0);
   const expenseTotal = expenses.reduce((a,x) => a + (x.amount || 0), 0);
   const cogs = memos.reduce((a,m) => a + (m.cost || 0), 0);
@@ -6801,6 +6819,8 @@ function periodReportData(prefix){
   duePays.forEach(dp => dp.kind === "pawa"
     ? move(dp.source, dp.amount, 0) : move(dp.source, 0, dp.amount));
   expenses.forEach(x => move(x.source, 0, x.amount || 0));
+  corrections.forEach(x => (x.amount || 0) >= 0
+    ? move(x.source, x.amount, 0) : move(x.source, 0, -x.amount));
   const sourceOrder = ["cash"].concat(S.banks.map(b => b.id));
   const movement = Object.values(movementMap)
     .map(x => Object.assign(x, { net:x.moneyIn - x.moneyOut }))
@@ -6809,7 +6829,7 @@ function periodReportData(prefix){
       return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
     });
 
-  return { memos, purchases, expenses, duePays, salesTotal, received, customerDue,
+  return { memos, purchases, expenses, duePays, corrections, salesTotal, received, customerDue,
     purchaseTotal, purchasePaidTotal, supplierDue, expenseTotal, cogs,
     income:received, profit:received - cogs - expenseTotal, movement };
 }
@@ -6910,7 +6930,9 @@ function dailyReportBodyHtml(d){
       "<td><b>"+esc(c.name)+"</b>"+
       (c.phone && c.phone !== "—" ? '<span class="report-sub">'+esc(c.phone)+"</span>" : "")+"</td>"+
       "<td>"+esc(m.label)+'<span class="report-sub">'+(m.qty || items.length)+" "+esc(t("pcs"))+
-      (imeis.length ? " · IMEI: "+esc(imeis.join(", ")) : "")+"</span></td>"+
+      (imeis.length ? " · IMEI: "+esc(imeis.join(", ")) : "")+"</span>"+
+      ((m.items || []).filter(x => x.buyCorrection).map(x =>
+        '<span class="report-sub">'+esc(buyCorrectionNoteText(x.buyCorrection))+"</span>").join(""))+"</td>"+
       '<td class="num">'+money(m.total)+"</td>"+
       '<td class="num pos">'+money(initialMemoPaid(m))+"</td>"+
       '<td class="num'+(memoDue(m) > 0 ? " due" : "")+'">'+money(memoDue(m))+"</td></tr>";
@@ -6923,7 +6945,8 @@ function dailyReportBodyHtml(d){
     const imeis = purchaseImeis(x);
     return "<tr><td><b>"+esc(reportPersonName(x.personId))+"</b></td>"+
       "<td>"+esc(x.label)+'<span class="report-sub">'+(x.qty || 1)+" "+esc(t("pcs"))+
-      (imeis.length ? " · IMEI: "+esc(imeis.join(", ")) : "")+"</span></td>"+
+      (imeis.length ? " · IMEI: "+esc(imeis.join(", ")) : "")+"</span>"+
+      (x.buyCorrection ? '<span class="report-sub">'+esc(buyCorrectionNoteText(x.buyCorrection))+"</span>" : "")+"</td>"+
       '<td class="num">'+money(Math.abs(x.amount || 0))+"</td>"+
       '<td class="num">'+money(initialPurchasePaid(x))+"</td>"+
       '<td class="num'+(purchaseDue(x) > 0 ? " due" : "")+'">'+money(purchaseDue(x))+"</td></tr>";
@@ -7633,7 +7656,9 @@ const initialPurchasePaid = x =>
   initialPurchasePayments(x).reduce((a,pp) => a + (pp.amount || 0), 0);
 function purchaseAllPayments(x){
   return initialPurchasePayments(x).concat(
-    dueAllocationsFor("dena", x.id).map(al => ({ source:al.source, amount:al.amount })));
+    dueAllocationsFor("dena", x.id).map(al => ({ source:al.source, amount:al.amount })),
+    (x.correctionPayments || []).filter(pp => pp.amount < 0)
+      .map(pp => ({ source:pp.source, amount:-pp.amount })));
 }
 /* Freeze the initial payments array before due money moves, so
    legacy records (paid derived from source) never double-count. */
@@ -7703,6 +7728,385 @@ function completeDuePayment(person, kind, amount, source, note){
      auditMoneyFx(source, isPawa ? amount : -amount)]);
   return "";
 }
+/* ---- Buying-price correction after sale (md) ----
+   Supplier pore dam bodlale: buy 5 entry, pore 6, product already
+   sold 7 — profit 2 theke 1 hobe. Correction purchase total,
+   supplier due/paid, Cash/Bank (pay-now / refund) ar sold profit
+   (memo.cost) sob auto plus/minus kore, note product/sale/supplier
+   row-r pashe thake. Scope: this unit, ba same purchase-er sob unit. */
+/* BUY-CORRECTION-START */
+const canBuyCorrection = () => can("buyPrice");
+function buyCorrectionNoteText(rec){
+  if(!rec) return "";
+  let out = t("correctionNote") + " " + money(rec.oldBuy) + " → " +
+    money(rec.newBuy);
+  if(rec.profitBefore != null && rec.profitAfter != null)
+    out += " · " + t("profit") + " " + money(rec.profitBefore) +
+      " → " + money(rec.profitAfter);
+  if(rec.reason) out += " · " + rec.reason;
+  return out;
+}
+function buyCorrectionNoteHtml(rec){
+  if(!rec || !canBuyCorrection()) return "";
+  return '<div class="correction-note">' + icon("tag") + "<span>" +
+    esc(buyCorrectionNoteText(rec)) + "</span></div>";
+}
+/* Every unit of one purchase: stock batches (in stock or sold-out)
+   merged with the memo items that sold them, by batchId. Legacy
+   qty>1 batches keep remaining stock and sold items separate. */
+function collectBuyCorrectionUnits(ctx){
+  ctx = ctx || {};
+  const targetBatch = ctx.batchId
+    ? (S.stock || []).find(b => b.id === ctx.batchId) : null;
+  const targetMemo = ctx.memoId
+    ? (S.memos || []).find(m => m.id === ctx.memoId) : null;
+  const targetItem = targetMemo && Array.isArray(targetMemo.items)
+    ? targetMemo.items[Number(ctx.itemIndex) || 0] : null;
+  let txnId = ctx.txnId || (targetBatch && targetBatch.txnId) ||
+    (targetItem && targetItem.txnId) || "";
+  const txn = txnId
+    ? (S.transactions || []).find(x => x.id === txnId && x.type === "purchase")
+    : null;
+  if(txn) txnId = txn.id;
+  const units = [], byKey = {};
+  const addUnit = u => {
+    if(byKey[u.key]){ Object.assign(byKey[u.key], u); return byKey[u.key]; }
+    byKey[u.key] = u; units.push(u); return u;
+  };
+  (S.stock || []).forEach(b => {
+    const isTarget = targetBatch && b.id === targetBatch.id;
+    if(!isTarget && !(txnId && b.txnId === txnId)) return;
+    const remaining = Math.max(0, b.qty || 0);
+    addUnit({ key:"batch:" + b.id, batchId:b.id, batch:b,
+      imei:b.imei || "", label:modelLabel(modelById(b.modelId)),
+      modelId:b.modelId || "", supplierId:b.supplierId || "",
+      oldBuy:num(b.buyPrice), soldPrice:null,
+      qty:remaining > 1 ? remaining : 1, inStockQty:remaining,
+      memoId:"", itemIndex:-1 });
+  });
+  (S.memos || []).forEach(m => {
+    const items = Array.isArray(m.items) && m.items.length ? m.items
+      : (targetMemo && m.id === targetMemo.id
+          ? [{ label:m.label, imei:(m.imeis || [])[0] || "",
+               price:num(m.price), buyPrice:(m.qty ? round2((m.cost || 0) / m.qty) : num(m.cost)),
+               batchId:"", modelId:m.modelId || "", supplierId:"", txnId:"" }]
+          : []);
+    items.forEach((x, idx) => {
+      const isTarget = targetMemo && m.id === targetMemo.id &&
+        idx === (Number(ctx.itemIndex) || 0);
+      if(!isTarget && !(txnId && x.txnId === txnId)) return;
+      const batch = x.batchId
+        ? (S.stock || []).find(b => b.id === x.batchId) : null;
+      const mergeable = batch && (batch.qty || 0) <= 1 && byKey["batch:" + batch.id];
+      const key = mergeable ? "batch:" + batch.id
+        : "memo:" + m.id + ":" + idx;
+      addUnit({ key, batchId:x.batchId || (batch ? batch.id : ""),
+        batch:mergeable ? batch : (batch && (batch.qty || 0) <= 1 ? batch : null),
+        memoId:m.id, memo:m, itemIndex:idx, item:x,
+        imei:x.imei || (batch ? batch.imei || "" : ""),
+        label:x.label || m.label || (batch ? modelLabel(modelById(batch.modelId)) : "—"),
+        modelId:x.modelId || m.modelId || (batch ? batch.modelId : ""),
+        supplierId:x.supplierId || (batch ? batch.supplierId || "" : ""),
+        oldBuy:x.buyPrice != null ? num(x.buyPrice)
+          : (batch ? num(batch.buyPrice) : 0),
+        soldPrice:num(x.price), qty:1,
+        inStockQty:batch ? Math.max(0, batch.qty || 0) : 0 });
+    });
+  });
+  let target = null;
+  if(ctx.targetKey) target = units.find(u => u.key === ctx.targetKey) || null;
+  if(!target && targetMemo)
+    target = units.find(u => u.memoId === targetMemo.id &&
+      u.itemIndex === (Number(ctx.itemIndex) || 0)) || null;
+  if(!target && targetBatch)
+    target = units.find(u => u.batchId === targetBatch.id) || null;
+  if(!target) target = units[0] || null;
+  const supplierId = (txn && txn.personId) ||
+    (target && target.supplierId) ||
+    units.map(u => u.supplierId).find(Boolean) || "";
+  return { txn, txnId:txn ? txn.id : "", units, target,
+    supplierId, supplier:supplierId ? personById(supplierId) : null,
+    label:target ? target.label : (txn ? txn.label : "—") };
+}
+function buyCorrectionCalc(resolved, scope, newBuy, settlement){
+  const selected = scope === "all" ? resolved.units.slice()
+    : (resolved.target ? [resolved.target] : []);
+  const unitCount = selected.reduce((a,u) => a + (u.qty || 1), 0);
+  const totalDelta = round2(selected.reduce((a,u) =>
+    a + (num(newBuy) - num(u.oldBuy)) * (u.qty || 1), 0));
+  const sold = selected.filter(u => u.soldPrice != null);
+  const profitBefore = sold.length
+    ? round2(sold.reduce((a,u) => a + (u.soldPrice - num(u.oldBuy)), 0)) : null;
+  const profitAfter = sold.length
+    ? round2(sold.reduce((a,u) => a + (u.soldPrice - num(newBuy)), 0)) : null;
+  const txn = resolved.txn;
+  const purchaseBefore = txn ? Math.abs(txn.amount || 0)
+    : round2(resolved.units.reduce((a,u) => a + num(u.oldBuy) * (u.qty || 1), 0));
+  const paidBefore = txn ? round2(purchasePaid(txn)) : purchaseBefore;
+  const dueBefore = txn ? round2(purchaseDue(txn)) : 0;
+  let dueDelta = 0, cashDelta = 0, mode = settlement || "due";
+  if(totalDelta > 0.009){
+    if(mode === "pay"){ cashDelta = -totalDelta; }
+    else { mode = "due"; dueDelta = totalDelta; }
+  } else if(totalDelta < -0.009){
+    mode = "due-refund";
+    const dueReduce = Math.min(dueBefore, -totalDelta);
+    dueDelta = -round2(dueReduce);
+    cashDelta = round2(-totalDelta - dueReduce);   // excess refund
+  }
+  const paidAfter = round2(paidBefore - cashDelta);
+  const dueAfter = round2(dueBefore + dueDelta);
+  return { selected, unitCount, totalDelta, profitBefore, profitAfter,
+    purchaseBefore:round2(purchaseBefore),
+    purchaseAfter:round2(purchaseBefore + totalDelta),
+    paidBefore, dueBefore, paidAfter, dueAfter,
+    dueDelta:round2(dueDelta), cashDelta:round2(cashDelta), mode };
+}
+/* Apply one correction. Returns "" + record, or an error string.
+   Invariant kept: purchase total = paid + due, before and after. */
+function applyBuyCorrection(ctx, opts){
+  opts = opts || {};
+  if(!canBuyCorrection()) return { error:t("noAccess") };
+  const resolved = collectBuyCorrectionUnits(ctx);
+  if(!resolved.target || !resolved.units.length)
+    return { error:t("required") };
+  const newBuy = round2(opts.newBuy);
+  const reason = String(opts.reason || "").trim();
+  if(!(newBuy > 0)) return { error:t("buyPriceRequired") };
+  if(!reason) return { error:t("correctionReason") };
+  const scope = opts.scope === "all" && resolved.units.length > 1
+    ? "all" : "this";
+  const calc = buyCorrectionCalc(resolved, scope, newBuy, opts.settlement);
+  if(Math.abs(calc.totalDelta) <= 0.009)
+    return { error:t("correctionSamePrice") };
+  const source = String(opts.source || "");
+  if(Math.abs(calc.cashDelta) > 0.009 &&
+     source !== "cash" && !bankById(source))
+    return { error:t("selectPaySource") };
+  let txn = resolved.txn;
+  if(!txn){
+    /* Legacy unit without a purchase txn: create one from the known
+       totals (assumed fully paid) so due/paid can reconcile. */
+    txn = addTxn("purchase", -calc.purchaseBefore, resolved.label,
+      { personId:resolved.supplierId,
+        modelId:resolved.target.modelId || "",
+        qty:resolved.units.reduce((a,u) => a + (u.qty || 1), 0),
+        source:source || "cash", payments:[], paid:calc.paidBefore,
+        due:calc.dueBefore });
+    resolved.units.forEach(u => {
+      if(u.batch) u.batch.txnId = txn.id;
+      if(u.item) u.item.txnId = txn.id;
+    });
+  }
+  const now = new Date();
+  const rec = { id:uid(), at:now.getTime(), date:today(),
+    time:String(now.getHours()).padStart(2,"0") + ":" +
+      String(now.getMinutes()).padStart(2,"0"),
+    actor:moneyActor(), supplierId:resolved.supplierId,
+    supplierName:resolved.supplier ? resolved.supplier.name : "",
+    txnId:txn.id, label:resolved.label,
+    imeis:calc.selected.map(u => u.imei).filter(Boolean),
+    batchIds:calc.selected.map(u => u.batchId).filter(Boolean),
+    scope, unitCount:calc.unitCount,
+    oldBuy:round2(calc.selected[0].oldBuy), newBuy,
+    totalDelta:calc.totalDelta, settlement:calc.mode,
+    source:Math.abs(calc.cashDelta) > 0.009 ? source : "",
+    cashDelta:calc.cashDelta, dueDelta:calc.dueDelta,
+    purchaseBefore:calc.purchaseBefore, purchaseAfter:calc.purchaseAfter,
+    paidBefore:calc.paidBefore, paidAfter:calc.paidAfter,
+    dueBefore:calc.dueBefore, dueAfter:calc.dueAfter,
+    profitBefore:calc.profitBefore, profitAfter:calc.profitAfter,
+    reason };
+  /* Sold units: memo item buy price + memo cost (profit reports
+     read memo.cost), sale txn item, sold-IMEI history. */
+  const memoCostDelta = {};
+  calc.selected.forEach(u => {
+    const delta = round2((newBuy - num(u.oldBuy)) * (u.qty || 1));
+    if(u.batch){ u.batch.buyPrice = newBuy; u.batch.buyCorrection = rec; }
+    if(u.item){
+      u.item.buyPrice = newBuy; u.item.buyCorrection = rec;
+      if(u.memo) memoCostDelta[u.memo.id] =
+        round2((memoCostDelta[u.memo.id] || 0) + delta);
+    }
+  });
+  Object.keys(memoCostDelta).forEach(memoId => {
+    const m = (S.memos || []).find(x => x.id === memoId);
+    if(m) m.cost = round2((m.cost || 0) + memoCostDelta[memoId]);
+    const saleTxn = m ? findSaleTxn(m) : null;
+    if(saleTxn && Array.isArray(saleTxn.items))
+      saleTxn.items.forEach(x => {
+        const hit = calc.selected.some(u => u.memoId === memoId &&
+          ((u.batchId && x.batchId === u.batchId) ||
+           (u.imei && x.imei === u.imei)));
+        if(hit){ x.buyPrice = newBuy; x.buyCorrection = rec; }
+      });
+  });
+  (S.soldImeis || []).forEach(x => {
+    if(calc.selected.some(u => u.imei && x.imei === u.imei &&
+        (!u.memoId || x.memoId === u.memoId))){
+      x.buyPrice = newBuy; x.buyCorrection = rec;
+    }
+  });
+  /* Purchase txn: total / paid / due move together. */
+  txn.amount = -calc.purchaseAfter;
+  txn.paid = calc.paidAfter;
+  txn.due = calc.dueAfter;
+  txn.buyCorrection = rec;
+  if(Math.abs(calc.cashDelta) > 0.009){
+    if(!Array.isArray(txn.correctionPayments)) txn.correctionPayments = [];
+    txn.correctionPayments.push({ source, amount:calc.cashDelta,
+      date:today(), correctionId:rec.id });
+  }
+  (S.stock || []).filter(b => b.txnId === txn.id).forEach(b => {
+    b.paid = txn.paid; b.due = txn.due; b.payments = txn.payments;
+    b.correctionPayments = txn.correctionPayments;
+  });
+  if(!Array.isArray(S.buyPriceCorrections)) S.buyPriceCorrections = [];
+  S.buyPriceCorrections.unshift(rec);
+  if(Math.abs(calc.cashDelta) > 0.009){
+    applyMoney(source, calc.cashDelta,
+      { type:"buy-price-correction", label:resolved.label,
+        detail:(resolved.supplier ? resolved.supplier.name + " · " : "") +
+          buyCorrectionNoteText(rec) });
+    addTxn("buy-price-correction", calc.cashDelta, resolved.label,
+      { personId:resolved.supplierId, modelId:resolved.target.modelId || "",
+        qty:calc.unitCount, source, purchaseTxnId:txn.id,
+        correctionId:rec.id });
+  }
+  recordAudit("change", "buy-price-correction",
+    resolved.label + (rec.imeis.length ? " · IMEI: " + rec.imeis.join(", ") : ""),
+    reason,
+    [t("buyPrice") + ": " + money(rec.oldBuy) + " → " + money(newBuy) +
+       " × " + calc.unitCount + " " + t("correctionUnits"),
+     t("purchaseTotal") + ": " + money(calc.purchaseBefore) + " → " +
+       money(calc.purchaseAfter),
+     t("paidToSupplier") + ": " + money(calc.paidBefore) + " → " +
+       money(calc.paidAfter),
+     t("denaTaka") + ": " + money(calc.dueBefore) + " → " +
+       money(calc.dueAfter),
+     calc.profitBefore != null
+       ? t("profit") + ": " + money(calc.profitBefore) + " → " +
+         money(calc.profitAfter) : "",
+     Math.abs(calc.cashDelta) > 0.009
+       ? auditMoneyFx(source, calc.cashDelta) : ""]);
+  return { record:rec, calc };
+}
+function buyCorrectionFormContext(form){
+  return { batchId:form.dataset.batchId || "",
+    memoId:form.dataset.memoId || "",
+    itemIndex:Number(form.dataset.itemIndex || 0),
+    txnId:form.dataset.txnId || "",
+    targetKey:(form.querySelector('[name="targetKey"]') || {}).value || "" };
+}
+function updateBuyCorrectionPreview(form){
+  const host = form && form.querySelector("#buy-correction-preview");
+  if(!host) return;
+  const resolved = collectBuyCorrectionUnits(buyCorrectionFormContext(form));
+  const scopeEl = form.querySelector('[name="scope"]:checked');
+  const settleEl = form.querySelector('[name="settlement"]:checked');
+  const newBuy = num((form.querySelector('[name="newBuyPrice"]') || {}).value);
+  const calc = buyCorrectionCalc(resolved,
+    scopeEl ? scopeEl.value : "this", newBuy,
+    settleEl ? settleEl.value : "due");
+  const settleBox = form.querySelector("[data-correction-settlement]");
+  if(settleBox) settleBox.style.display = calc.totalDelta > 0.009 ? "" : "none";
+  const autoBox = form.querySelector("[data-correction-auto]");
+  if(autoBox) autoBox.style.display = calc.totalDelta < -0.009 ? "" : "none";
+  const sourceBox = form.querySelector("[data-correction-source]");
+  if(sourceBox) sourceBox.style.display =
+    Math.abs(calc.cashDelta) > 0.009 ? "" : "none";
+  const line = (k, v) => '<div class="correction-preview-row"><span>' +
+    esc(k) + "</span><b>" + esc(v) + "</b></div>";
+  host.innerHTML =
+    line(t("buyPrice"), money(resolved.target ? resolved.target.oldBuy : 0) +
+      " → " + money(newBuy) + " × " + calc.unitCount + " " +
+      t("correctionUnits")) +
+    line(t("correctionTotalDelta"),
+      (calc.totalDelta >= 0 ? "+" : "−") + money(Math.abs(calc.totalDelta))) +
+    line(t("purchaseTotal"), money(calc.purchaseBefore) + " → " +
+      money(calc.purchaseAfter)) +
+    line(t("paidToSupplier"), money(calc.paidBefore) + " → " +
+      money(calc.paidAfter)) +
+    line(t("denaTaka"), money(calc.dueBefore) + " → " +
+      money(calc.dueAfter)) +
+    (calc.profitBefore != null
+      ? line(t("profit"), money(calc.profitBefore) + " → " +
+          money(calc.profitAfter)) : "") +
+    (Math.abs(calc.cashDelta) > 0.009
+      ? line(t("correctionSource"),
+          (calc.cashDelta >= 0 ? "+" : "−") +
+          money(Math.abs(calc.cashDelta))) : "");
+}
+function openBuyCorrectionSheet(ctx){
+  if(!canBuyCorrection()) return;
+  const resolved = collectBuyCorrectionUnits(ctx || {});
+  if(!resolved.target){ toast(t("required")); return; }
+  const target = resolved.target;
+  const radio = (name, value, label, checked) =>
+    '<label class="correction-radio"><input type="radio" name="' + name +
+    '" value="' + value + '"' + (checked ? " checked" : "") +
+    "><span>" + esc(label) + "</span></label>";
+  openSheet(sheetHead("tag", t("buyCorrectionTitle"),
+      resolved.label + (target.imei ? " · IMEI: " + target.imei : "") +
+      (resolved.supplier ? " · " + resolved.supplier.name : "")) +
+    '<p class="hint" style="line-height:1.6">' + esc(t("correctionHint")) + "</p>" +
+    buyCorrectionNoteHtml(target.item && target.item.buyCorrection ||
+      target.batch && target.batch.buyCorrection ||
+      resolved.txn && resolved.txn.buyCorrection) +
+    '<form data-form="buy-correction" data-batch-id="' +
+      esc(ctx.batchId || target.batchId || "") + '" data-memo-id="' +
+      esc(ctx.memoId || target.memoId || "") + '" data-item-index="' +
+      esc(ctx.itemIndex != null ? ctx.itemIndex : target.itemIndex) +
+      '" data-txn-id="' + esc(resolved.txnId || ctx.txnId || "") +
+      '" novalidate>' +
+    (ctx.fromPurchase && resolved.units.length > 1
+      ? field(t("correctionSelectUnit"),
+          '<select name="targetKey">' + resolved.units.map(u =>
+            '<option value="' + esc(u.key) + '"' +
+            (u.key === target.key ? " selected" : "") + ">" +
+            esc(u.label + (u.imei ? " · IMEI: " + u.imei : "") + " · " +
+              (u.soldPrice != null ? t("sold") + " " + money(u.soldPrice)
+                                   : t("inStock")) + " · " +
+              t("buyPrice") + " " + money(u.oldBuy)) + "</option>").join("") +
+          "</select>")
+      : "") +
+    field(t("newBuyPrice") + " *",
+      numIn("newBuyPrice", "0", target.oldBuy)) +
+    (resolved.units.length > 1
+      ? field(t("correctionScope"),
+          radio("scope", "this", t("correctionThisUnit") +
+            (target.imei ? " (IMEI: " + target.imei + ")" : ""), true) +
+          radio("scope", "all", t("correctionAllPurchase") + " (" +
+            resolved.units.reduce((a,u) => a + (u.qty || 1), 0) + " " +
+            t("correctionUnits") + ")", false))
+      : '<input type="hidden" name="scope" value="this">') +
+    '<div data-correction-settlement>' +
+      field(t("correctionSettlement"),
+        radio("settlement", "due", t("correctionDueIncrease"), true) +
+        radio("settlement", "pay", t("correctionPayNow"), false)) +
+    "</div>" +
+    '<div data-correction-auto style="display:none"><p class="hint">' +
+      esc(t("correctionDueReduceRefund")) + "</p></div>" +
+    '<div data-correction-source style="display:none">' +
+      field(t("correctionSource"),
+        sourceCombo("correctionSource", false,
+          { selected:"cash", hideBalances:!can("balance"),
+            label:t("correctionSource") })) +
+    "</div>" +
+    '<div class="field"><label>' + esc(t("correctionReason")) + "</label>" +
+      '<textarea name="reason" rows="3" placeholder="' +
+      esc(t("correctionReasonPh")) + '"></textarea></div>' +
+    '<div class="correction-preview" id="buy-correction-preview"></div>' +
+    formActions(t("buyCorrection")) +
+    "</form>");
+  const form = document.querySelector('form[data-form="buy-correction"]');
+  if(form){
+    form.addEventListener("input", () => updateBuyCorrectionPreview(form));
+    form.addEventListener("change", () => updateBuyCorrectionPreview(form));
+    updateBuyCorrectionPreview(form);
+  }
+}
+/* BUY-CORRECTION-END */
 /* ---- Delete reversal (md): sale delete -> stock ferot + taka
    thik; stock delete -> taka plus/minus thik. ---- */
 /* Detach a fraction of due receive/pay allocations pointing at a
@@ -8207,6 +8611,8 @@ function openEditStockSheet(b){
     '<div class="field-row">'+field(t("qty"), qtyIn(b.imei ? 1 : 0))+
       field(t("buyPrice")+" *", numIn("buyPrice", "100000", b.buyPrice))+"</div>"+
     '<p class="hint" style="margin:-6px 0 12px">'+esc(t("qtyAutoHint"))+"</p>"+
+    buyCorrectionNoteHtml(b.buyCorrection)+
+    (canBuyCorrection() ? '<button type="button" class="btn small secondary correction-row-btn" data-action="open-buy-correction" data-batch-id="'+b.id+'">'+icon("tag")+esc(t("buyCorrection"))+"</button><p class=\"hint\">"+esc(t("correctionHint"))+"</p>" : "")+
     imeiField(b.imei)+
     '<div class="field-row">'+field(t("sku"), textIn("sku", t("skuPh"), b.sku))+
       field(t("sellPriceOptional"), numIn("sellPrice", t("sellPriceOptionalPh"),
@@ -9629,6 +10035,20 @@ function handleForm(form){
     if(calc.due > 0.009){ showSupplierDuePopup(payload); return; }
     completeEditStock(payload);
   }
+  else if(kind === "buy-correction"){
+    if(!canBuyCorrection()) return toast(t("noAccess"));
+    const scopeEl = form.querySelector('[name="scope"]:checked');
+    const settleEl = form.querySelector('[name="settlement"]:checked');
+    const out = applyBuyCorrection(buyCorrectionFormContext(form), {
+      newBuy:num(get("newBuyPrice")), reason:get("reason"),
+      scope:scopeEl ? scopeEl.value : get("scope"),
+      settlement:settleEl ? settleEl.value : "due",
+      source:get("correctionSource") });
+    if(out.error) return toast(out.error);
+    save(); closeSheet(); render();
+    toast(t("correctionDone") + " · " +
+      buyCorrectionNoteText(out.record));
+  }
   else if(kind === "sale"){
     if(!can("sell")) return toast(t("noAccess"));
     const phone = get("phone");
@@ -10130,6 +10550,13 @@ document.addEventListener("click", e => {
   else if(a === "edit-model"){ const m = modelById(id); if(m) openModelSheet(m); }
   else if(a === "open-stockin") openStockInSheet();
   else if(a === "edit-stock"){ const b = S.stock.find(x => x.id === id); if(b) openEditStockSheet(b); }
+  else if(a === "open-buy-correction"){
+    openBuyCorrectionSheet({ batchId:el.dataset.batchId || "",
+      memoId:el.dataset.memoId || "",
+      itemIndex:Number(el.dataset.itemIndex || 0),
+      txnId:el.dataset.txnId || "",
+      fromPurchase:!!el.dataset.txnId });
+  }
   else if(a === "delete-stock"){ const b = S.stock.find(x => x.id === id); if(b) openDeleteStockSheet(b); }
   else if(a === "delete-sale"){ const m = (S.memos || []).find(x => x.id === id); if(m) openDeleteSaleSheet(m); }
   else if(a === "audit-filter"){ auditFilter = el.dataset.v; render(); }
