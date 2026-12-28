@@ -2800,3 +2800,4 @@ html[data-theme="dark"] .report-card .tap-hint{color:#e8c877}
 .about-brand img{border-radius:14px;box-shadow:0 0 0 2px rgba(201,162,75,.65)}
 /* Toggles unchanged: ON green / OFF red (md rule) */
 }
+.cloud-save-diag{display:block;font-size:11px;opacity:.55;letter-spacing:.08em;margin-top:2px}

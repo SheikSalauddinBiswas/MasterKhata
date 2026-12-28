@@ -93,15 +93,23 @@ function createHandler({ getSql, apiKey, shopSecret }){
     if(!sql) return send(503, { error: "database_not_configured" });
 
     try{
-      await ensureTable(sql);
       if(req.method === "GET" && req.query && req.query.ping){
         /* Heartbeat for online-only data entry: proves the server +
            database are reachable without shipping the whole state. */
-        const rows = await sql`SELECT updated_at, revision FROM masterkhata_state WHERE id = 1`;
+        let rows;
+        try{
+          rows = await sql`SELECT updated_at, revision FROM masterkhata_state WHERE id = 1`;
+        }catch(e){
+          /* Fresh database: create once, then answer the ping.
+             Normal pings skip DDL entirely (cold-start speed). */
+          await ensureTable(sql);
+          rows = await sql`SELECT updated_at, revision FROM masterkhata_state WHERE id = 1`;
+        }
         return send(200, { ok: true, ping: true,
           updatedAt: rows.length ? rows[0].updated_at : null,
           version: rows.length ? Number(rows[0].revision) : null });
       }
+      await ensureTable(sql);
       if(req.method === "GET"){
         const rows = await sql`SELECT data, updated_at, revision FROM masterkhata_state WHERE id = 1`;
         if(!rows.length) return send(200, { data: null, updatedAt: null, version: null });
@@ -162,7 +170,8 @@ function createHandler({ getSql, apiKey, shopSecret }){
       res.setHeader("Allow", "GET, PUT");
       return send(405, { error: "method_not_allowed" });
     }catch(err){
-      return send(500, { error: "database_error" });
+      return send(500, { error: "database_error",
+        code: String((err && err.code) || "").slice(0, 24) });
     }
   };
 }

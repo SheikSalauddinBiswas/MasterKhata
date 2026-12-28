@@ -6,17 +6,10 @@
      MASTERKHATA_API_KEY      shop API key (command polls need it)
    With master env unset this returns {linked:false} and the site
    works exactly as before. */
-import { neon } from "@neondatabase/serverless";
 import { createMasterHandler } from "./_masterCore.js";
 import { loadStateData } from "./_stateCore.js";
+import { getSql } from "./_db.js";
 
-let sqlClient = null;
-function getSql(){
-  const url = process.env.DATABASE_URL;
-  if(!url) return null;
-  if(!sqlClient) sqlClient = neon(url);
-  return sqlClient;
-}
 
 /* Neon-backed login guard: one row per role+username(+IP),
    5 wrong = 15 minute lock (logic in _masterCore.js). */

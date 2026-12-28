@@ -170,3 +170,20 @@ MasterKhata/
 - Stock quantity = IMEI count fix: Quantity field readonly/display only — 1 IMEI = qty 1, 2 IMEI = qty 2 (chip add/remove, typed IMEI, buy price change-e total buying cost + payment auto-suggest live update). Save-e qty kokhono typed quantity theke neowa hoy na, IMEI list thekei hoy; edit-stock-eo 1 IMEI = qty 1.
 - **Login guard:** ek ID (Admin ba prottek staff) porpor **5 bar vul password/PIN** dile oi ID **15 minute lock** — notun phone-e server (Neon `masterkhata_login_guard` table, ID+IP onujayi) ar cached login-e phone-e eki niyom; lock thakle thik password dileo dhoka jabe na, koto minute baki shanto Bangla/English message-e dekhabe, Master Admin-e request-o jabe na. Thik password dile counter reset hoye jay.
 - **Unique theme (ink-teal-gold):** MasterKhata-r nijer porichoy — generic mint-green POS look na. Deep ink `#07181c` header/hero gradient teal `#0a7a63` porjonto, thin gold `#c9a24b` accent line/crown touch (MK/MA logo theke), warm ivory `#f6f3ec` light background, night `#0a1214`. Card white radius 20 gold-teal hairline border, squircle (radius 14) ink icon medallion-e teal/gold icon, primary button ink-teal gradient pill gold underline, bottom nav ink gold active indicator, header-er curved bottom edge. Layout/function/slim button/toggle (ON green, OFF red) ager motoi; print memo/report sada-i thake (theme sudhu screen-e).
+
+
+## Cloud save robustness (2026-12-28)
+
+- Database URL aliases accepted: `DATABASE_URL`, `DATABASE_URL_UNPOOLED`,
+  `POSTGRES_URL`, `POSTGRES_URL_NON_POOLING`, `POSTGRES_PRISMA_URL`
+  (shared `api/_db.js` for state + master routes).
+- Large state saves no longer use browser `keepalive` (64KB cap made
+  photo-heavy saves fail like a database error); only tiny saves do.
+- Calm auto-retry up to ~30s for Neon cold starts; one failed ping no
+  longer flips the shop to Reconnecting (two in a row required).
+- On 401 the device token is refreshed once from Master Admin before
+  any API-key prompt. Try-again card shows a small diagnostic code
+  (CS-NET / CS-500 / CS-401 / CS-409 / CS-BIG).
+- Version conflict on a model/option-only entry merges those additions
+  into the latest cloud state and re-pushes; money/stock entries are
+  never auto-merged and still ask to re-check. Nothing is overwritten.

@@ -905,7 +905,7 @@ let cloudCheckPending = /^https?:$/.test(location.protocol);
 let connectionState = location.protocol === "file:" ? "local" : "checking";
 let confirmedStateJson = null;   // last state the cloud confirmed
 let cloudPushPromise = null, cloudPushQueued = false;
-let pingInFlight = false, lastPushError = "";
+let pingInFlight = false, lastPushError = "", pingFailStreak = 0;
 let mutationTxn = null;          // {id,beforeJson,context,afterJson,failed,phase,startedAt}
 let mutationSeq = 0;
 let preMutationContext = null;   // captured at submit/click, before mutation
@@ -1413,12 +1413,15 @@ async function pushCloudOnce(){
     return false;
   }
   try{
+    const body = JSON.stringify({ data: JSON.parse(sentJson),
+      expectedVersion: cloudVersion === undefined ? null : cloudVersion });
     const res = await fetchWithTimeout("/api/state", {
-      method: "PUT", headers: syncHeaders(),
-      body: JSON.stringify({ data: JSON.parse(sentJson),
-        expectedVersion: cloudVersion === undefined ? null : cloudVersion }),
-      keepalive: true
-    }, 20000);
+      method: "PUT", headers: syncHeaders(), body,
+      /* keepalive bodies are capped ~64KB by browsers: a state
+         with photos silently throws and looks like a database
+         failure. Only tiny saves may use keepalive. */
+      keepalive: body.length < 60000
+    }, 30000);
     if(res.ok){
       cloudAvailable = true; lastPushError = "";
       try{
@@ -1433,9 +1436,23 @@ async function pushCloudOnce(){
       setSyncStatus("cloud");
       return true;
     }
-    if(res.status === 401 && await askApiKey()){
+    if(res.status === 401){
+      /* Expired/replaced device token: refresh it once from
+         Master Admin and retry before ever asking for the key. */
+      if(await refreshDeviceTokenOnce()){
+        cloudSavePending = true;
+        return pushCloudOnce();
+      }
+      if(await askApiKey()){
+        cloudSavePending = true;
+        return pushCloudOnce();
+      }
+      lastPushError = "http401";
+      cloudAvailable = true;
+      setConnection("online");
       cloudSavePending = true;
-      return pushCloudOnce();
+      setSyncStatus("local");
+      return false;
     }
     if(res.status === 409){
       /* Another phone saved first. Overwrite NOTHING; do not adopt
@@ -1452,6 +1469,10 @@ async function pushCloudOnce(){
       return false;
     }
     lastPushError = res.status === 400 ? "tooLarge" : "http" + res.status;
+    try{
+      const ep = await res.clone().json();
+      if(ep && ep.code) lastPushError += ":" + String(ep.code).slice(0, 16);
+    }catch(e){}
     if(res.status === 404 || res.status === 503) cloudAvailable = false;
     /* 400 = server reached but state too large; anything else means
        the server is not reachable for entry right now. */
@@ -1462,6 +1483,24 @@ async function pushCloudOnce(){
   }
   cloudSavePending = true;   // unsynced flag stays until confirmed
   setSyncStatus("local");
+  return false;
+}
+let deviceTokenRefreshTriedAt = 0;
+async function refreshDeviceTokenOnce(){
+  const now = Date.now();
+  if(now - deviceTokenRefreshTriedAt < 30000) return false;
+  deviceTokenRefreshTriedAt = now;
+  const idn = sessionDeviceIdentity();
+  if(!idn || deviceAuth) return false;
+  try{
+    const data = await masterCall("device-auth-status",
+      deviceAuthFields(idn.role, idn.username));
+    if(data && data.ok && data.delivered &&
+       data.status === "approved" && data.deviceToken){
+      storeDeviceToken(idn.role, idn.username, data.deviceToken);
+      return true;
+    }
+  }catch(e){}
   return false;
 }
 async function askApiKey(){
@@ -1495,8 +1534,9 @@ async function pingCloud(){
   pingInFlight = true;
   try{
     const res = await fetchWithTimeout("/api/state?ping=1",
-      { headers: syncHeaders() }, 8000);
+      { headers: syncHeaders() }, 12000);
     if(res.ok){
+      pingFailStreak = 0;
       cloudAvailable = true;
       setConnection("online");
       let remoteVersion;
@@ -1521,11 +1561,18 @@ async function pingCloud(){
       setTimeout(() => pingCloud(), 0);
     }else{
       if(res.status === 404 || res.status === 503) cloudAvailable = false;
-      setConnection("offline");
+      /* One slow/cold ping must not flip a working shop to
+         Reconnecting: require two failures in a row. */
+      if(++pingFailStreak >= 2 || connectionState !== "online")
+        setConnection("offline");
+      else setTimeout(() => pingCloud(), 2500);
     }
   }catch(e){
-    if(deviceAuthEpoch === epochAtStart) setConnection("offline");
-    else setTimeout(() => pingCloud(), 0);
+    if(deviceAuthEpoch !== epochAtStart)
+      setTimeout(() => pingCloud(), 0);
+    else if(++pingFailStreak >= 2 || connectionState !== "online")
+      setConnection("offline");
+    else setTimeout(() => pingCloud(), 2500);
   }finally{ pingInFlight = false; }
 }
 
@@ -2079,6 +2126,7 @@ function showCloudSaveOverlay(state){
     "<b>"+esc(t("cloudSaveFailed"))+"</b>" +
     "<span>"+esc(lastPushError === "tooLarge"
       ? t("syncTooLarge") : t("cloudSaveCalm"))+"</span>" +
+    '<small class="cloud-save-diag">'+esc(cloudSaveDiag())+"</small>" +
     '<div class="cloud-save-actions">' +
     '<button type="button" class="btn secondary" id="cloud-save-cancel">'+
       esc(t("cancelEntry"))+"</button>" +
@@ -2088,6 +2136,14 @@ function showCloudSaveOverlay(state){
   if(retry) retry.addEventListener("click", retryCloudMutation);
   const cancel = document.getElementById("cloud-save-cancel");
   if(cancel) cancel.addEventListener("click", cancelCloudMutation);
+}
+function cloudSaveDiag(){
+  const e = String(lastPushError || "");
+  if(e === "tooLarge") return "CS-BIG";
+  if(e === "conflict") return "CS-409";
+  if(e === "network") return "CS-NET";
+  if(e.startsWith("http")) return "CS-" + e.slice(4).replace(":", "-");
+  return "CS-TRY";
 }
 const cloudWait = ms => new Promise(r => setTimeout(r, ms));
 function hideCloudSaveOverlay(){
@@ -2126,7 +2182,7 @@ function startCloudMutation(){
    minimum display so the overlay never flashes, then a short
    "Saved to cloud ✓" tick before closing. */
 async function runCloudMutationPush(txnId){
-  const delays = [600, 1200, 2400];
+  const delays = [800, 1600, 3000, 5000, 8000, 12000]; // ~30s calm auto-retry (Neon cold start)
   for(let attempt = 0; ; attempt++){
     const ok = await pushCloudState();
     if(!mutationTxn || mutationTxn.id !== txnId) return;
@@ -2138,7 +2194,8 @@ async function runCloudMutationPush(txnId){
       await handleCloudConflict(txnId);
       return;
     }
-    if(lastPushError === "tooLarge" || attempt >= delays.length){
+    if(lastPushError === "tooLarge" || lastPushError === "http401" ||
+       attempt >= delays.length){
       mutationTxn.failed = true;
       mutationTxn.phase = "failed";
       showCloudSaveOverlay("failed");   // calm card; data kept unconfirmed
@@ -2259,6 +2316,41 @@ function restoreMutationContext(ctx){
 /* Save conflict: another phone saved first. This entry was NOT
    written over theirs. Load the latest data, restore the form with
    its typed values, and calmly ask to re-check/re-enter it. */
+
+/* Safe conflict merge: if this entry ONLY added models / master
+   options / audit rows (e.g. model save while another phone saved),
+   union those additions into the latest cloud state and push again.
+   Any money/stock/people change is never auto-merged. */
+function mergeSafeEntry(before, after, latest){
+  const SAFE = ["models","brandOptions","ramOptions","storageOptions",
+    "colorOptions","variantOptions","expenseHeads","auditLog"];
+  const keys = new Set([...Object.keys(before||{}),
+    ...Object.keys(after||{})]);
+  for(const k of keys){
+    if(JSON.stringify(before[k]) !== JSON.stringify(after[k]) &&
+       !SAFE.includes(k)) return null;
+  }
+  const out = JSON.parse(JSON.stringify(latest));
+  let added = 0;
+  for(const k of SAFE){
+    const b = Array.isArray(before[k]) ? before[k] : [];
+    const a = Array.isArray(after[k]) ? after[k] : [];
+    const cur = Array.isArray(out[k]) ? out[k] : [];
+    const seen = new Set(cur.map(x =>
+      x && typeof x === "object" ? (x.id || JSON.stringify(x))
+                                 : String(x).toLowerCase()));
+    for(const item of a){
+      const id = item && typeof item === "object"
+        ? (item.id || JSON.stringify(item)) : String(item).toLowerCase();
+      const wasThere = b.some(x =>
+        (x && typeof x === "object" ? (x.id || JSON.stringify(x))
+          : String(x).toLowerCase()) === id);
+      if(!wasThere && !seen.has(id)){ cur.push(item); seen.add(id); added++; }
+    }
+    out[k] = cur;
+  }
+  return added ? out : null;
+}
 async function handleCloudConflict(txnId){
   if(!mutationTxn || mutationTxn.id !== txnId) return;
   const txn = mutationTxn;
@@ -2277,6 +2369,26 @@ async function handleCloudConflict(txnId){
     showCloudSaveOverlay("failed");
     return;
   }
+  /* Model/option-only entry: merge into latest and re-push so
+     md does not lose the model he just saved. */
+  try{
+    const merged = txn.beforeJson && txn.afterJson
+      ? mergeSafeEntry(JSON.parse(txn.beforeJson),
+          JSON.parse(txn.afterJson), S) : null;
+    if(merged){
+      S = Object.assign(defaultState(), merged);
+      normalizeState();
+      try{ localStorage.setItem(LS_KEY, JSON.stringify(S)); }catch(e){}
+      mutationTxn = txn;
+      txn.failed = false; txn.phase = "saving";
+      txn.afterJson = JSON.stringify(S);
+      txn.startedAt = Date.now();
+      markUnsynced(); cloudSavePending = true;
+      render();
+      runCloudMutationPush(txn.id);
+      return;
+    }
+  }catch(e){}
   restoreMutationContext(txn.context);
   showToastNow(t("cloudConflict"), 6500);
 }
