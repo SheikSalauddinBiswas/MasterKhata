@@ -196,3 +196,7 @@ Supplier পরে কেনা দাম বদলালে (যেমন entry
 ## Payment reminder ticker + popup (2026-12-29)
 
 Next payment date-এর **৩ দিন আগে থেকে** (আর overdue থাকলে Master Admin নতুন date set না করা পর্যন্ত) header-এর নিচে **পাতলা হলুদ ticker line**-এ ডান থেকে বামে scroll করে লেখা যাবে: "পরবর্তী পেমেন্টের তারিখ: 30 Dec • 3 দিন বাকি" (Bangla/English; due দিনে "আজকেই payment due", overdue হলে কত দিন overdue)। পাশের **× (cross)** চাপলে ওই login session-এর জন্য বন্ধ হবে, কিন্তু **logout করে আবার login করলেই আবার আসবে** — যতক্ষণ না Master Admin next payment date reset করে দূরে সরিয়ে দিচ্ছে। **Due date-এর দিনে দুপুর ১২টা আর বিকাল ৪টায় popup** আসবে (app খোলা/login থাকলে; ওই সময়ের পরে login করলে missed popup-টা একবার দেখাবে, প্রতি slot প্রতি login session-এ একবারই), cross/OK চাপলে কেটে যাবে; overdue থাকলে প্রতিদিন ১২টা/৪টায় আবার আসবে। Payment date About-এ **view-only** (lock note সহ) — change শুধু Master Admin থেকে। Reduced-motion setting থাকলে ticker scroll না করে static লেখা দেখাবে।
+
+## Radio/tick + ticker cross fix (2026-12-29)
+
+কেনা দাম correction sheet-এ "শুধু এই unit / একই purchase-এর সব unit" radio option-গুলো লম্বা ফাঁকা oval হয়ে text-এর উপরে উঠে যাচ্ছিল (generic form-input style radio-তেও লেগে যাচ্ছিল) — এখন app-এর সব plain radio/checkbox ছোট গোল (~20px), label-এর পাশে এক লাইনে, selected হলে ভরা tick/dot দেখা যাবে, row-তে tap করলেই select হবে (toggle switch আগের মতোই)। Payment ticker-এর cross (×) এখন **solid লাল গোল background-এ bold সাদা X**, ডান পাশে fixed, ticker-এর লেখা তার নিচে যাবে না, tap target বড় (38px) — হলুদ line-এর উপর স্পষ্ট দেখা যাবে।
