@@ -346,13 +346,18 @@ const T = {
     backupDecrypting:'Backup decrypt হচ্ছে…', backupEncrypting:'Backup encrypt হচ্ছে…',
     backupCryptoUnavailable:'এই browser-এ encryption পাওয়া যাচ্ছে না — HTTPS-এ খুলে আবার চেষ্টা করুন',
     restorePasswordHint:'Encrypted backup — decrypt করতে backup password (admin password) দিন। তারপর বর্তমান admin password দিয়ে confirm করে Restore hold করুন।',
-    aboutHint:'Software-এর version, এখন কোন mode-এ চলছে, admin unique ID আর payment date — শুধু admin দেখতে পারবে। Mode শুধু Master Admin থেকে change হয়।',
+    aboutHint:'Software-এর version, এখন কোন mode-এ চলছে, admin unique ID আর payment date — শুধু admin দেখতে পারবে। Mode আর payment date শুধু Master Admin থেকে change হয়, এখানে শুধু দেখা যাবে।',
     softwareVersion:'Software version', softwareStatus:'Status (mode)',
     statusDemo:'Demo', statusTesting:'Testing', statusProduction:'Production',
     adminUniqueId:'Admin Unique ID', lastPaymentDate:'Last payment date',
     nextPaymentDate:'Next payment date', notSet:'Set করা নেই',
     copyId:'Copy', idCopied:'Admin Unique ID copy হয়েছে', copyFailed:'Copy হয়নি — ID-টা চেপে ধরে copy করুন',
-    savePaymentDates:'Payment date save করুন', aboutSaved:'About save হয়েছে',
+    paymentMasterOnly:'Payment date শুধু Master Admin থেকে change হয় — এখানে change করা যাবে না',
+    payNextLabel:'পরবর্তী পেমেন্টের তারিখ', payDueTodayShort:'আজকেই payment due',
+    payDayLeftShort:'আর ১ দিন বাকি', payDaysLeftShort:'দিন বাকি',
+    payDayOverdueShort:'১ দিন overdue', payDaysOverdueShort:'দিন overdue',
+    payPopupTitle:'Payment reminder', payPopupBody:'আপনার subscription-এর payment due হয়েছে। অনুগ্রহ করে payment করে দিন — নতুন next payment date Master Admin থেকে set হলেই এই reminder বন্ধ হয়ে যাবে।',
+    payDismiss:'Reminder বন্ধ করুন',
     paymentDueToday:'আজকেই payment due', paymentDayLeft:'আর ১ দিন বাকি',
     paymentDaysLeft:'দিন বাকি', paymentDayOverdue:'১ দিন overdue', paymentDaysOverdue:'দিন overdue',
     masterLink:'Master link', masterConnected:'Connected', masterNotLinked:'Not linked',
@@ -676,13 +681,18 @@ const T = {
     backupDecrypting:'Decrypting backup…', backupEncrypting:'Encrypting backup…',
     backupCryptoUnavailable:'Encryption is not available in this browser — open the site over HTTPS and try again',
     restorePasswordHint:'Encrypted backup — enter the backup password (admin password) to decrypt it. Then confirm with the current admin password and hold Restore.',
-    aboutHint:'Software version, the mode it is running in, the admin unique ID and payment dates — admin only. Mode is changed only from Master Admin.',
+    aboutHint:'Software version, the mode it is running in, the admin unique ID and payment dates — admin only. Mode and payment dates are changed only from Master Admin; here they are view-only.',
     softwareVersion:'Software version', softwareStatus:'Status (mode)',
     statusDemo:'Demo', statusTesting:'Testing', statusProduction:'Production',
     adminUniqueId:'Admin Unique ID', lastPaymentDate:'Last payment date',
     nextPaymentDate:'Next payment date', notSet:'Not set',
     copyId:'Copy', idCopied:'Admin Unique ID copied', copyFailed:'Copy failed — long-press the ID to copy it',
-    savePaymentDates:'Save payment dates', aboutSaved:'About saved',
+    paymentMasterOnly:'Payment dates are changed only from Master Admin — they cannot be changed here',
+    payNextLabel:'Next payment date', payDueTodayShort:'payment due today',
+    payDayLeftShort:'1 day left', payDaysLeftShort:'days left',
+    payDayOverdueShort:'1 day overdue', payDaysOverdueShort:'days overdue',
+    payPopupTitle:'Payment reminder', payPopupBody:'Your subscription payment is due. Please make the payment — this reminder stops as soon as Master Admin sets the new next payment date.',
+    payDismiss:'Dismiss reminder',
     paymentDueToday:'Payment due today', paymentDayLeft:'1 day left',
     paymentDaysLeft:'days left', paymentDayOverdue:'1 day overdue', paymentDaysOverdue:'days overdue',
     masterLink:'Master link', masterConnected:'Connected', masterNotLinked:'Not linked',
@@ -800,6 +810,148 @@ function normalizeAbout(){
   S.about = a;
   return a;
 }
+
+/* ---------------- Payment reminder (md, 2026-12-29) ----------------
+   Next payment date is VIEW-ONLY in MasterKhata; only a Master
+   Admin set-payment-dates command changes it. From 3 days before
+   the date (and while overdue, until Master Admin resets it) a
+   thin yellow ticker scrolls right-to-left under the header.
+   The cross dismisses it for THIS login session only — every
+   logout -> login brings it back. On the due date itself (and
+   every overdue day) a popup shows at 12:00 and 16:00 local
+   time, once per slot per login session; logging in after a
+   slot time shows that missed slot once. */
+const PAY_EPOCH_KEY = "masterkhata_pay_epoch";
+const PAY_DISMISS_KEY = "masterkhata_pay_ticker_dismissed";
+const PAY_POPUP_KEY = "masterkhata_pay_popup_shown";
+function payStoreGet(k){ try{ return sessionStorage.getItem(k) || ""; }catch(e){ return ""; } }
+function payStoreSet(k,v){ try{ if(v) sessionStorage.setItem(k,v); else sessionStorage.removeItem(k); }catch(e){} }
+function paySessionEpoch(){
+  let e = payStoreGet(PAY_EPOCH_KEY);
+  if(!e){ e = Date.now().toString(36) + Math.random().toString(36).slice(2,8); payStoreSet(PAY_EPOCH_KEY, e); }
+  return e;
+}
+/* Called from setSession(): a fresh login (or a different user)
+   starts a new reminder session; logout clears it, so the next
+   login always sees the ticker/popup again. */
+function payReminderSessionChanged(before, sess){
+  if(!sess){ payStoreSet(PAY_EPOCH_KEY,""); payStoreSet(PAY_DISMISS_KEY,""); payStoreSet(PAY_POPUP_KEY,""); return; }
+  if(JSON.stringify(before || null) !== JSON.stringify(sess)){
+    payStoreSet(PAY_EPOCH_KEY,""); payStoreSet(PAY_DISMISS_KEY,""); payStoreSet(PAY_POPUP_KEY,"");
+    paySessionEpoch();
+  }
+}
+/* Whole calendar days from `now`'s local date to the payment
+   date: 3/2/1 = days left, 0 = due today, negative = overdue. */
+function paymentDaysLeft(nextDate, now){
+  if(!validDateStr(nextDate)) return null;
+  const d = now ? new Date(now) : new Date();
+  d.setHours(0,0,0,0);
+  return Math.round((new Date(nextDate + "T00:00:00") - d) / 86400000);
+}
+function paymentReminderInfo(now){
+  const next = S.about && S.about.nextPaymentDate;
+  const days = paymentDaysLeft(next, now);
+  if(days === null || days > 3) return null;   // reset beyond window = no reminder
+  return { date: next, days };
+}
+function paymentDaysPhrase(days){
+  if(days === 0) return t("payDueTodayShort");
+  if(days === 1) return t("payDayLeftShort");
+  if(days > 1) return days + " " + t("payDaysLeftShort");
+  if(days === -1) return t("payDayOverdueShort");
+  return (-days) + " " + t("payDaysOverdueShort");
+}
+function paymentShortDate(v){
+  return new Date(v + "T00:00:00").toLocaleDateString(
+    S.lang === "bn" ? "bn-BD" : "en-GB", { day:"numeric", month:"short" });
+}
+function paymentReminderText(info){
+  return t("payNextLabel") + ": " + paymentShortDate(info.date) +
+    " \u2022 " + paymentDaysPhrase(info.days);
+}
+function paymentTickerHtml(){
+  const info = paymentReminderInfo();
+  if(!info) return "";
+  if(payStoreGet(PAY_DISMISS_KEY) === paySessionEpoch() + "|" + info.date) return "";
+  const text = paymentReminderText(info);
+  /* Text duplicated for a seamless marquee loop; the copy is
+     aria-hidden so screen readers hear it once. */
+  return '<div class="pay-ticker" role="status" aria-label="'+esc(text)+'">' +
+    '<div class="pay-ticker-track"><span>'+esc(text)+'</span>' +
+    '<span aria-hidden="true">'+esc(text)+'</span></div>' +
+    '<button type="button" class="pay-ticker-x" data-action="dismiss-pay-ticker" ' +
+    'aria-label="'+esc(t("payDismiss"))+'">'+icon("x")+"</button></div>";
+}
+/* Slots reached today (due date or overdue only): 12:00, 16:00. */
+function paymentPopupSlotsDue(now, days){
+  if(days === null || days > 0) return [];
+  const h = (now ? new Date(now) : new Date()).getHours();
+  const slots = [];
+  if(h >= 12) slots.push("12");
+  if(h >= 16) slots.push("16");
+  return slots;
+}
+function closePaymentPopup(){
+  const ov = document.getElementById("pay-popup");
+  if(ov) ov.remove();
+  if(typeof navRemoveOverlayEntry === "function") navRemoveOverlayEntry("popup", "payment");
+}
+function showPaymentPopup(info){
+  if(document.getElementById("pay-popup")) return;
+  const ov = document.createElement("div");
+  ov.id = "pay-popup"; ov.className = "dup-popup-overlay";
+  ov.innerHTML = '<div class="dup-popup pay-popup" role="alertdialog" aria-modal="true" aria-labelledby="pay-popup-title">' +
+    '<button type="button" class="pay-popup-x" data-action="close-pay-popup" aria-label="'+
+      esc(t("payDismiss"))+'">'+icon("x")+"</button>" +
+    '<div class="dup-popup-icon">'+icon("calendar")+"</div>" +
+    '<h2 id="pay-popup-title">'+esc(t("payPopupTitle"))+"</h2>" +
+    '<p class="dup-popup-body">'+esc(t("payPopupBody"))+"</p>" +
+    '<p class="dup-popup-imei pay-popup-date">'+esc(paymentReminderText(info))+"</p>" +
+    '<button type="button" class="btn dup-popup-ok" data-action="close-pay-popup">'+
+      esc(t("ok"))+"</button></div>";
+  document.body.appendChild(ov);
+  if(typeof navOverlayOpened === "function")
+    navOverlayOpened({ type:"popup", popupKind:"payment", element:ov });
+  const ok = ov.querySelector(".dup-popup-ok");
+  if(ok && ok.focus) ok.focus();
+}
+/* Minute check (timer + visibility + after render/login): shows
+   each reached 12:00/16:00 slot once per login session. Defers
+   while a sheet/scanner/save overlay is open so it never covers
+   a half-typed entry; the next check shows it. */
+function checkPaymentReminderPopup(){
+  try{
+    if(typeof getSession !== "function" || !getSession()) return;
+    if(typeof cloudCheckPending !== "undefined" && cloudCheckPending) return;
+    if(typeof deviceAuth !== "undefined" && deviceAuth) return;
+    const info = paymentReminderInfo();
+    if(!info){ if(document.getElementById("pay-popup")) closePaymentPopup(); return; }
+    const slots = paymentPopupSlotsDue(new Date(), info.days);
+    if(!slots.length) return;
+    const todayKey = new Date().toDateString();
+    let shown = [];
+    try{ shown = JSON.parse(payStoreGet(PAY_POPUP_KEY) || "[]"); }catch(e){ shown = []; }
+    const epoch = paySessionEpoch();
+    const due = slots.filter(sl =>
+      !shown.includes(epoch + "|" + info.date + "|" + todayKey + "|" + sl));
+    if(!due.length) return;
+    if(document.getElementById("pay-popup")) return;
+    const sheetHost = document.getElementById("sheet-host");
+    if(sheetHost && sheetHost.querySelector(".sheet")) return;      // defer
+    if(document.querySelector(".scanner-overlay, #cloud-save-overlay")) return;
+    due.forEach(sl => shown.push(epoch + "|" + info.date + "|" + todayKey + "|" + sl));
+    payStoreSet(PAY_POPUP_KEY, JSON.stringify(shown.slice(-20)));
+    showPaymentPopup(info);
+  }catch(e){}
+}
+if(typeof setInterval !== "undefined" && typeof document !== "undefined"){
+  setInterval(checkPaymentReminderPopup, 30000);
+  document.addEventListener("visibilitychange", () => {
+    if(!document.hidden) checkPaymentReminderPopup();
+  });
+}
+
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 const today = () => new Date().toISOString().slice(0, 10);
 
@@ -2427,7 +2579,7 @@ const ENTRY_ACTIONS = new Set([
 const ENTRY_FORMS = new Set([
   "setup-admin","change-admin-password","edit-head","edit-opt","model",
   "add-opt","stockin","edit-stock","sale","person","bank","bank-balance",
-  "set-cash","add-head","expense","shop-settings","staff","due-payment","about-payment","buy-correction"
+  "set-cash","add-head","expense","shop-settings","staff","due-payment","buy-correction"
 ]);
 function gateEntry(e, kind){
   if(location.protocol === "file:") return true;
@@ -2878,6 +3030,7 @@ function setSession(sess){
   try{ if(sess) sessionStorage.setItem(SESSION_KEY, JSON.stringify(sess)); else sessionStorage.removeItem(SESSION_KEY); }catch(e){}
   if(JSON.stringify(before) !== JSON.stringify(getSession()))
     navAuthResetPending = true;   // login/logout: new history epoch
+  payReminderSessionChanged(before, sess);
   applySession();
 }
 function applySession(){
@@ -4520,7 +4673,7 @@ function render(){
       /* Header right side: ONLY logout. Language + Day/Night live in
          Settings (and on the login/setup screen for staff). */
       '<button class="icon-btn" data-action="logout" aria-label="'+esc(t("logout"))+'" title="'+esc(t("logout"))+'">'+icon("logout")+"</button>" +
-    "</header>" + connectionBannerHtml() +
+    "</header>" + paymentTickerHtml() + connectionBannerHtml() +
     '<main class="main"><div class="view" id="view">'+renderView()+
       '<footer class="app-footer">'+creditHtml()+"</footer></div></main>" +
     '<nav class="tabbar">' + tabs.map(([v,ic]) =>
@@ -4529,6 +4682,7 @@ function render(){
 
   scrollActiveSeg();
   navSyncAfterRender();
+  setTimeout(checkPaymentReminderPopup, 0);
 }
 function renderView(){
   if(view === "stock") return viewStock();
@@ -6161,13 +6315,10 @@ function aboutHtml(){
         pill("demo") + pill("testing") + pill("production") +
       '</div><p class="muted about-mode-note">'+icon("lock")+
         esc(t("modeMasterOnly"))+"</p></div></div>" +
-    '<form data-form="about-payment" class="card" style="padding:16px;margin-top:12px">' +
-    field(t("lastPaymentDate"),
-      '<input type="date" name="lastPaymentDate" value="'+esc(a.lastPaymentDate)+'">') +
-    field(t("nextPaymentDate"),
-      '<input type="date" name="nextPaymentDate" value="'+esc(a.nextPaymentDate)+'">') +
-    '<button type="submit" class="btn">'+icon("check")+
-      esc(t("savePaymentDates"))+"</button></form>";
+    /* Payment dates are view-only here (md): only Master Admin
+       changes them; its set-payment-dates command updates About. */
+    '<p class="muted about-mode-note" style="margin-top:12px">'+icon("lock")+
+      esc(t("paymentMasterOnly"))+"</p>";
 }
 /* Settings hide/show accordion: every section starts hidden —
    only its name row (icon + name + small summary + chevron) shows,
@@ -9877,23 +10028,6 @@ function handleForm(form){
     if(get("newPassword") !== get("confirmPassword")) return toast(t("passwordMismatch"));
     S.adminPassword = get("newPassword"); save(); render(); toast(t("passwordChanged"));
   }
-  else if(kind === "about-payment"){
-    if(isStaff()) return;
-    const a = normalizeAbout();
-    const last = get("lastPaymentDate"), next = get("nextPaymentDate");
-    if((last && !validDateStr(last)) || (next && !validDateStr(next)))
-      return toast(t("required"));
-    if(last !== a.lastPaymentDate || next !== a.nextPaymentDate){
-      const fx = [];
-      if(last !== a.lastPaymentDate)
-        fx.push(t("lastPaymentDate")+": "+(a.lastPaymentDate || "—")+" → "+(last || "—"));
-      if(next !== a.nextPaymentDate)
-        fx.push(t("nextPaymentDate")+": "+(a.nextPaymentDate || "—")+" → "+(next || "—"));
-      a.lastPaymentDate = last; a.nextPaymentDate = next;
-      recordAudit("change", "about", t("about"), "", fx);
-    }
-    save(); render(); toast(t("aboutSaved"));
-  }
   else if(kind === "edit-head"){
     if(isStaff()) return;
     const head = S.expenseHeads.find(x => x.id === form.dataset.id);
@@ -10774,6 +10908,12 @@ document.addEventListener("click", e => {
     }
   }
   else if(a === "login-user"){ loginStaffId = id; authError = ""; render(); }
+  else if(a === "dismiss-pay-ticker"){
+    const info = paymentReminderInfo();
+    if(info) payStoreSet(PAY_DISMISS_KEY, paySessionEpoch() + "|" + info.date);
+    const bar = el.closest(".pay-ticker"); if(bar) bar.remove();
+  }
+  else if(a === "close-pay-popup") requestNavBack();
   else if(a === "logout") logout();
   else if(a === "device-auth-cancel") cancelDeviceAuth();
   else if(a === "device-auth-request-again") requestDeviceAuthAgain();
